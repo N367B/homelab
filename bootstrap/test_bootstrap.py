@@ -21,9 +21,9 @@ class BootstrapTests(unittest.TestCase):
 
     def test_preseed(self):
         routes = files(self.key)
-        self.assertEqual(set(routes), {"/compute.cfg", "/disks.sh"})
-        cfg = routes["/compute.cfg"].decode()
-        self.assertIn(hashlib.sha256(routes["/disks.sh"]).hexdigest(), cfg)
+        self.assertEqual(set(routes), {"preseed.cfg", "disks.sh"})
+        cfg = routes["preseed.cfg"].decode()
+        self.assertIn(hashlib.sha256(routes["disks.sh"]).hexdigest(), cfg)
         self.assertIn(self.key.read_text().split()[1], cfg)
         self.assertNotIn("ignored-comment", cfg)
         self.assertNotRegex(cfg, r"partman/(confirm|confirm_nooverwrite)|partman-auto/(disk|method)|disks (erase|reset)")

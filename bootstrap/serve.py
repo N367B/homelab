@@ -4,6 +4,8 @@ import argparse
 import base64
 import hashlib
 import ipaddress
+import os
+import pwd
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
@@ -20,12 +22,14 @@ def files(keyfile):
     disks = (HERE / "disks.sh").read_bytes()
     cfg = (HERE / "compute.cfg").read_text()
     cfg = cfg.replace("@KEY@", f"{kind} {key}").replace("@DIGEST@", hashlib.sha256(disks).hexdigest())
-    return {"/compute.cfg": cfg.encode(), "/disks.sh": disks}
+    # The installer expands a bare host to /d-i/<release>/./preseed.cfg and
+    # fetches the helper next to it, so match on the file name only.
+    return {"preseed.cfg": cfg.encode(), "disks.sh": disks}
 
 
 class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
-        body = self.server.files.get(self.path)
+        body = self.server.files.get(self.path.rsplit("/", 1)[-1])
         if body is None:
             self.send_error(404)
             return
@@ -37,16 +41,17 @@ class Handler(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
+    # Port 80 needs root. Under sudo, read the invoking user's key, not root's.
+    home = Path(pwd.getpwnam(os.environ["SUDO_USER"]).pw_dir) if "SUDO_USER" in os.environ else Path.home()
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("address", type=ipaddress.IPv4Address)
-    parser.add_argument("--key", type=Path, default=Path.home() / ".ssh/homelab.pub")
+    parser.add_argument("--key", type=Path, default=home / ".ssh/homelab.pub")
     args = parser.parse_args()
     if args.address not in ipaddress.ip_network("192.168.7.0/24"):
         parser.error("Use this workstation's address on the homelab LAN")
-    with HTTPServer((str(args.address), 8080), Handler) as server:
+    with HTTPServer((str(args.address), 80), Handler) as server:
         server.files = files(args.key)
-        checksum = hashlib.md5(server.files["/compute.cfg"], usedforsecurity=False).hexdigest()
-        print(f"auto=true priority=critical locale=en_US.UTF-8 interface=ens3 url=http://{args.address}:8080/compute.cfg preseed/url/checksum={checksum}", flush=True)
+        print(f"Automated install, then type {args.address} as the preseed location", flush=True)
         try:
             server.serve_forever()
         except KeyboardInterrupt:

@@ -12,13 +12,13 @@ From the repository root on the workstation, run the offline checks and start th
 make syntax
 python3 bootstrap/test_bootstrap.py
 ip route get 192.168.7.3
-python3 bootstrap/serve.py 192.168.7.213
+sudo python3 bootstrap/serve.py 192.168.7.213
 ```
 
-The server reads only the public key in `~/.ssh/homelab.pub` and serves two files on port 8080. Use a trusted LAN. The installer checks the preseed against the MD5 value printed by the server and checks the helper against the SHA-256 in the preseed. Leave the server running until both GETs return 200. No password belongs in either file.
+The server listens on port 80, so it needs sudo. It reads only the invoking user's public key in `~/.ssh/homelab.pub` and serves two files. Use a trusted LAN. The installer checks the helper against the SHA-256 in the preseed. The preseed itself is not checksummed, to keep the console input short. Leave the server running until both GETs return 200. No password belongs in either file.
 
 1. Mount the [verified netinst ISO](https://www.debian.org/distrib/netinst) in the iLO HTML5 console under Virtual Drives. Use F11 for a single boot from the virtual CD. No permanent boot order change is needed.
-2. At GRUB, highlight the text installer `Install`, press `e` and insert the **whole line printed by the server** on the existing `linux` line before `---`. Boot with Ctrl+X or F10. The X520 uses DHCP to fetch the preseed. If prompted, select English and the US keyboard.
+2. At GRUB, open `Advanced options` and pick `Automated install`. It already sets automatic mode, so nothing needs editing. The installer configures the network with DHCP and then asks for the preseed location. Type the workstation address only, such as `192.168.7.213`. Without a protocol or path it uses `http` and the default preseed path, which the server answers. A typo can be corrected before Enter. A failed download continues in manual mode, so reboot and start again in that case.
 3. At the password prompt, use **Go Back** to reach the installer menu and pick **Execute a shell**. If the disks are missing, run the disk detection step from the menu first. The helper is downloaded before the account questions. A missing helper, checksum failure or unexpected disk selection means stop and inspect the installer log in `/var/log/syslog`.
 
 ## Inspect and clear old metadata
