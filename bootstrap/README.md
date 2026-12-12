@@ -18,7 +18,7 @@ python3 bootstrap/serve.py 192.168.7.213
 The server reads only the public key in `~/.ssh/homelab.pub` and serves two files on port 8080. Use a trusted LAN. The installer checks the preseed against the MD5 value printed by the server and checks the helper against the SHA-256 in the preseed. Leave the server running until both GETs return 200. No password belongs in either file.
 
 1. Mount the [verified netinst ISO](https://www.debian.org/distrib/netinst) in the iLO HTML5 console under Virtual Drives. Use F11 for a single boot from the virtual CD. No permanent boot order change is needed.
-2. At GRUB, highlight the text installer `Install`, press `e` and insert the **whole line printed by the server** on the existing `linux` line before `---`. Boot with Ctrl+X or F10. The X520 uses DHCP to fetch the preseed. If prompted, select English and the French keyboard.
+2. At GRUB, highlight the text installer `Install`, press `e` and insert the **whole line printed by the server** on the existing `linux` line before `---`. Boot with Ctrl+X or F10. The X520 uses DHCP to fetch the preseed. If prompted, select English and the US keyboard.
 3. At the password prompt, use **Go Back** to reach the installer menu and pick **Execute a shell**. If the disks are missing, run the disk detection step from the menu first. The helper is downloaded before the account questions. A missing helper, checksum failure or unexpected disk selection means stop and inspect the installer log in `/var/log/syslog`.
 
 ## Inspect and clear old metadata
