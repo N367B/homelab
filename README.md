@@ -64,6 +64,10 @@ Current stack, with some compute-node pieces still planned rather than implement
 
 Architecture, decisions, runbooks, and open questions
 
+### bootstrap/
+
+[Debian netinst preseed and first boot on compute](bootstrap/README.md). The edge still follows the manual guide.
+
 ### provision/
 
 OpenTofu for planned Incus containers and VMs on the compute node

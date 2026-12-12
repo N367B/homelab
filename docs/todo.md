@@ -13,14 +13,14 @@ Running list of everything still to decide, design, or build. Ordered roughly fr
 
 ## 1. Day 0 bootstrap
 
-- [ ] Finish `bootstrap.md` (preseed/kickstart eventually)
+- [ ] Validate the [compute preseed](../bootstrap/README.md) on the ML350 and record the results
 - [ ] Document USB installer creation
 - [x] Admin user: `noe` on both nodes, key-only SSH, passwordless sudo. Hostnames `compute` / `edge` (see `bootstrap.md`)
 - [ ] First-boot hardening checklist (firewall defaults, SSH config, unattended-upgrades or equivalent)
 
 ## 2. Storage
 
-- [ ] Keep the second ESP of the compute node in sync after GRUB updates. `bootstrap.md` copies it by hand at install
+- [ ] Automate the second ESP sync after GRUB and shim updates. For now run `mirror.sh sync` as described in the [compute guide](../bootstrap/README.md)
 - [ ] Turn on `snapper_root` on the edge (the compute node has it from its bootstrap)
 - [x] OS boot layout on Server 1: BTRFS native RAID1 over both SSDs (install on one, convert on first boot). See `storage.md` / `bootstrap.md`
 - [ ] Define ZFS dataset tree for `fast` pool (apps, databases, caches, ...)

@@ -1,6 +1,6 @@
-# Day 0: Manual Bootstrap Guide
+# Day 0 bootstrap guide
 
-The strictly manual steps to take each baremetal node from "powered off, blank disk" to "ready for Ansible". Anything beyond this file is handled by Ansible, OpenTofu, or Docker Compose.
+Start here for the firmware and disk checks on compute or for a manual installation on either node. The [compute preseed](../bootstrap/README.md) covers the automated path through the first boot.
 
 Both nodes run Debian 13 Trixie on a BTRFS root. The root stays on the `@rootfs` subvolume the Debian installer creates, and snapper takes a snapshot before and after each apt run where `snapper_root` is enabled (compute today). The hosts are rebuilt from this repo, so there is no wider subvolume layout and no grub-btrfs boot menu.
 
@@ -8,7 +8,7 @@ Both nodes run Debian 13 Trixie on a BTRFS root. The root stays on the `@rootfs`
 
 ## Server 1 (HP ML350 Gen9)
 
-Everything here is done from the iLO remote console (`https://192.168.7.3`), so nothing needs a screen or a keyboard on the server.
+Use the iLO remote console (`https://192.168.7.3`) for the installer and the admin workstation for SSH and Ansible.
 
 ### 1. BIOS and iLO
 
@@ -16,7 +16,7 @@ Set in the RBSU (F9 at POST):
 
 - Boot mode UEFI, no legacy boot.
 - Secure Boot off. ZFS and the NVIDIA driver are DKMS modules that are not signed, and a Secure Boot kernel refuses to load them. It is off today.
-- The embedded SATA controller in AHCI mode, not Smart Array. Check this setting first. The POST logs `1785-Slot 0 Drive Array Not Configured` on every boot, a sign the B140i Smart Array firmware still scans the SATA ports.
+- The embedded SATA controller in AHCI mode. The November BIOS screen showed AHCI even though the POST still logged `1785-Slot 0 Drive Array Not Configured`. Check the setting directly.
 - PXE and option ROMs off on the four unused LOM ports (`eno1`-`eno4`). This shortens POST, which takes about 3.5 minutes from power on to SSH today.
 - Power on after a power loss: restore the last power state.
 - ASR (Automatic Server Recovery) stays enabled. It rebooted the node after the October 2026 memory error instead of leaving it hung.
@@ -39,37 +39,71 @@ The `sdX` letters change between boots on this machine (the SSDs were `sdc`/`sdg
 | Fast pool | Samsung PM9A1a and WD SN750, 1 TB NVMe | `nvme0n1` / `nvme1n1` |
 | iLO virtual media | `LUN 00 Media 0`, 512 MB | not a disk, never pick it |
 
-### 3. OS install (Debian 13 netinst)
+For the [preseed installation](../bootstrap/README.md), follow that guide now and return at step 6. Steps 3 to 5 below are the manual fallback. The two paths partition the second SSD at different times.
 
-Download the current Debian 13 `amd64` netinst ISO from <https://www.debian.org/distrib/netinst>. In the iLO HTML5 console, mount it with `Virtual Drives` > `Image File CD-ROM/DVD`, then pick the virtual CD in the one-time boot menu (F11 at POST). Use the graphical or text `Install` entry. The installer needs internet, so let it take a DHCP lease on the X520 (`ens3`) when it asks for the primary interface.
+### 3. Manual OS install (Debian 13 netinst)
 
-The SSDs still carry signatures from earlier installs (ZFS labels, an mdadm array, ext4). Clear them before partitioning, otherwise the installer may assemble the old array. Open a shell (`Execute a shell` in the installer menu, or Alt+F2) once the disks are detected:
+Download the current Debian 13 `amd64` netinst ISO from <https://www.debian.org/distrib/netinst>. In the iLO HTML5 console, mount it with `Virtual Drives` > `Image File CD-ROM/DVD`, then pick the virtual CD in the one-time boot menu (F11 at POST). The graphical and text installers ask the same questions.
 
-```sh
-ls -l /dev/disk/by-id/ | grep S2TWNX0J      # find the two SSD letters
-cat /proc/mdstat                            # any old array shows here
-mdadm --stop --scan                         # stops all of them
-wipefs -a /dev/sdX2 /dev/sdX1 /dev/sdX      # both SSDs, partitions first
-```
+#### Check the disks
 
-Hostname `compute`, domain empty, user `noe`. Leave the root password empty, so the installer gives `noe` sudo rights. Identical layout on both SSDs:
+Start with two blank system SSDs. If old signatures remain, use the [installer disk checks and separate cleanup procedure](../bootstrap/README.md#inspect-and-clear-old-metadata) before manual partitioning. The BusyBox shell has no `wipefs`. Use `Go Back` and `Execute a shell` if iLO does not pass Alt+F2 through.
 
-| Partition | Size  | Type       | Purpose      |
-| --------- | ----- | ---------- | ------------ |
-| `p1`      | 1 GiB | EFI System | ESP (FAT32)  |
-| `p2`      | rest  | BTRFS      | RAID1 member |
+#### Answers
 
-The Debian installer does not handle multi-device BTRFS, so RAID1 is reached in two steps: install on one SSD, convert on first boot.
+- Network: the X520 (`ens3`, Intel 82599) as primary interface, DHCP.
+- Hostname `compute`, domain empty.
+- Root password: either way works.
+  - Empty: the root account is locked (no root login at all), and the user `noe` gets `sudo` with its own password.
+  - Set: root can log in on the console, which helps in a rescue. The installer then leaves `sudo` out, and the first boot adds it by hand (see step 4).
+- User `noe`, with a strong password. Ansible asks for it once, then sets up key-only SSH and passwordless sudo.
 
-- On the first SSD, use `p1` as the ESP and format `p2` as BTRFS mounted at `/`.
-- On the second SSD, create the same partitions and leave `p2` unused. Its `p1` becomes the second ESP after the first boot.
-- Do not touch the HGST and NVMe disks. The ZFS role handles them.
+#### Partitioning
 
-Answer `No` when the installer warns that there is no swap partition. Swap is zram, set up by Ansible.
+Choose `Manual`. The list shows each disk by size and model. The two system SSDs are the `240.1 GB ATA SAMSUNG MZ7LM240` lines. Leave the 10 TB HGST disks, the NVMe drives and the 512 MB iLO virtual media alone. The ZFS role handles the data disks.
 
-Software selection: `SSH server` and `standard system utilities` only. No desktop.
+The installer cannot create a multi-device BTRFS, so it installs on the first SSD and the second one is added on first boot.
+
+| Disk | Partition | Size | Use as | Mount point |
+| --- | --- | --- | --- | --- |
+| First SSD | `p1` | 1 GB | EFI System Partition | |
+| First SSD | `p2` | rest | btrfs journaling file system | `/` |
+| Second SSD | `p1` | 1 GB | do not use | |
+| Second SSD | `p2` | rest | do not use | |
+
+1. Select the first SSD line and accept `Create new empty partition table`. In UEFI mode it is GPT.
+2. Select its `FREE SPACE`, `Create a new partition`, `1 GB`, `Beginning`, set `Use as` to `EFI System Partition`, then `Done setting up the partition`.
+3. Select the remaining `FREE SPACE`, `Create a new partition`, keep the proposed maximum size, set `Use as` to `btrfs journaling file system` and `Mount point` to `/`, then `Done setting up the partition`.
+4. On the second SSD, create a new empty partition table and the same two partitions (1 GB at the beginning, then the rest), and change `Use as` from the default `Ext4 journaling file system` to `do not use` on both. Only one ESP is mounted at `/boot/efi`, so the second one is formatted after the first boot.
+5. Check the overview before writing. It should show only these changes, with the other disks untouched:
+
+   ```text
+   SCSI1 (0,0,0) (sda) - 240.1 GB ATA SAMSUNG MZ7LM240     <- letters may differ
+        #1  1.0 GB  B  f  ESP
+        #2  239.0 GB    f  btrfs   /
+   SCSI2 (0,0,0) (sdb) - 240.1 GB ATA SAMSUNG MZ7LM240
+        #1  1.0 GB
+        #2  239.0 GB
+   ```
+
+   The `f` means the partition will be formatted. It must not show on any other disk.
+6. `Finish partitioning and write changes to disk`. Answer `No` when the installer offers to go back and add swap. Swap is zram, set up by Ansible. Then confirm the write.
+
+The installer puts `/` in a `@rootfs` subvolume on its own.
+
+#### Software and boot loader
+
+Software selection: untick the desktop entries, keep `SSH server` and `standard system utilities`. GRUB goes to the first SSD on its own. Answer `No` if it offers to force the EFI removable media path.
 
 ### 4. First boot (iLO console)
+
+If a root password was set during the install, `sudo` is missing. Log in as root once to add it, then log in again as `noe`:
+
+```sh
+apt install -y sudo && usermod -aG sudo noe
+```
+
+Then, as `noe`:
 
 ```sh
 sudo apt update && sudo apt full-upgrade -y
@@ -78,7 +112,7 @@ sudo apt install -y python3 python3-apt
 
 Reboot if the upgrade installed a new kernel. DKMS builds ZFS and the NVIDIA driver for the installed kernels, and the first Ansible run loads ZFS in the running one.
 
-`sudo` comes with the empty root password. `python3` (module interpreter) and `python3-apt` (the `apt` module) are what Ansible needs. Everything else, including the extra Debian components, ZFS, the NVIDIA driver and Incus, comes from Ansible. On the admin workstation, install `sops` from <https://github.com/getsops/sops/releases>.
+`python3` (module interpreter) and `python3-apt` (the `apt` module) are what Ansible needs. Everything else, including the extra Debian components, ZFS, the NVIDIA driver and Incus, comes from Ansible. On the admin workstation, install `sops` from <https://github.com/getsops/sops/releases>.
 
 #### Static IP
 
@@ -109,6 +143,7 @@ sudo btrfs filesystem usage /   # Data, Metadata and System all RAID1, no single
 GRUB only goes to the first SSD. Copy it to the second ESP and add a firmware boot entry, so either SSD can boot alone:
 
 ```sh
+sudo sfdisk --part-type /dev/disk/by-id/ata-SAMSUNG_MZ7LM240HMHQ-00005_<second-serial> 1 C12A7328-F81F-11D2-BA4B-00A0C93EC93B   # EFI System type
 sudo mkfs.vfat -F 32 /dev/disk/by-id/ata-SAMSUNG_MZ7LM240HMHQ-00005_<second-serial>-part1
 sudo mount /dev/disk/by-id/ata-SAMSUNG_MZ7LM240HMHQ-00005_<second-serial>-part1 /mnt
 sudo cp -a /boot/efi/EFI /mnt/ && sudo umount /mnt
@@ -118,7 +153,7 @@ sudo efibootmgr -v                     # two debian entries, one per SSD
 
 A GRUB package update only rewrites the first ESP. Repeat the copy after one until the baseline role keeps both in sync (see `todo.md`).
 
-### 5. Key injection (from admin workstation)
+### 5. Manual key injection (from admin workstation)
 
 ```sh
 ssh-copy-id -i ~/.ssh/homelab.pub noe@192.168.7.11
@@ -136,16 +171,7 @@ It installs the baseline, the network files, monitoring, ZFS and the pools, the 
 
 ### 7. Old ZFS pools
 
-The ZFS role creates the pools when they are missing and never forces anything. If the disks still hold a pool with the same name from an earlier install, the role stops with a message. `zpool create` also refuses disks that belong to another pool. ZFS is installed at that point, so the old pools can be dealt with right away.
-
-To keep a pool, import it (`sudo zpool import <name>`) and the role adopts it. To start empty, destroy the old pools. This erases their data.
-
-```sh
-sudo zpool import                              # lists the old pools and their disks
-sudo zpool import -f <name> && sudo zpool destroy <name>
-```
-
-If `zpool create` still refuses a disk because of an old label, check its serial and clear it with `sudo zpool labelclear -f /dev/disk/by-id/<disk>`. Then run `make deploy LIMIT=compute` again.
+If ZFS reports an existing pool or label, stop and compare `sudo zpool import` with the disk inventory. Running that command without a name only lists pools. The role never forces creation. The [cleanup procedure](../bootstrap/README.md#inspect-and-clear-old-metadata) is specific to the old test pools. Do not erase a pool you intend to keep.
 
 ### 8. Reboot and check
 
