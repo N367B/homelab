@@ -1,6 +1,6 @@
 # configure/ Ansible
 
-OS-level configuration for both nodes. I run it interactively from the admin workstation. Scheduled `--check` drift detection will run from the edge controller container once monitoring automation is in place.
+OS-level configuration for both nodes and the VPS. I run it interactively from the admin workstation. Scheduled `--check` drift detection will run from the edge controller container once monitoring automation is in place.
 
 ## Usage
 
@@ -30,7 +30,8 @@ Permanent alternative: make `/mnt/c` non-world-writable via `/etc/wsl.conf` (`[a
 | Path | Purpose |
 | --- | --- |
 | `site.yml` | Entry point. Baseline everywhere, then per-group roles |
-| `inventory/hosts.yml` | The two nodes (`edge`, `compute`) |
+| `bootstrap.yml` | First run on a root-only host such as the VPS. Creates the admin user with sudo and keys (`make bootstrap LIMIT=vps`, see `docs/vps.md`) |
+| `inventory/hosts.yml` | The two nodes (`edge`, `compute`) and the VPS (`vps`, address decrypted from SOPS) |
 | `group_vars/` | Shared vars + per-group firewall ports |
 | `roles/baseline` | Hostname, packages, SSH hardening, nftables, zram, scrub timer, unattended-upgrades, snapper on `/` where enabled |
 | `roles/network` | Static LAN address in `/etc/network/interfaces.d/lan` |
@@ -45,6 +46,9 @@ Permanent alternative: make `/mnt/c` non-world-writable via `/etc/wsl.conf` (`[a
 | `roles/zfs` | OpenZFS, [pool creation safeguards](../docs/storage.md), datasets, ARC cap, monthly scrubs, ZED. Compute only |
 | `roles/nvidia` | NVIDIA driver from Debian non-free and `nvtop` for interactive GPU monitoring. Compute only |
 | `roles/incus_host` | Incus 7.0 LTS from Zabbly, its [web interface](../docs/bootstrap.md#incus-web-interface) and its one-time preseed (bridge, storage pool, default profile). Compute only |
+| `roles/cloud_vm` | Keeps cloud-init from undoing the hostname and SSH settings. VPS only |
+| `roles/caddy_native` | Caddy from its apt repository with automatic TLS for `caddy_sites`. VPS only |
+| `roles/ntfy_server` | ntfy from its apt repository with declarative accounts for the alerts. VPS only |
 
 ## Roadmap
 

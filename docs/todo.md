@@ -75,7 +75,7 @@ Running list of everything still to decide, design, or build. Ordered roughly fr
 
 - [ ] Pick a metrics stack (Prometheus+Grafana? Beszel? Netdata?)
 - [ ] Pick a log stack (Loki? journald only? Vector?)
-- [ ] Alerting target. The roles send to ntfy (`notify_ntfy_topic`, empty means journal only). Pick ntfy.sh or a self-hosted ntfy and put the topic in SOPS
+- [ ] Alerting target. Self-hosted ntfy on the PulseHeberg VPS, written in the repo but not deployed (see [vps.md](vps.md)). Create the DNS record, deploy the VPS and subscribe the phone
 - [ ] Minimum alerts for day 1: disk SMART, ZFS scrub/errors, UPS battery, host down, service down, cert expiry, backup failure
   - Both hosts run smartd and EDAC checks. Compute runs ZED. The edge polls the ML350 iLO event log with `ilo_watch`
   - Still open: UPS battery, host down, service down, cert expiry, backup failure

@@ -53,6 +53,9 @@ Current stack, with some compute-node pieces still planned rather than implement
 - Remote Access:
   - WireGuard on the edge node (PulseHeberg VPS as rendezvous fallback)
 
+- Alerts:
+  - Self-hosted ntfy on the PulseHeberg VPS behind Caddy, written in Ansible but not deployed yet ([docs/vps.md](docs/vps.md))
+
 - In progress / still open:
   - Compute-node provisioning and application stacks
   - Monitoring, alerting, and log aggregation

@@ -55,13 +55,14 @@ Storage Configuration (Server 1):
 ### Cloud / Hosted Infrastructure
 
 - PulseHeberg VPS: Nova G2
-  - Hardware: 2 vCPU, 2GB RAM, 30GB SSD (RAID 10)
+  - Hardware: 4 vCPU, 4GB RAM, 79GB SSD (RAID 10), Debian 13 cloud image
   - IPv4: `{{ vps_ipv4 }}`
   - IPv6: `{{ vps_ipv6 }}`
   - Reverse DNS (PTR): `{{ secondary_domain }}`
   - Capabilities: snapshots and arbitrary OS/software installs
   - Billing: 30.00 EUR annually
   - Renewal Date: 2027-05-22
+  - Use: self-hosted ntfy for the homelab alerts, managed by Ansible. Written but not deployed yet, see [vps.md](vps.md)
   - Planned use: external uptime monitoring of the edge (e.g. Uptime Kuma), WireGuard rendezvous fallback when the home IP changes, secondary DNS candidate
 - Infomaniak Web Hosting (Student)
   - Capabilities: Apache/PHP, MariaDB, Node.js, WordPress, and other managed web hosting options
