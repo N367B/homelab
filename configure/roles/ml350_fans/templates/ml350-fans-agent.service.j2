@@ -10,7 +10,7 @@ Type=notify
 ExecStart=/usr/local/sbin/ml350-fans agent
 Restart=always
 RestartSec=5
-# One round can wait up to a minute on the iLO and about 90 s on smartctl. A hung agent is restarted.
+# Allow 60 s for SSH, 10 s for the GPU and 5 s per drive, plus scheduling overhead.
 WatchdogSec=180
 NotifyAccess=main
 

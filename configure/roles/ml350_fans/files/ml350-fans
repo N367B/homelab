@@ -37,7 +37,7 @@ PWM_MAX = 255
 
 
 def log(msg: str) -> None:
-    print(msg, flush=True)
+    print(msg, flush=True, file=sys.stderr)
 
 
 def load_config(path: str) -> dict:
@@ -48,14 +48,19 @@ def load_config(path: str) -> dict:
 # --- iLO -------------------------------------------------------------------
 
 
+def floor_commands(cfg: dict, floor: int) -> list[str]:
+    return [f"fan p {ch} min {floor}" for ch in cfg["channels"]]
+
+
 def ilo_commands(cfg: dict, floor: int | None) -> list[str]:
     cmds = [f"fan pid {pid} sp {int(sp)}" for pid, sp in sorted(cfg["pid_setpoints"].items())]
+    # A partial SSH session must not lower the PCI and disk safeguards before setting the floor.
+    if floor is not None:
+        cmds += floor_commands(cfg, floor)
     quiet = cfg.get("quiet", {})
     cmds += [f"fan pid {pid} lo {int(lo)}" for pid, lo in sorted(quiet.get("pid_low_limits", {}).items())]
     # Whole degrees here, unlike the PID values.
     cmds += [f"fan t {n} set {int(t)}" for n, t in sorted(quiet.get("simulated_temps", {}).items())]
-    if floor is not None:
-        cmds += [f"fan p {ch} min {floor}" for ch in cfg["channels"]]
     return cmds
 
 
@@ -85,10 +90,10 @@ def ilo_run(cfg: dict, commands: list[str]) -> None:
         "-o", "PubkeyAcceptedAlgorithms=+ssh-rsa",
         f"{ilo['user']}@{ilo['host']}",
     ]
-    deadline = time.time() + ilo.get("session_timeout", 60)
+    deadline = time.monotonic() + ilo.get("session_timeout", 60)
 
     def left() -> float:
-        remaining = deadline - time.time()
+        remaining = deadline - time.monotonic()
         if remaining <= 0:
             raise pexpect.TIMEOUT("session deadline")
         return remaining
@@ -129,72 +134,65 @@ def read_milli(path: str) -> float | None:
 # Readers return one value per device found, None when that device cannot be read.
 
 
-def cpu_temps() -> list[float | None]:
-    return [read_milli(p) for p in glob.glob("/sys/devices/platform/coretemp.*/hwmon/hwmon*/temp1_input")]
+def cpu_temps() -> dict[str, float | None]:
+    return {p: read_milli(p) for p in glob.glob("/sys/devices/platform/coretemp.*/hwmon/hwmon*/temp1_input")}
 
 
-def gpu_temps() -> list[float | None]:
+def gpu_temps() -> dict[str, float | None]:
     out = subprocess.run(
         ["nvidia-smi", "--query-gpu=temperature.gpu", "--format=csv,noheader,nounits"],
         capture_output=True, text=True, timeout=10, check=True,
     ).stdout
-    return [float(x) for x in out.split()]
+    return {str(i): float(x) for i, x in enumerate(out.split())}
 
 
-def nvme_temps() -> list[float | None]:
+def nvme_temps() -> dict[str, float | None]:
     # Composite temperature, the value the drive compares with its own warning threshold.
-    return [read_milli(p) for p in glob.glob("/sys/class/nvme/nvme*/hwmon*/temp1_input")]
+    return {p: read_milli(p) for p in glob.glob("/sys/class/nvme/nvme*/hwmon*/temp1_input")}
 
 
-def disk_temps() -> list[float | None]:
-    temps = []
+def disk_temps() -> dict[str, float | None]:
+    temps = {}
     for dev in sorted(glob.glob("/dev/sd?")):
         # USB devices are the iLO virtual media and card reader, which have no temperature.
         if "/usb" in os.path.realpath(f"/sys/block/{os.path.basename(dev)}"):
             continue
-        # -n standby: never spin a sleeping disk up just to read it.
-        r = subprocess.run(["smartctl", "-n", "standby", "-A", "-j", dev],
-                           capture_output=True, text=True, timeout=10)
-        if "STANDBY" in r.stdout:
-            temps.append(ASLEEP)
-            continue
         try:
-            t = json.loads(r.stdout).get("temperature", {}).get("current")
-        except ValueError:
-            t = None
-        temps.append(float(t) if isinstance(t, (int, float)) and 0 < t < 120 else None)
+            # Do not spin up sleeping drives. An open error can also return exit code 2.
+            r = subprocess.run(["smartctl", "-n", "standby", "-A", "-j", dev],
+                               capture_output=True, text=True, timeout=5)
+            data = json.loads(r.stdout)
+            t = data.get("temperature", {}).get("current")
+            if isinstance(t, (int, float)) and 0 < t < 120:
+                temps[dev] = float(t)
+            elif data.get("power_mode") in ("STANDBY", "SLEEP") or "STANDBY mode" in r.stdout or "SLEEP mode" in r.stdout:
+                temps[dev] = ASLEEP
+            else:
+                log(f"[warn] no temperature for {dev} (smartctl exit {r.returncode})")
+                temps[dev] = None
+        except (OSError, subprocess.TimeoutExpired, ValueError, AttributeError) as exc:
+            log(f"[warn] reading {dev} failed: {exc}")
+            temps[dev] = None
     return temps
 
 
 READERS = {"cpu": cpu_temps, "gpu": gpu_temps, "nvme": nvme_temps, "disk": disk_temps}
 
 
-def read_sensors(cfg: dict, cache: dict) -> tuple[dict[str, float | None], set[str]]:
-    """Hottest readable value per class, and the classes with a device missing.
-
-    A device is missing when it cannot be read or when fewer devices are found than
-    the most seen since the agent started, so one lost disk is not hidden by the others.
-    """
-    now = time.time()
-    seen = cache.setdefault("seen", {})
-    result, missing = {}, set()
+def read_sensors(cfg: dict, cache: dict, now: float) -> tuple[dict, set]:
+    """Keep device identities so a cool sibling cannot clear another drive's alarm."""
+    readings, fresh = {}, set()
     for name, spec in cfg["sensors"].items():
-        cached = cache.get(name)
-        if cached and now - cached[0] < spec.get("interval", 0):
-            values = cached[1]
-        else:
+        if name not in cache or now - cache[name][0] >= spec.get("interval", 0):
             try:
                 values = READERS[name]()
-            except Exception as exc:  # a broken tool must not stop the loop
+            except Exception as exc:
                 log(f"[warn] reading {name} failed: {exc}")
-                values = []
+                values = {}
             cache[name] = (now, values)
-        seen[name] = max(seen.get(name, 0), len(values))
-        readable = [v for v in values if v is not None]
-        result[name] = max(readable) if readable else None
-        if not readable or len(readable) < seen[name]:
-            missing.add(name)
-    return result, missing
+            fresh.add(name)
+        readings[name] = cache[name][1]
+    return readings, fresh
 
 
 # --- decision ------------------------------------------------------------------
@@ -229,27 +227,94 @@ def demand(cfg: dict, readings: dict, missing: set) -> tuple[int, str]:
     return max(PWM_MIN, min(PWM_MAX, best)), why
 
 
-def critical(cfg: dict, readings: dict) -> list[str]:
-    return [f"{n} {t:.0f}C" for n, t in readings.items()
-            if t is not None and t >= cfg["sensors"][n]["critical"]]
-
-
-def critical_held(now: float, hot: list[str]) -> float:
-    """Seconds a critical temperature has lasted, kept across agent restarts."""
-    if not hot:
-        try:
-            os.remove(CRITICAL_FILE)
-        except FileNotFoundError:
-            pass
-        return 0.0
+def load_critical() -> dict:
     try:
         with open(CRITICAL_FILE) as f:
-            since = float(f.read())
+            state = json.load(f)
+        # Older agents wrote one wall-clock timestamp for all devices.
+        if not isinstance(state, dict):
+            return {}
+        for alarms in state.values():
+            if not isinstance(alarms, dict):
+                return {}
+            for pair in alarms.values():
+                if not isinstance(pair, list) or len(pair) != 2:
+                    return {}
+                if not all(type(t) in (float, int) for t in pair) or not 0 <= pair[0] <= pair[1] <= time.monotonic():
+                    return {}
+        return state
     except (OSError, ValueError):
-        since = now
-        with open(CRITICAL_FILE, "w") as f:
-            f.write(str(since))
-    return now - since
+        return {}
+
+
+class Sensors:
+    def __init__(self, cfg, critical):
+        self.cfg = cfg
+        self.cache = {}
+        self.last = {}
+        self.critical = critical
+        self.missing_since = {}
+
+    def record(self, name, dev, temp, now):
+        """Only a fresh measurement can confirm a shutdown or clear this device's alarm."""
+        self.last[name][dev] = (now, temp)
+        alarms = self.critical[name]
+        if temp < self.cfg["sensors"][name]["critical"]:
+            alarms.pop(dev, None)
+            return False
+        since, seen = alarms.get(dev, (now, now))
+        if now - seen >= self.cfg["agent"]["hold_seconds"]:
+            since = now
+        alarms[dev] = [since, now]
+        held = now - since
+        log(f"[crit] {name} {dev} {temp:.0f}C for {held:.0f}s")
+        return held >= self.cfg["agent"]["critical_seconds"]
+
+    def sample(self):
+        a = self.cfg["agent"]
+        # Use the same poll time for cache expiry and alarms so reader latency cannot cost a SMART cycle.
+        now = time.monotonic()
+        readings, fresh = read_sensors(self.cfg, self.cache, now)
+        current, missing, fallback, retained, shutdown = {}, set(), set(), {}, []
+        for name, values in readings.items():
+            spec = self.cfg["sensors"][name]
+            valid = [t for t in values.values() if t is not None]
+            current[name] = max(valid, default=None)
+            last = self.last.setdefault(name, {})
+            alarms = self.critical.setdefault(name, {})
+            for dev in values.keys() | last.keys() | alarms.keys():
+                temp = values.get(dev)
+                if temp is None:
+                    missing.add(name)
+                    last.setdefault(dev, (now, None))
+                    when, previous = last[dev]
+                    if dev in alarms:
+                        when = alarms[dev][1]
+                        previous = spec["critical"]
+                    if now - when < a["hold_seconds"] and previous is not None:
+                        retained[name] = max(retained.get(name, previous), previous)
+                    else:
+                        # Another device's last reading cannot cover this missing sensor.
+                        fallback.add(name)
+                        alarms.pop(dev, None)
+                elif name in fresh and self.record(name, dev, temp, now):
+                    shutdown.append(dev)
+            if not alarms:
+                self.critical.pop(name)
+            if not valid or name in missing:
+                missing.add(name)
+                elapsed = now - self.missing_since.setdefault(name, now)
+                # With no baseline at startup, use the fallback immediately.
+                if name == "disk" or name not in retained or elapsed >= a["missing_grace"]:
+                    fallback.add(name)
+            else:
+                self.missing_since.pop(name, None)
+
+        floor, why = demand(self.cfg, current, fallback)
+        held_floor, reason = demand(self.cfg, retained, set())
+        if held_floor > floor:
+            floor, why = held_floor, "last known " + reason
+        return floor, why, current, missing, shutdown
 
 
 # --- systemd ----------------------------------------------------------------
@@ -281,10 +346,11 @@ def cmd_apply(cfg: dict, args) -> int:
 
 
 def cmd_status(cfg: dict, args) -> int:
-    readings, missing = read_sensors(cfg, {})
-    floor, why = demand(cfg, readings, missing)
+    floor, why, readings, missing, _ = Sensors(cfg, {}).sample()
+    hot = [f"{n} {t:.0f}C" for n, t in readings.items()
+           if t is not None and t >= cfg["sensors"][n]["critical"]]
     print(json.dumps({"readings": readings, "missing": sorted(missing), "floor": floor, "reason": why,
-                      "critical": critical(cfg, readings)}, indent=2))
+                      "critical": hot}, indent=2))
     return 0
 
 
@@ -299,52 +365,85 @@ def cmd_restore(cfg: dict, args) -> int:
     return 0
 
 
+class Controller:
+    def __init__(self, cfg):
+        self.cfg = cfg
+        self.applied = None
+        self.last_full = None
+        self.lower_since = None
+        self.retry_at = 0
+        self.failures = 0
+
+    def update(self, wanted, why, readings, missing):
+        a = self.cfg["agent"]
+        now = time.monotonic()
+        floor = wanted
+        if self.applied is not None and wanted < self.applied:
+            if self.lower_since is None:
+                self.lower_since = now
+            if now - self.lower_since < a["down_delay"]:
+                floor = self.applied
+        else:
+            self.lower_since = None
+
+        # A partial SSH session leaves the actual settings unknown.
+        full = self.last_full is None or self.failures > 0 or now - self.last_full >= a["reassert"]
+        if now < self.retry_at:
+            return
+        if self.applied is not None and 0 < floor - self.applied < a["min_rise"] and floor != PWM_MAX:
+            floor = self.applied
+        if not full and floor == self.applied:
+            return
+        try:
+            ilo_run(self.cfg, ilo_commands(self.cfg, floor) if full else floor_commands(self.cfg, floor))
+        except Exception as exc:
+            self.failures += 1
+            self.retry_at = time.monotonic() + 60
+            log(f"[warn] iLO push failed ({self.failures}): {exc}")
+            return
+
+        if full:
+            self.last_full = now
+        if self.applied != floor or self.failures:
+            log(f"[agent] floor {floor} ({why}) " + json.dumps(readings)
+                + (f" missing {sorted(missing)}" if missing else ""))
+        if self.applied != floor:
+            self.lower_since = None
+        self.applied, self.failures = floor, 0
+
+
 def cmd_agent(cfg: dict, args) -> int:
     a = cfg["agent"]
-    cache: dict = {}
-    applied = None          # floor the iLO last accepted
-    last_push = 0.0
-    failures = 0
-    retry_at = 0.0
+    sensors = Sensors(cfg, load_critical())
+    controller = Controller(cfg)
+    saved_alarm = bool(sensors.critical)
     sd_notify("READY=1")
     log(f"[agent] started, interval {a['interval']}s, reassert every {a['reassert']}s")
-
     while True:
-        started = time.time()
-        readings, missing = read_sensors(cfg, cache)
-        wanted, why = demand(cfg, readings, missing)
+        started = time.monotonic()
+        wanted, why, readings, missing, shutdown = sensors.sample()
+        # Persistence is only needed across restarts. A full /run must not stop cooling.
+        try:
+            if sensors.critical:
+                with open(CRITICAL_FILE + ".tmp", "w") as f:
+                    json.dump(sensors.critical, f)
+                os.replace(CRITICAL_FILE + ".tmp", CRITICAL_FILE)
+                saved_alarm = True
+            elif saved_alarm:
+                try:
+                    os.remove(CRITICAL_FILE)
+                except FileNotFoundError:
+                    pass
+                saved_alarm = False
+        except OSError as exc:
+            log(f"[warn] cannot update critical state: {exc}")
 
-        # Checked before talking to the iLO so a slow or dead iLO cannot delay it.
-        # Last line of defence when cooling is not keeping up, for example dead fans or
-        # an iLO that cannot be reached. Shutting down beats cooking disks.
-        hot = critical(cfg, readings)
-        held = critical_held(started, hot)
-        if hot:
-            log(f"[crit] {', '.join(hot)} for {held:.0f}s")
-            if a.get("poweroff_enabled") and held >= a["critical_seconds"]:
-                log("[crit] powering off to protect the hardware")
-                subprocess.run(["systemctl", "poweroff"], check=False)
-
-        # Go up at once, come down slowly so a bursty load does not make the fans hunt.
-        floor = wanted if applied is None or wanted >= applied else max(wanted, applied - a["down_step"])
-
-        due = applied is None or started - last_push >= a["reassert"]
-        changed = applied is not None and (floor > applied or applied - floor >= a["min_change"])
-        # After a failure, wait a minute so a struggling iLO is not hit with a session every round.
-        if (due or changed) and started >= retry_at:
-            try:
-                ilo_run(cfg, ilo_commands(cfg, floor))
-                if applied != floor or failures:
-                    log(f"[agent] floor {floor} ({why}) " + json.dumps(readings)
-                        + (f" missing {sorted(missing)}" if missing else ""))
-                applied, last_push, failures = floor, started, 0
-            except Exception as exc:
-                failures += 1
-                retry_at = started + 60
-                log(f"[warn] iLO push failed ({failures}): {exc}")
-
+        if shutdown and a.get("poweroff_enabled"):
+            log("[crit] powering off to protect the hardware")
+            subprocess.run(["systemctl", "poweroff"], check=False)
+        controller.update(wanted, why, readings, missing)
         sd_notify("WATCHDOG=1")
-        time.sleep(max(1.0, a["interval"] - (time.time() - started)))
+        time.sleep(max(1.0, a["interval"] - (time.monotonic() - started)))
 
 
 def main() -> int:

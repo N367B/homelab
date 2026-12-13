@@ -4,7 +4,7 @@ Running list of everything still to decide, design, or build. Ordered roughly fr
 
 ## Top priority before other work
 
-- [ ] Fix excessive ML350 fan noise when a sensor is unreadable. During bootstrap, the missing GPU reading set a floor of 80/255 on all fans, louder than the stock settings. Keep the system as quiet as possible while preserving thermal protection. Test brief startup gaps, sustained sensor loss and recovery. Confirm that a hot reading from another sensor still takes priority.
+- [ ] Deploy the [revised fan policy](cooling.md#agent-policy) and check noise, temperatures and SSH frequency at idle, under load and during recovery. Check the GPU fallback on a subsequent boot.
 
 ## 0. Foundational decisions DONE
 
@@ -125,7 +125,7 @@ Restic is now the selected backup engine for the first implementation. Edge back
 - [ ] Home Assistant logs a Bluetooth permission error every minute (`Missing NET_ADMIN/NET_RAW`): disable the integration or give the container the capabilities
 - [x] ML350 cooling: iLO tuning plus host agent, role `ml350_fans` (see [cooling.md](cooling.md))
 - [x] ML350 cooling: apply timer deployed on the edge
-- [ ] Before sustained disk workloads, handle SMART timeouts per drive in `ml350_fans`. Test that a timeout on one drive preserves another drive's 60 °C reading, full fan demand and critical shutdown timer.
+- [x] Isolate SMART failures per drive in `ml350_fans` and test full fan demand and critical shutdown with another disk in timeout.
 - [ ] Watch the ML350 fan agent during normal use (`journalctl -u ml350-fans-agent`). Aim for the lowest noise that keeps the hardware within its thermal limits.
 - [ ] ML350 cooling: alert when the agent logs `[crit]` or cannot reach the iLO, once an alerting target exists
 - [ ] Fill in `services.md` as services come online (ports, auth, notes)
@@ -148,5 +148,5 @@ Found during the October 2026 validation of the compute node (see `hardware.md`)
 - [ ] Memory: one uncorrectable error on P2 DIMM 9 under full CPU load on 2026-10-31, not reproduced since. P2 DIMM 4 failed POST training on 2026-10-26 before the CPU 2 sticks were shuffled. Swap P2 DIMM 9 with a CPU 1 stick and note the positions, so a repeat tells the stick from the slot or CPU
 - [ ] `incusd` was killed 4 s after start on 1 boot out of 18 and Incus came back by itself after 10 minutes. Watch for it after the bootstrap
 - [ ] Throughput from compute to the workstation was 2.3-6.9 Gbit/s while the other way reached 7.3-9.2. Retest against a native Linux host to rule out WSL
-- [ ] Cooling: the disks idle at 46-47 °C and the agent disk curve starts at 46 °C, so it raises the fan floor while the node is idle. Move the start to 48-49 °C if the noise matters
+- [ ] Verify the new disk curve at 46-49 °C with a warmer inlet. Check that the fans settle after sustained disk use.
 - [ ] BIOS: switch the embedded SATA controller to AHCI if it is in Smart Array mode, and turn off PXE and option ROMs of the unused LOM ports (see `bootstrap.md`)
