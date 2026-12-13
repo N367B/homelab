@@ -89,7 +89,7 @@ Rules of thumb:
 
 ## Edge Backup: Current Implementation
 
-Status: local Restic repository and OVH offsite repository (Tier 1) are live on Server 2 (`edge`). A restore drill and `recovery.md` are still to do.
+Status: local Restic repository and OVH offsite repository (Tier 1) are live on Server 2 (`edge`). Both passed a restore drill on 2026-12-13, see [recovery.md](recovery.md).
 
 The edge node backs up to a local Restic repository:
 
@@ -214,6 +214,4 @@ Initial sync candidates:
 
 ## Recovery Playbook
 
-This section will document the exact terminal commands to decrypt and restore Tier 1 data from offsite storage to a fresh machine.
-
-- Restoration steps will be documented after the first offsite restore test.
+Restore steps, the last drill and the proposals for the compute node and the VPS are in [recovery.md](recovery.md).
