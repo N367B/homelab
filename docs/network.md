@@ -1,6 +1,6 @@
 # Network Plan
 
-The lab runs on one flat LAN, `192.168.7.0/24`, served by the Freebox. Containers, VMs and app endpoints will live in `10.10.0.0/16`, routed by the compute node once it is deployed. WireGuard clients use `10.99.0.0/24`.
+The lab runs on one flat LAN, `192.168.7.0/24`, served by the Freebox. Compute hosts the Incus bridge at `10.10.20.1/24` with outbound NAT. Direct access from the LAN to the lab subnets still needs routes via compute. WireGuard clients use `10.99.0.0/24`.
 
 The earlier design used `10.0.0.0/8` split into one `/16` per purpose. It is kept in the history section at the bottom as the target for the day a dedicated router joins the lab.
 
@@ -38,7 +38,7 @@ The `192.168.7.0/24` block was chosen for its rarity. The usual home blocks (`19
 | Range | Name | Purpose | Status |
 | --- | --- | --- | --- |
 | `192.168.7.0/24` | Main LAN | Freebox, switch, iLO, servers, fixed devices, DHCP clients | Locked |
-| `10.10.20.0/24` | Incus | System containers, routed by compute | Locked, not deployed |
+| `10.10.20.0/24` | Incus | System containers on compute | Bridge deployed with NAT |
 | `10.10.30.0/24` | VMs | Virtual machines, routed by compute | Locked, not deployed |
 | `10.10.40.0/24` | Apps | Docker endpoints and routed service IPs, routed by compute | Locked, not deployed |
 | `10.99.0.0/16` | Edge zone | Owned by the edge node. The VPN is its first `/24`, the rest is kept for networks the edge may host later (guest VPN, DMZ) | Reserved |
@@ -67,7 +67,7 @@ The Incus bridge keeps NAT on for traffic the containers start, so they reach th
 | `10.10.50.0/24` - `10.10.99.0/24` | Free, first pick for a testing workspace such as k3s |
 | `10.10.100.0/24` and up | Free |
 
-Incus can pick a random `10.x.y.z/24` for its bridge and Docker takes `172.16.0.0/12` ranges. Both get explicit address pools when the compute node is deployed, so they never take a range used in this file.
+Incus can pick a random `10.x.y.z/24` for its bridge and Docker takes `172.16.0.0/12` ranges. Incus already uses an explicit subnet. Set Docker address pools inside each workspace before starting applications to prevent overlaps.
 
 ## Main LAN Address Map
 
@@ -108,7 +108,7 @@ Listed here so they stay visible.
 - [ ] Freebox settings to review: remote API access, WAN ping reply, adblock, Wake-on-LAN, default SSID
 - [ ] Throughput of the edge node (2.5G) against the 8G line (see Public Entrypoint)
 - [ ] Switch hardening: admin account and telnet
-- [ ] Explicit Incus and Docker address pools when the compute node is deployed. The Incus bridge `10.10.20.1/24` is set by the `incus_host` preseed, Docker inside containers still needs its pools
+- [ ] Set Docker address pools inside the Incus containers
 - [ ] Secondary DNS on the compute node: add `192.168.7.11` to the DHCP DNS list (the Freebox takes up to 4)
 - [ ] Peers for the VPS (WireGuard rendezvous) and other services in `10.99.0.100` - `.199`, recorded in `vpn.md`
 - [ ] Fallback DNS handed out by DHCP (see DHCP and Local DNS)
@@ -119,7 +119,7 @@ The Ansible role `network` owns all network configuration of the edge: `/etc/net
 
 ## Compute Network Configuration
 
-The same role `network` owns the compute node: `ens3` (the X520 in PCIe slot 3) with `192.168.7.11/24`, set in `configure/group_vars/compute_nodes.yml`. The host has no LAN bridge. Containers live on the routed Incus bridge `incusbr0` (`10.10.20.0/24`), and the host firewall lets that bridge reach only the DHCP and DNS server of the host. SSH answers the LAN, the lab subnets, the VPN and IPv6 link-local, and the Incus API (8443) the LAN and the VPN.
+The same role `network` owns the compute node: `ens3` (the X520 in PCIe slot 3) with `192.168.7.11/24`, set in `configure/group_vars/compute_nodes.yml`. The host has no LAN bridge. Containers live on the routed Incus bridge `incusbr0` (`10.10.20.0/24`), and the host firewall lets that bridge reach only the DHCP and DNS server of the host. SSH accepts connections from the LAN, VPN and IPv6 link-local addresses. The Incus API listens on port 8443 for the LAN and VPN. The bootstrap does not install the optional `incus-ui-canonical` web interface.
 
 ## Re-addressing a Node
 
