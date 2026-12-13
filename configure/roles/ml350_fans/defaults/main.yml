@@ -31,15 +31,17 @@ ml350_fans_channels: [0, 1, 2, 3]
 # linear in between. hot = full speed. critical held for critical_seconds = poweroff.
 # fallback_pwm is requested while a class cannot be read.
 ml350_fans_sensors:
-  cpu: { curve: [[88, 16], [94, 200]], hot: 96, critical: 100, fallback_pwm: 80 }
-  gpu: { curve: [[82, 16], [88, 160]], hot: 90, critical: 95, fallback_pwm: 80 }
-  nvme: { curve: [[70, 16], [78, 160]], hot: 80, critical: 82, fallback_pwm: 80 }
-  disk: { curve: [[46, 16], [52, 160]], hot: 55, critical: 60, fallback_pwm: 80, interval: 60 }
+  cpu: { curve: [[88, 16], [94, 200]], hot: 96, critical: 100, fallback_pwm: 50 }
+  gpu: { curve: [[82, 16], [88, 160]], hot: 90, critical: 95, fallback_pwm: 50 }
+  nvme: { curve: [[70, 16], [78, 160]], hot: 80, critical: 82, fallback_pwm: 50 }
+  disk: { curve: [[48, 16], [50, 64], [52, 160]], hot: 55, critical: 60, fallback_pwm: 80, interval: 60 }
 
 ml350_fans_agent:
   interval: 10
   reassert: 300
-  down_step: 8
-  min_change: 8
+  down_delay: 60
+  min_rise: 4
+  missing_grace: 30
+  hold_seconds: 300
   critical_seconds: 120
   poweroff_enabled: true

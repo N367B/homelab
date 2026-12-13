@@ -13,10 +13,21 @@ The iLO already runs a PID loop per sensor and drives the fans from the fastest 
 The goal is the lowest noise that keeps every part safe. The fix has three layers. Each one keeps working when the layer above it is gone.
 
 1. **iLO tuning.** The CPU loops (PIDs 1 and 2) get a setpoint of -20.00, which holds the dies at about 83 °C under full load. The fans stay at their minimum through moderate load. The regulation runs inside the iLO, so it keeps working when the host OS hangs, the agent dies or the network is down. Every stock loop stays active (DIMMs, VRs, chipset, PCI zones, exhaust) and the maximum speeds are never lowered.
-2. **Agent on the compute node** (`ml350-fans-agent.service`). Every 10 s it reads coretemp, `nvidia-smi`, the NVMe composite temperature and SMART for the disks. It also pushes the quiet settings, which only make sense while it watches the disks. The output floor of the PCI zone loops goes from 50 to 16, so they still regulate but no longer hold a fixed floor, and the HD Max sensor is pinned at 30 °C so its fallback curve stays off. It sets a minimum fan speed (`fan p N min`) from the hottest part. Under normal load it requests nothing and the iLO alone drives the fans. A part that cannot be read requests a fallback floor instead of being ignored. That includes a single device among several, for example one disk out of six, or fewer devices found than the agent has seen since it started. It pushes again when the floor changes and every 5 minutes. A push gives up after 60 s, and after a failure the agent waits a minute before it tries again.
-3. **Last resort on the compute node.** When a part stays at its critical temperature for 2 minutes, the agent powers the host off cleanly with `systemctl poweroff`. This covers dead fans, or a hot host that cannot reach the iLO. The check runs before the iLO push, so a slow iLO cannot delay it, and the start time is kept in `/run` so an agent restart does not reset it.
+2. **Agent on the compute node** (`ml350-fans-agent.service`). The agent reads coretemp, `nvidia-smi` and NVMe composite temperatures every 10 s and SMART every 60 s. It lowers the PCI zone floors from 50 to 16 and pins HD Max at 30 °C to disable the inlet fallback. The iLO still regulates the fans above the minimum requested by the hottest component.
+3. **Last resort on the compute node.** A fresh critical reading from the same device at least 120 s after the first triggers `systemctl poweroff`. A cooler reading clears its timer. A missing reading keeps the timer for up to 5 minutes from the last critical reading but cannot trigger shutdown. Per-device timers in `/run` survive agent restarts. The agent checks before writing to the iLO. Slow SMART or SSH calls can delay the next check.
 
 The edge runs `ml350-fans apply` every 5 minutes from a systemd timer. It pushes the CPU setpoints over the LAN, so they come back after an iLO reset or a power cut even when the compute node is down or its network is not working. It leaves out the quiet settings, because without the agent nothing watches the disks.
+
+## Agent policy
+
+These changes have offline tests. The measurements below predate this policy. Check the journal and temperatures after deployment, especially with a warmer inlet.
+
+- A missing CPU, GPU or NVMe requests 50/255 after 30 s, or immediately if there is no previous reading. A missing disk requests 80 immediately. Each SMART read has a 5 s timeout and a failure only affects that drive. The agent tracks devices seen since startup by their paths or GPU index.
+- A lost reading can keep its last higher demand for up to 5 minutes. After that the fallback applies even if the device has not recovered. A fresh hot reading from any device always wins. The normal delay before lowering the floor still applies.
+- Increases of at least 4 PWM units and full speed go out on the next sample unless SSH is backing off. After 60 s continuously below the applied floor the agent lowers it in one step. A floor change sends just four commands.
+- The agent sends all settings at startup and every 5 minutes regardless of floor changes. An SSH session has a 60 s deadline. After any failure the agent waits 60 s from the end of the attempt and retries all settings, even if the requested floor returned to its previous value.
+
+Run `python3 -m unittest discover -s tests` with Python 3.11 or later, PyYAML and pexpect. The tests simulate sensors, time, shutdown and an interactive SSH session locally.
 
 ## iLO behaviour to know
 
@@ -27,7 +38,7 @@ These were checked on this machine in October 2026.
 - One command per non-interactive `ssh ilo '<cmd>'` call. Chaining with `;` runs only the first one. The tool uses one interactive session per round.
 - PID values use hundredths: `fan pid 1 sp -2000` means -20.00. `fan t N set` takes whole degrees, and sensor 7 (HD Max) adds its offset of 50, so `fan t 7 set -20` reads 30 °C. Setting 30 there reads 80 °C, a caution state that briefly raises the fans.
 - Changing a setpoint makes the PID output jump for a few seconds (derivative kick). Sending the same value again does nothing.
-- Each SSH session lasts a few seconds and the agent and the edge open one every few minutes at most. The old controller opened one every 10 s with 24 commands, and the iLO stopped answering after a while.
+- At steady temperatures the agent and edge each open one SSH session every 5 minutes. The old controller opened one every 10 s with 24 commands, and the iLO stopped answering after a while.
 - 4 fans are installed. PWM channels 0-3 drive fans 1-4, and 4-7 are the empty redundant bays. The CPU loops drive fans 2 and 3. The PCI zone loops drive fans 1 and 4.
 - Cards by slot: 1 LSI HBA, 3 X520, 4 WD SN750, 6 RTX 3060, 9 Samsung PM9A1. Under GPU load PID 56 (PCI zone 6, setpoint 37 °C) raises fan 1. PID 51 watches the X520 zone (PCI zone 3, setpoint 37 °C) and drives fan 4.
 
@@ -71,7 +82,7 @@ Defaults are in `configure/roles/ml350_fans/defaults/main.yml`. The curves start
 | CPU (die) | 88 °C | 96 °C | 100 °C | throttle point 103 °C, held at about 83 °C by the iLO |
 | GPU | 82 °C | 90 °C | 95 °C | target 83 °C, slowdown 95 °C, shutdown 98 °C |
 | NVMe | 70 °C | 80 °C | 82 °C | warning 83-84 °C (Samsung PM9A1, WD SN750) |
-| Disks | 46 °C | 55 °C | 60 °C | HGST He10 maximum operating 60 °C |
+| Disks | 48 °C | 55 °C | 60 °C | HGST He10 maximum operating 60 °C |
 
 ## Setup
 
@@ -90,12 +101,12 @@ Deploy with `make deploy LIMIT=compute EXTRA="--tags fans"` (agent) and `make de
 ## Operating
 
 - State and decisions: `journalctl -u ml350-fans-agent` on the compute node. A line is logged each time the floor changes.
-- Current readings and the floor the agent would request: `sudo ml350-fans status`.
-- Push the tuning by hand, with an optional floor: `sudo ml350-fans apply --floor 120`. The agent takes over again at its next round.
-- Go back to the stock iLO tuning: stop the agent and the edge timer, then `sudo ml350-fans restore`.
+- Fresh readings and startup demand without agent history or the current iLO state, run on compute with `sudo ml350-fans status`.
+- Push the tuning by hand, with an optional floor: `sudo ml350-fans apply --floor 120`. The agent overwrites this on the next floor change or full push.
+- Go back to the stock iLO tuning: stop the agent and the edge timer, then run `sudo ml350-fans restore` on compute. The edge lacks the quiet settings needed to undo them.
 
 ## Limits
 
 - The LSI HBA (40 mm fan on the heatsink) and the X520 NIC have no readable temperature. They rely on the PCI zone loops of the iLO, which keep their setpoints with the quiet settings.
-- If the iLO resets while both the edge and the compute agent are down, the stock tuning stays until one of them is back. The CPUs then run up to about 97 °C, which is still inside Intel limits, and throttle by themselves above that. With either one running, this lasts 5 minutes at most.
+- If the iLO resets while both the edge and the compute agent are down, the stock tuning stays until one of them is back. The CPUs then run up to about 97 °C, which is still inside Intel limits, and throttle by themselves above that. Both controllers normally reapply the CPU settings every 5 minutes when SSH is available.
 - If the agent dies while the host keeps working, the last floor and the quiet settings stay in place until the next host reboot or iLO reset. Nothing then watches the disks, the NVMe drives or the GPU. The iLO tuning still protects the CPUs and memory, and the iLO goes back to its louder stock floors at the next reset.
