@@ -55,13 +55,13 @@ On different hardware, check two values first. `lan_interface` in `configure/gro
 
 ### 2. Stop everything that writes
 
-The deploy also starts the backup timer. Its next run would push the fresh, empty state to OVH as the newest snapshot, so stop it first and wait for a run that already started. Stop the stacks too, so nothing writes while files come back.
+The deploy also starts the backup timer. Its next run would push the fresh, empty state to OVH as the newest snapshot, so stop it first and wait for a run that already started. A running backup is `activating`, not `active`, so the loop reads the state itself. Stop the stacks too, so nothing writes while files come back.
 
 ```sh
 sudo -i
 systemctl stop homelab-edge-restic.timer
-while systemctl is-active -q homelab-edge-restic.service; do sleep 10; done
-systemctl is-active homelab-edge-restic.timer homelab-edge-restic.service   # both must say inactive
+until systemctl show -P ActiveState homelab-edge-restic.service | grep -qx 'inactive\|failed'; do sleep 10; done
+systemctl show -P ActiveState homelab-edge-restic.timer homelab-edge-restic.service   # neither may say active or activating
 for f in /opt/stacks/*/compose.yaml; do docker compose -f "$f" down; done
 ```
 
@@ -95,7 +95,12 @@ Run it from the admin workstation. It writes the current files from git and SOPS
 
 ## Authentik database
 
-This works on a rebuilt edge and as a rollback on a running one. It needs `authentik.dump` in `$d`, restored as above. Nothing is deleted until the restored database works. Run the blocks one at a time and stop at the first error.
+This works on a rebuilt edge and as a rollback on a running one. It needs `authentik.dump` in `$d`, restored as above. Run every block in the same root shell, one at a time, and stop at the first error. Nothing is deleted until the restored database works.
+
+```sh
+cd /opt/stacks/authentik
+psql_admin() { docker exec -i authentik-postgresql-1 psql -U authentik -d postgres -v ON_ERROR_STOP=1 "$@"; }
+```
 
 **a. Check the dump in a throwaway database.** It runs with no network and in memory, away from the real one.
 
@@ -108,33 +113,46 @@ docker stop restore-check
 
 Go on only if it printed `DUMP OK`. Otherwise pick an older snapshot and restore it into `$d` again.
 
-**b. Set the current database aside and load the dump.** Authentik stops for this. The current database is renamed, not deleted.
+**b. Check that no earlier attempt is left over.** The names used below must be free. If this fails, look at the leftover databases by hand and do not go on.
 
 ```sh
-cd /opt/stacks/authentik
-docker compose stop server worker
 docker compose up -d --wait postgresql
-psql_admin() { docker exec -i authentik-postgresql-1 psql -U authentik -d postgres -v ON_ERROR_STOP=1 "$@"; }
-psql_admin -c 'ALTER DATABASE authentik RENAME TO authentik_before_restore'
-psql_admin -c 'CREATE DATABASE authentik OWNER authentik'
-docker exec -i authentik-postgresql-1 pg_restore -U authentik -d authentik --no-owner --exit-on-error < "$d/authentik.dump" && echo RESTORE OK
+psql_admin -c "DO \$\$ BEGIN IF EXISTS (SELECT 1 FROM pg_database WHERE datname IN ('authentik_before_restore', 'authentik_restore_failed')) THEN RAISE EXCEPTION 'leftover database from an earlier attempt'; END IF; END \$\$" && echo NAMES FREE
 ```
 
-**c. If it printed `RESTORE OK`**, start Authentik with `docker compose up -d` and log in. Once everything works, drop the old database and the scratch directory.
+**c. Set the current database aside and load the dump.** Authentik stops for this. The current database is renamed, not deleted, and `renamed=yes` records that this attempt did it.
+
+```sh
+docker compose stop server worker
+renamed=no
+psql_admin -c 'ALTER DATABASE authentik RENAME TO authentik_before_restore' && renamed=yes
+psql_admin -c 'CREATE DATABASE authentik OWNER authentik' \
+  && docker exec -i authentik-postgresql-1 pg_restore -U authentik -d authentik --no-owner --exit-on-error < "$d/authentik.dump" \
+  && echo RESTORE OK
+```
+
+**d. If it printed `RESTORE OK`**, start Authentik with `docker compose up -d` and log in. Once everything works, drop the old database and the scratch directory.
 
 ```sh
 psql_admin -c 'DROP DATABASE authentik_before_restore'
 rm -rf "$d"
 ```
 
-**d. If anything failed**, put the old database back and start Authentik as it was. Keep `$d` to look at the dump. The first line makes sure the old database was set aside before anything named `authentik` is dropped.
+**e. If anything failed, before or after the restart**, put the old database back. It only runs when this attempt renamed it and the renamed copy is still there. Nothing is dropped. The failed copy is kept as `authentik_restore_failed` to look at, along with `$d`.
 
 ```sh
-psql_admin -tAc "SELECT 1 FROM pg_database WHERE datname = 'authentik_before_restore'" | grep -q 1 \
-  && psql_admin -c 'DROP DATABASE IF EXISTS authentik' \
-  && psql_admin -c 'ALTER DATABASE authentik_before_restore RENAME TO authentik'
+if [ "$renamed" = yes ] && psql_admin -tAc "SELECT 1 FROM pg_database WHERE datname = 'authentik_before_restore'" | grep -q 1; then
+  docker compose stop server worker
+  psql_admin -tAc "SELECT 1 FROM pg_database WHERE datname = 'authentik'" | grep -q 1 \
+    && psql_admin -c 'ALTER DATABASE authentik RENAME TO authentik_restore_failed'
+  psql_admin -c 'ALTER DATABASE authentik_before_restore RENAME TO authentik' && echo ROLLED BACK
+else
+  echo "Nothing from this attempt to roll back. Check the names by hand."
+fi
 docker compose up -d
 ```
+
+If the shell was closed in between, `renamed` is gone and the block refuses to run. Check the database names with `psql_admin -c '\l'` and rename by hand. Drop `authentik_restore_failed` once you no longer need it.
 
 A rollback loses every change made in Authentik since that snapshot.
 
