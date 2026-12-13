@@ -18,6 +18,14 @@
       community.sops.load_vars:
         file: "{{ playbook_dir }}/../secrets/environment.sops.yaml"
       no_log: true
+    # Optional. Without it, alerts stay in the journal.
+    - name: Load the ntfy topic
+      community.sops.load_vars:
+        file: "{{ playbook_dir }}/../secrets/notify.sops.yaml"
+      when: lookup('ansible.builtin.fileglob', playbook_dir ~ '/../secrets/notify.sops.yaml') | length > 0
+      no_log: true
+      # Also with --tags monitoring, or the config would be rewritten with an empty topic.
+      tags: [always]
   roles:
     - { role: network, tags: [network] }
     - docker_host
@@ -34,6 +42,15 @@
 - name: Compute node — ZFS, GPU and Incus
   hosts: compute_nodes
   become: true
+  pre_tasks:
+    # Optional. Without it, alerts stay in the journal.
+    - name: Load the ntfy topic
+      community.sops.load_vars:
+        file: "{{ playbook_dir }}/../secrets/notify.sops.yaml"
+      when: lookup('ansible.builtin.fileglob', playbook_dir ~ '/../secrets/notify.sops.yaml') | length > 0
+      no_log: true
+      # Also with --tags monitoring, or the config would be rewritten with an empty topic.
+      tags: [always]
   roles:
     - { role: network, tags: [network] }
     - { role: monitoring_base, tags: [monitoring] }

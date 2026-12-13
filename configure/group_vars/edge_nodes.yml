@@ -93,3 +93,9 @@ nut_ups_desc: HPE T1500 G5
 nut_usb_vendorid: "0463"
 nut_usb_productid: "FFFF"
 nut_upsmon_password: upsmon-loopback
+
+# Timer jobs that alert through homelab-notify when they fail (monitoring_base).
+notify_on_failure_units:
+  - homelab-edac-check.service
+  - homelab-edge-restic.service
+  - ilo-iml-watch.service

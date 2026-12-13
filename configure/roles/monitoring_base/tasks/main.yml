@@ -19,9 +19,20 @@
   loop:
     - homelab-notify
     - homelab-smartd-notify
+    - homelab-zed-notify
     - homelab-edac-check
 
-# The topic decides who can read the alerts on ntfy.sh, so the file is root only.
+# The config is sourced by a shell script, so only plain topic and token characters are allowed.
+- name: Check the ntfy settings
+  ansible.builtin.assert:
+    that:
+      - notify_ntfy_topic is match('^[A-Za-z0-9_-]{0,64}$')
+      - notify_ntfy_token is match('^[A-Za-z0-9_-]*$')
+      - notify_ntfy_url is match('^https?://[^"$`\\\\ ]+$')
+    quiet: true
+  no_log: true
+
+# The file holds the topic and the publisher token, so it is root only and kept out of --diff.
 - name: Render notification config
   ansible.builtin.template:
     src: homelab-notify.conf.j2
@@ -29,6 +40,43 @@
     owner: root
     group: root
     mode: "0600"
+  diff: false
+
+# OnFailure for the units in notify_on_failure_units, so a failed timer job is not only in the journal.
+- name: Render the unit failure notifier
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/homelab-notify-failure@.service
+    content: |
+      [Unit]
+      Description=Alert that %i failed
+      [Service]
+      Type=oneshot
+      ExecStart=/usr/local/sbin/homelab-notify high "Unit failed" "%i failed. See journalctl -u %i"
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Reload systemd
+
+- name: Create the drop-in directories
+  ansible.builtin.file:
+    path: "/etc/systemd/system/{{ item }}.d"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  loop: "{{ notify_on_failure_units }}"
+
+- name: Attach the failure notifier
+  ansible.builtin.copy:
+    dest: "/etc/systemd/system/{{ item }}.d/homelab-notify.conf"
+    content: |
+      [Unit]
+      OnFailure=homelab-notify-failure@%n.service
+    owner: root
+    group: root
+    mode: "0644"
+  loop: "{{ notify_on_failure_units }}"
+  notify: Reload systemd
 
 - name: Render smartd config
   ansible.builtin.template:

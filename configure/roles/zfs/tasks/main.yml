@@ -111,19 +111,23 @@
   loop_control:
     label: "{{ item.name }}"
 
-# ZED has a native ntfy notifier. Without a topic it still logs to the journal.
-- name: Configure ZED notifications
+# ZED hands its notifications to homelab-notify through its email hook, so the ntfy topic stays in
+# the root-only /etc/homelab-notify.conf instead of the world-readable zed.rc. Debian sets
+# ZED_EMAIL_ADDR=root but ships no mail program, so without this the alerts go nowhere.
+- name: Route ZED notifications through homelab-notify
   ansible.builtin.lineinfile:
     path: /etc/zfs/zed.d/zed.rc
     regexp: "^#?{{ item.key }}="
-    line: '{{ item.key }}="{{ item.value }}"'
+    line: "{{ item.key }}={{ item.value }}"
   loop:
-    - { key: ZED_NTFY_URL, value: "{{ notify_ntfy_url }}" }
-    - { key: ZED_NTFY_TOPIC, value: "{{ notify_ntfy_topic }}" }
-    - { key: ZED_NOTIFY_VERBOSE, value: "1" }
+    - { key: ZED_EMAIL_ADDR, value: '"root"' }
+    - { key: ZED_EMAIL_PROG, value: '"/usr/local/sbin/homelab-zed-notify"' }
+    - { key: ZED_EMAIL_OPTS, value: "\"'@SUBJECT@'\"" }
+    - { key: ZED_NOTIFY_VERBOSE, value: '"1"' }
+    # An earlier version of this role could write the topic here.
+    - { key: ZED_NTFY_TOPIC, value: '""' }
   loop_control:
     label: "{{ item.key }}"
-  when: notify_ntfy_topic | length > 0
   notify: Restart ZED
 
 - name: Enable ZED
