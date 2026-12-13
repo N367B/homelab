@@ -42,7 +42,7 @@
     - { role: incus_host, tags: [incus] }
     - { role: ml350_fans, ml350_fans_mode: agent, tags: [fans] }
 
-# First run as root with bootstrap.yml, see docs/vps.md.
+# First run with `make bootstrap LIMIT=vps`, see docs/vps.md.
 - name: VPS — public ntfy server
   hosts: vps_nodes
   become: true

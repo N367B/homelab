@@ -44,11 +44,11 @@ Create the DNS records first, so Caddy gets its certificate on the first try. At
 dig +short ntfy.<secondary_domain> A      # must print the VPS address
 dig +short ntfy.<secondary_domain> AAAA   # same for IPv6, Let's Encrypt tries it first
 make deps                                  # once, for community.sops
-make bootstrap LIMIT=vps                   # as root: creates noe with sudo and the keys, then logs in as noe to check
+make bootstrap LIMIT=vps                   # as root: creates noe with sudo and the keys, then logs in as noe to check. Press Enter at the sudo password prompt
 make deploy LIMIT=vps                      # baseline, firewall, SSH hardening, Caddy, ntfy
 ```
 
-`make bootstrap` runs `configure/bootstrap.yml`. It changes nothing in the SSH configuration, so a failed run cannot lock anyone out. The hardening happens in `make deploy`, which already connects as `noe`.
+`make bootstrap` runs `configure/bootstrap.yml`, the same first step as on the nodes. On the VPS it logs in as root (`bootstrap_user` in `group_vars/vps_nodes.yml`), so the sudo password it asks for is not used. It changes nothing in the SSH configuration, so a failed run cannot lock anyone out. The hardening happens in `make deploy`, which already connects as `noe`.
 
 The inventory decrypts the VPS address from `secrets/environment.sops.yaml` when Ansible connects, so the address never appears in the repo. After the deploy, root login is gone. If `~/.ssh/config` has a `vps` alias with `User root`, change it to `User noe`.
 

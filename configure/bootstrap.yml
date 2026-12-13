@@ -1,14 +1,16 @@
 ---
-# First run on a host that only has root, such as a fresh cloud VM:
-#   make bootstrap LIMIT=vps
-# It creates the admin user with sudo and the homelab SSH keys, then logs in again as that user to prove it works.
+# First run on every new host, followed by `make deploy`:
+#   make bootstrap LIMIT=<host>
+# It connects as bootstrap_user, which is the admin user that the Debian installer created on the nodes (sudo with a password) and root on a cloud VM. It sets up passwordless sudo and the homelab SSH keys, then logs in again as the admin user to prove it works.
 # It changes nothing in the SSH configuration. Root and password login are turned off by the baseline role at the next `make deploy`, which already connects as the admin user.
 
-- name: Create the admin user over root SSH
+- name: Set up the admin user
   hosts: all
   gather_facts: false
   vars:
-    ansible_user: root
+    ansible_user: "{{ bootstrap_user }}"
+  # Root needs no sudo, and a fresh cloud VM may not have it yet.
+  become: "{{ bootstrap_user != 'root' }}"
   tasks:
     - name: Install sudo
       ansible.builtin.apt:
@@ -27,7 +29,7 @@
         name: baseline
         tasks_from: admin.yml
 
-- name: Check the admin user before root login goes away
+- name: Check the admin user before the SSH hardening
   hosts: all
   gather_facts: false
   become: true

@@ -1,4 +1,7 @@
 ---
+# The image only has root, so `make bootstrap` creates the admin user over root SSH.
+bootstrap_user: root
+
 # Public cloud VM. SSH (keys only) and HTTP(S) for Caddy are open to everyone. Nothing else is reachable.
 # 443/udp stays closed, so Caddy serves HTTP/1.1 and HTTP/2 only (see the caddy_native role).
 firewall_open_tcp: [22, 80, 443]

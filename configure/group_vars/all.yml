@@ -1,5 +1,7 @@
 ---
 admin_user: noe
+# Account that `make bootstrap` logs in with on a new host. Cloud VMs override it with root.
+bootstrap_user: "{{ admin_user }}"
 timezone: Europe/Paris
 dns_nameservers: [192.168.7.1] # default gateway, groups override
 

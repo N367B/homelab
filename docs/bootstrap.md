@@ -164,10 +164,11 @@ The age key stays on the admin workstation: Ansible decrypts the secrets there a
 ### 6. First Ansible run
 
 ```sh
-make deploy-first LIMIT=compute
+make bootstrap LIMIT=compute   # asks the sudo password once, sets up passwordless sudo and the keys
+make deploy LIMIT=compute
 ```
 
-It installs the baseline, the network files, monitoring, ZFS and the pools, the NVIDIA driver, Incus with its preseed, and the cooling agent. It asks for the sudo password once and sets up passwordless sudo, so later runs use `make deploy LIMIT=compute`.
+`make deploy` installs the baseline, the network files, monitoring, ZFS and the pools, the NVIDIA driver, Incus with its preseed, and the cooling agent. Every host starts the same way, see [vps.md](vps.md) for the VPS.
 
 ### 7. Old ZFS pools
 
