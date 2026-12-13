@@ -28,6 +28,6 @@ We removed the endpoint, guests, project, clone, snapshot and scratch dataset. I
 
 ## What to keep flexible
 
-Start with one workload and add another only when needed. Let Ansible own host datasets and the existing Incus pool and bridge. Keep long-lived data outside the lifecycle of disposable guests. OpenTofu can manage guest limits and device attachments independently of the Compose services inside. Use separate guests when trust, lifecycle or resource requirements differ. A VM remains an option for workloads needing their own kernel.
+Start with one workload and add another only when needed. Let Ansible manage host datasets. Keep long-lived data outside the lifecycle of disposable guests. OpenTofu can manage guest limits and device attachments independently of the Compose services inside. Use separate guests when trust, lifecycle or resource requirements differ. A VM remains an option for workloads needing their own kernel.
 
 Before choosing permanent profiles, document each workload's persistent paths, writer identities, access policy, recovery target and optional hardware. Leave application names, IP assignments and resource budgets open until a real workload needs them.

@@ -5,5 +5,5 @@ incus_bridge_name: incusbr0
 incus_bridge_address: 10.10.20.1/24
 incus_storage_pool: fast
 incus_storage_source: fast/incus
-# API for OpenTofu from the admin workstation. The host firewall limits who reaches it.
+# The web UI shares the API listener. The host firewall limits who reaches it.
 incus_https_address: ":8443"

@@ -1,6 +1,8 @@
 # OpenTofu for Incus
 
-Ansible owns the Incus host, the `fast` ZFS pool, the default profile and `incusbr0`. Production workloads and their state backend are still planned.
+Ansible manages the host and ZFS pools. It initializes the Incus storage pool, default profile and `incusbr0` once. The prototype only references those existing objects. Import them into OpenTofu state before managing later changes there. Production workloads and their state backend are still planned.
+
+The [web UI](../docs/bootstrap.md) uses the HTTPS API on port 8443. The prototype uses the Unix socket over SSH instead.
 
 ## Disposable storage test
 

@@ -5,7 +5,7 @@ firewall_open_tcp: []
 firewall_open_udp: []
 firewall_allow_tcp:
   - { port: 22, sources: ["192.168.7.0/24", "10.99.0.0/24"], sources6: ["fe80::/10"] }
-  # Incus API for OpenTofu from the admin workstation, LAN and VPN only.
+  # Incus web UI and API, LAN and VPN only.
   - { port: 8443, sources: ["192.168.7.0/24", "10.99.0.0/24"] }
 firewall_dhcp_dns_interfaces: [incusbr0]
 
