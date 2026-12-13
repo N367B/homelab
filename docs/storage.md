@@ -6,7 +6,7 @@
 
 - Drives: 2 x 240GB Samsung PM863A SATA SSDs
 - Layout: identical partitions on both drives
-  - `p1` 1 GiB ESP (FAT32). Not mirrored. GRUB is copied to the second ESP at install, with its own firmware boot entry, so either disk can boot solo (see `bootstrap.md`)
+  - `p1` about 1 GB ESP (FAT32). Each SSD has its own boot entry. [The mirror helper](../bootstrap/README.md#mirror-and-hand-off-to-ansible) copies the EFI files at install and on demand after updates.
   - `p2` rest BTRFS. Both partitions are members of one BTRFS filesystem with `raid1` data + metadata profiles
 - Why native RAID1 instead of mdadm: BTRFS checksums every block. With native RAID1 it knows about both copies, so a failed checksum is healed automatically from the good disk and `btrfs scrub` repairs proactively. On top of mdadm it could only detect corruption, not repair it. Also one less layer to manage.
 - Known tradeoff: if a disk dies completely, boot requires adding `rootflags=degraded` once at the GRUB prompt via iLO console. Accepted and documented in `bootstrap.md`.
@@ -23,7 +23,7 @@
 
 The role `zfs` installs OpenZFS from Debian contrib (DKMS), creates missing pools and datasets, caps the ARC at 64 GiB (OpenZFS 2.3 otherwise lets it grow to nearly all of the 256 GB), enables a monthly scrub per pool and a monthly TRIM on SSD pools, and configures ZED. Pool definitions live in `configure/group_vars/compute_nodes.yml`.
 
-- Pools are created only when absent, and never with `-f`. The role stops when a pool with the same name can be imported from the disks. `zpool create` itself refuses disks that belong to another pool. Old pools are destroyed by hand (see `bootstrap.md`).
+- The role skips imported pools and stops if a missing pool can be imported. Only `fast` opts into `allow_mirror_size_mismatch`. The Samsung is 24 GB larger than the WD, so the mirror uses the smaller capacity. The role uses `-f` only if a dry run reports just that mismatch and `wipefs` finds no signatures on either drive. Old pools are destroyed by hand (see `bootstrap.md`).
 - Disks are named by `/dev/disk/by-id`, because the `sdX` letters change between boots on this machine.
 - Common properties: `ashift=12`, `atime=off`, `xattr=sa`, `acltype=posix` (POSIX ACLs, which ZFS also accepts as `posixacl`), `dnodesize=auto`. `ashift` is fixed at creation. The NVMe drives report 512-byte sectors, so without it ZFS picks 9.
 - Scrubs: the packaged `zfs-scrub-monthly@<pool>.timer` is persistent, so a scrub missed while compute was off starts at the next boot. Its service pauses the scrub on shutdown and the next run resumes it. The `fast` pool also gets `zfs-trim-monthly@fast.timer`, because `autotrim` skips small frees. The Debian cron that scrubs and trims at 00:24 on Sundays is turned off per pool (`org.debian:periodic-scrub` and `org.debian:periodic-trim` set to `disable`), since compute is off at that hour and the timers already cover it.

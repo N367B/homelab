@@ -7,6 +7,23 @@
   community.general.timezone:
     name: "{{ timezone }}"
 
+# deb822_repository needs python3-debian from the baseline packages.
+- name: Install baseline packages
+  ansible.builtin.apt:
+    name: "{{ baseline_packages }}"
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+# deb822_repository stages files as root even when SSH pipelining is enabled.
+- name: Prepare the private Ansible temporary directory for root
+  ansible.builtin.file:
+    path: /root/.ansible/tmp
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"
+
 # The installer only enables main and non-free-firmware. Extra components get their own file so the installer's sources stay untouched.
 - name: Add extra Debian components
   ansible.builtin.deb822_repository:
@@ -17,18 +34,11 @@
     components: "{{ debian_extra_components }}"
     signed_by: /usr/share/keyrings/debian-archive-keyring.gpg
   loop:
-    - { name: extra, uri: "http://deb.debian.org/debian", suites: ["{{ ansible_distribution_release }}", "{{ ansible_distribution_release }}-updates"] }
-    - { name: extra-security, uri: "http://security.debian.org/debian-security", suites: ["{{ ansible_distribution_release }}-security"] }
+    - { name: extra, uri: "http://deb.debian.org/debian", suites: ["{{ ansible_facts['distribution_release'] }}", "{{ ansible_facts['distribution_release'] }}-updates"] }
+    - { name: extra-security, uri: "http://security.debian.org/debian-security", suites: ["{{ ansible_facts['distribution_release'] }}-security"] }
   loop_control:
     label: "{{ item.name }}"
   when: debian_extra_components | length > 0
-
-- name: Install baseline packages
-  ansible.builtin.apt:
-    name: "{{ baseline_packages }}"
-    state: present
-    update_cache: true
-    cache_valid_time: 3600
 
 - name: Passwordless sudo for the admin user
   ansible.builtin.copy:
@@ -153,6 +163,7 @@
   ansible.posix.sysctl:
     name: "{{ item }}"
     value: "7340032"
+    sysctl_file: /etc/sysctl.d/90-homelab-quic.conf
     sysctl_set: true
     state: present
     reload: true

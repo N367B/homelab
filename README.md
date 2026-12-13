@@ -4,7 +4,7 @@
 
 This repo tracks my dual-node home datacenter. It covers operating system state, edge services, application stacks, secrets, and the notes I need to rebuild or operate the lab.
 
-> Status: actively building. The edge node and core services come first. The compute node and the larger app stack are still catching up, so some docs describe the intended design rather than deployed state.
+> Edge runs the core services. Compute has booted with mirrored Btrfs, both ZFS pools, NVIDIA and Incus 7.0 LTS. The Incus workloads and their OpenTofu configuration are still planned.
 
 ## Philosophy & Goals
 
@@ -22,7 +22,7 @@ The guiding principles for this lab, in rough order of priority:
 
 The lab is split across two physical nodes, with one small always-on machine and one larger compute/storage box.
 
-- Node 1 (Compute): heavy workloads, hardware-accelerated machine learning, media transcoding, most application services, and bulk storage. The plan is to keep the bare-metal host clean with Incus workspaces before running application containers inside them. Powered down at night to save electricity.
+- Node 1 (Compute): heavy workloads, hardware-accelerated machine learning, media transcoding, most application services, and bulk storage. The plan is to keep the bare-metal host clean with Incus workspaces before running application containers inside them. Automatic overnight shutdown is planned.
 - Node 2 (Edge): always-on critical services such as ingress, DNS, identity, VPN, and backup automation. If the compute node is powered down, the edge node remains online.
 
 ## Tech Stack Overview
@@ -63,6 +63,10 @@ Current stack, with some compute-node pieces still planned rather than implement
 ### docs/
 
 Architecture, decisions, runbooks, and open questions
+
+### bootstrap/
+
+[Debian netinst preseed and first boot on compute](bootstrap/README.md). The edge still follows the manual guide.
 
 ### provision/
 

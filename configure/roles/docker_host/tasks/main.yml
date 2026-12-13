@@ -29,9 +29,9 @@
     name: docker
     types: deb
     uris: https://download.docker.com/linux/debian
-    suites: "{{ ansible_distribution_release }}"
+    suites: "{{ ansible_facts['distribution_release'] }}"
     components: stable
-    architectures: "{{ 'amd64' if ansible_architecture == 'x86_64' else ansible_architecture }}"
+    architectures: "{{ 'amd64' if ansible_facts['architecture'] == 'x86_64' else ansible_facts['architecture'] }}"
     signed_by: /etc/apt/keyrings/docker.asc
 
 - name: Install Docker engine + plugins

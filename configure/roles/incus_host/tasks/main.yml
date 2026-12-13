@@ -22,7 +22,7 @@
     name: "zabbly-incus-{{ incus_channel }}"
     types: deb
     uris: "https://pkgs.zabbly.com/incus/{{ incus_channel }}"
-    suites: "{{ ansible_distribution_release }}"
+    suites: "{{ ansible_facts['distribution_release'] }}"
     components: main
     architectures: amd64
     signed_by: /etc/apt/keyrings/zabbly.asc
@@ -32,6 +32,12 @@
     name: incus
     state: present
     update_cache: true
+
+- name: Install the Incus web interface
+  ansible.builtin.apt:
+    name: incus-ui-canonical
+    state: present
+  tags: [incus_ui]
 
 - name: Let the admin user drive Incus
   ansible.builtin.user:

@@ -1,0 +1,29 @@
+---
+# OpenZFS has no size-only override. Reject any other diagnostic before considering -f.
+- name: Check the mirror layout without writing to disk
+  ansible.builtin.command: "zpool create -n {{ zfs_create_args }}"
+  environment:
+    LC_ALL: C
+  register: zfs_preview
+  changed_when: false
+  check_mode: false
+  when: pool.allow_mirror_size_mismatch | default(false)
+  failed_when: >-
+    zfs_preview.rc != 0 and not (
+      pool.vdev == 'mirror' and pool.disks | length == 2 and
+      zfs_preview.rc == 1 and zfs_preview.stderr_lines == [
+        'invalid vdev specification',
+        "use '-f' to override the following errors:",
+        'mirror contains devices of different sizes'
+      ])
+
+- name: Refuse to override the size check on disks with existing signatures
+  ansible.builtin.command: "wipefs --no-act --noheadings --output TYPE {{ pool.disks | join(' ') }}"
+  register: zfs_signatures
+  changed_when: false
+  check_mode: false
+  failed_when: zfs_signatures.rc != 0 or zfs_signatures.stdout | trim != '' or zfs_signatures.stderr | trim != ''
+  when: zfs_preview.rc | default(0) == 1
+
+- name: Create the pool
+  ansible.builtin.command: "zpool create {{ '-f' if zfs_preview.rc | default(0) == 1 else '' }} {{ zfs_create_args }}"
