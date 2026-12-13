@@ -44,6 +44,19 @@ auth.{{ homelab_domain }} {
 	reverse_proxy 127.0.0.1:9000
 }
 
+# Incus web UI and API on compute. Login is OIDC through Authentik, since client certificates cannot pass a TLS-terminating proxy.
+# Incus serves a self-signed certificate for the name "compute". It is pinned here, see docs/bootstrap.md to refresh it after a reinstall.
+incus.{{ homelab_domain }} {
+	import tls_cloudflare
+	import private_only
+	reverse_proxy https://192.168.7.11:8443 {
+		transport http {
+			tls_server_name compute
+			tls_trust_pool file /etc/caddy/incus-compute.crt
+		}
+	}
+}
+
 home.{{ homelab_domain }} {
 	log
 	import tls_cloudflare

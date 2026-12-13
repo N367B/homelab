@@ -191,15 +191,31 @@ systemctl status ml350-fans-agent smartmontools rasdaemon homelab-edac-check.tim
 
 ### Incus web interface
 
-The `incus_host` role installs `incus-ui-canonical` on compute. For an existing installation with the Zabbly repository and HTTPS already configured, run `make deploy LIMIT=compute EXTRA="--tags incus_ui"` from the workstation. The UI shares the Incus API on [https://192.168.7.11:8443](https://192.168.7.11:8443) over the LAN or VPN.
+The `incus_host` role installs `incus-ui-canonical` on compute. The UI is reached at `https://incus.<domain>/ui/` from the LAN or the VPN. Caddy on the edge proxies it to the Incus API on compute, and the login goes through Authentik with OIDC. There is no certificate or token to set up in the browser.
 
-Verify the server certificate fingerprint over SSH before accepting the browser warning.
+Three pieces make it work, all deployed by Ansible.
+
+- Authentik gets the `Incus` provider and application from the blueprint in `apps/edge/authentik/incus-blueprint.yaml.j2`. Only members of `authentik Admins` may sign in, because Incus gives every OIDC user full admin rights.
+- Caddy serves `incus.<domain>` with `private_only` and checks the Incus server certificate against the copy pinned in `apps/edge/caddy/incus-compute.crt`.
+- The `incus_host` role sets the `oidc.*` server keys from `incus_server_config` in `configure/group_vars/compute_nodes.yml`.
+
+Deploy the edge first. Incus fetches the issuer metadata from Authentik.
+
+```sh
+make deploy LIMIT=edge
+make deploy LIMIT=compute EXTRA="--tags incus"
+```
+
+When Authentik or the edge is down, use `ssh compute` and the `incus` command. It goes through the local socket, and the admin user is in `incus-admin`.
+
+The pinned certificate changes only if Incus is reinstalled. Caddy then answers 502 on `incus.<domain>`. Check the new fingerprint over SSH, then refresh the copy and restart Caddy, which reads the file only at startup.
 
 ```sh
 ssh compute 'sudo openssl x509 -in /var/lib/incus/server.crt -noout -fingerprint -sha256'
+ssh compute 'sudo cat /var/lib/incus/server.crt' > apps/edge/caddy/incus-compute.crt
+make deploy LIMIT=edge
+ssh edge 'docker restart caddy'
 ```
-
-Follow the browser prompts to create and import a client certificate. When asked for a trust token, run `ssh compute 'incus config trust add noe-browser'` and paste the token directly into the UI. Use a distinct name per browser. The token grants administrative access. Keep it and the client certificate bundle private.
 
 ---
 

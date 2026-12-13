@@ -30,6 +30,10 @@ Auth should be chosen per service:
 
 Admin and infrastructure services default to private. Public exposure must be deliberate.
 
+## Configuration as Code
+
+Authentik objects for a service live in a blueprint next to the stack, `apps/edge/authentik/<service>-blueprint.yaml.j2`. Ansible renders it into `blueprints/`, which the worker mounts as `/blueprints/custom` and applies. The only one so far is Incus, with a public OIDC client and an access policy limited to `authentik Admins`. Users and their passwords stay in the admin UI.
+
 ## Recovery Rule
 
 Do not make Authentik required to recover Authentik.

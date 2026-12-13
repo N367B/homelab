@@ -59,3 +59,22 @@
     stdin: "{{ lookup('ansible.builtin.template', 'preseed.yaml.j2') }}"
   when: incus_pools.stdout | trim | length == 0
   changed_when: true
+
+- name: Read Incus server settings
+  ansible.builtin.command:
+    argv: [incus, config, get, "{{ item.key }}"]
+  loop: "{{ incus_server_config | dict2items }}"
+  loop_control:
+    label: "{{ item.key }}"
+  register: incus_server_config_current
+  changed_when: false
+  check_mode: false
+
+- name: Apply Incus server settings
+  ansible.builtin.command:
+    argv: [incus, config, set, "{{ item.item.key }}", "{{ item.item.value }}"]
+  loop: "{{ incus_server_config_current.results }}"
+  loop_control:
+    label: "{{ item.item.key }}"
+  when: item.stdout != (item.item.value | string)
+  changed_when: true

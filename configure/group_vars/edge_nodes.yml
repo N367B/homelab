@@ -42,6 +42,9 @@ compose_stacks:
   - name: authentik
     path: edge/authentik
     secret: edge-authentik.sops.env
+    # Provider, application and access policy for the Incus web UI.
+    config_template: incus-blueprint.yaml.j2
+    config_dest: blueprints/incus.yaml
   - name: homeassistant
     path: edge/homeassistant
 
