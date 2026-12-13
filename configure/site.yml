@@ -28,6 +28,7 @@
       tags: [always]
   roles:
     - { role: network, tags: [network] }
+    - { role: unbound, tags: [unbound] }
     - docker_host
     - compose_stacks
     - edge_backup

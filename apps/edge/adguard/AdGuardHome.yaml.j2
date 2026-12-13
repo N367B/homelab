@@ -30,12 +30,16 @@ dns:
   ratelimit_whitelist: []
   refuse_any: true
   upstream_dns:
-    - https://cloudflare-dns.com/dns-query
+    - 127.0.0.1:5335
   upstream_dns_file: ""
   bootstrap_dns:
     - 1.1.1.1
+    - 8.8.8.8
+  fallback_dns:
+    - https://1.1.1.1/dns-query
+    - https://8.8.8.8/dns-query
     - 1.0.0.1
-  fallback_dns: []
+    - 8.8.4.4
   upstream_mode: load_balance
   fastest_timeout: 1s
   allowed_clients: []
@@ -66,7 +70,7 @@ dns:
   ipset: []
   ipset_file: ""
   bootstrap_prefer_ipv6: false
-  upstream_timeout: 10s
+  upstream_timeout: 3s
   private_networks: []
   use_private_ptr_resolvers: true
   local_ptr_upstreams: []
