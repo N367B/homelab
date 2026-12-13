@@ -22,3 +22,8 @@
 - name: Reload systemd
   ansible.builtin.systemd_service:
     daemon_reload: true
+
+- name: Restart resolved
+  ansible.builtin.systemd_service:
+    name: systemd-resolved
+    state: restarted

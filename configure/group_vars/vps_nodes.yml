@@ -1,0 +1,22 @@
+---
+# Public cloud VM. SSH (keys only) and HTTP(S) for Caddy are open to everyone. Nothing else is reachable.
+# 443/udp stays closed, so Caddy serves HTTP/1.1 and HTTP/2 only (see the caddy_native role).
+firewall_open_tcp: [22, 80, 443]
+firewall_open_udp: []
+
+# The root filesystem is ext4, and systemd-resolved keeps the provider resolvers it gets from cloud-init.
+btrfs_scrub_root: false
+manage_resolv_conf: false
+# cloud-init writes PasswordAuthentication yes here, which would win over the hardening drop-in.
+sshd_removed_dropins: [50-cloud-init.conf]
+
+# Caddy and ntfy update by themselves like Debian packages.
+unattended_upgrades_extra_origins:
+  - "origin=cloudsmith/caddy/stable"
+  - "site=archive.ntfy.sh"
+
+# ntfy listens on loopback only. Caddy terminates TLS for the hostname of notify_ntfy_url (secrets/notify.sops.yaml).
+ntfy_listen_http: 127.0.0.1:2586
+caddy_sites:
+  - host: "{{ notify_ntfy_url | urlsplit('hostname') }}"
+    upstream: "{{ ntfy_listen_http }}"

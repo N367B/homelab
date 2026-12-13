@@ -39,6 +39,12 @@ firewall_allow_udp: []
 # Interfaces that may reach the DHCP and DNS server of the host, for example a container bridge served by Incus.
 firewall_dhcp_dns_interfaces: []
 disable_physical_power_button: false
+# Monthly scrub of a BTRFS root. Off for hosts with another root filesystem.
+btrfs_scrub_root: true
+# Write a static /etc/resolv.conf from dns_nameservers. Off where systemd-resolved stays in charge, which also turns off its LLMNR and mDNS.
+manage_resolv_conf: true
+# Files in /etc/ssh/sshd_config.d/ that would override the hardening, for example the one cloud-init writes.
+sshd_removed_dropins: []
 
 # Extra Debian components on top of main and non-free-firmware, for example contrib for ZFS.
 debian_extra_components: []

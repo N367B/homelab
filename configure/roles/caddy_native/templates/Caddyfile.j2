@@ -1,0 +1,13 @@
+# {{ ansible_managed }}
+{
+	# HTTP/3 needs 443/udp, which the firewall keeps closed. Without this, Caddy would still advertise it.
+	servers {
+		protocols h1 h2
+	}
+}
+{% for site in caddy_sites %}
+
+{{ site.host }} {
+	reverse_proxy {{ site.upstream }}
+}
+{% endfor %}

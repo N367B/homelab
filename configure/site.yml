@@ -41,3 +41,24 @@
     - { role: nvidia, tags: [nvidia] }
     - { role: incus_host, tags: [incus] }
     - { role: ml350_fans, ml350_fans_mode: agent, tags: [fans] }
+
+# First run as root with bootstrap.yml, see docs/vps.md.
+- name: VPS — public ntfy server
+  hosts: vps_nodes
+  become: true
+  pre_tasks:
+    # Required here. The URL, topic and publisher token are shared with the alert senders.
+    - name: Load the ntfy settings
+      community.sops.load_vars:
+        file: "{{ playbook_dir }}/../secrets/notify.sops.yaml"
+      no_log: true
+      tags: [always]
+    - name: Load the ntfy server secrets
+      community.sops.load_vars:
+        file: "{{ playbook_dir }}/../secrets/vps-ntfy.sops.yaml"
+      no_log: true
+      tags: [always]
+  roles:
+    - { role: cloud_vm, tags: [cloud] }
+    - { role: caddy_native, tags: [caddy] }
+    - { role: ntfy_server, tags: [ntfy] }

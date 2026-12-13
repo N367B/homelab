@@ -40,22 +40,9 @@
     label: "{{ item.name }}"
   when: debian_extra_components | length > 0
 
-- name: Passwordless sudo for the admin user
-  ansible.builtin.copy:
-    dest: "/etc/sudoers.d/{{ admin_user }}"
-    content: "{{ admin_user }} ALL=(ALL) NOPASSWD: ALL\n"
-    owner: root
-    group: root
-    mode: "0440"
-    validate: visudo -cf %s
-
-- name: Manage admin SSH authorized keys
-  ansible.posix.authorized_key:
-    user: "{{ admin_user }}"
-    state: present
-    key: "{{ item }}"
-  loop: "{{ admin_authorized_keys }}"
-  when: admin_authorized_keys is defined
+# Shared with bootstrap.yml, which runs it as root on a host that has no admin user yet.
+- name: Sudo and SSH keys for the admin user
+  ansible.builtin.import_tasks: admin.yml
 
 # Static resolv.conf, with no dhcpcd/resolved/resolvconf here. Real nameservers are required so Docker's embedded DNS can forward. Without them, containers on user-defined networks get SERVFAIL.
 - name: Configure DNS resolvers
@@ -65,6 +52,32 @@
     owner: root
     group: root
     mode: "0644"
+  when: manage_resolv_conf | bool
+
+# Hosts that keep systemd-resolved, such as a cloud VM, still answer LLMNR on port 5355 of every interface by default.
+- name: Create the systemd-resolved drop-in directory
+  ansible.builtin.file:
+    path: /etc/systemd/resolved.conf.d
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  when: not manage_resolv_conf | bool
+
+- name: Turn off LLMNR and mDNS in systemd-resolved
+  ansible.builtin.copy:
+    dest: /etc/systemd/resolved.conf.d/90-homelab.conf
+    content: |
+      [Resolve]
+      LLMNR=no
+      MulticastDNS=no
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart resolved
+  when: not manage_resolv_conf | bool
+  # The directory is only created for real, so check mode cannot write into it on a fresh host.
+  ignore_errors: "{{ ansible_check_mode }}"
 
 - name: Install Renovate-managed sops binary
   ansible.builtin.get_url:
@@ -83,6 +96,30 @@
     mode: "0644"
     validate: sshd -t -f %s
   notify: Restart sshd
+
+# sshd keeps the first value it reads and includes drop-ins in name order, so a file such as 50-cloud-init.conf would win over 90-hardening.conf.
+- name: Remove SSH drop-ins that override the hardening
+  ansible.builtin.file:
+    path: "/etc/ssh/sshd_config.d/{{ item }}"
+    state: absent
+  loop: "{{ sshd_removed_dropins }}"
+  notify: Restart sshd
+
+- name: Read the effective SSH configuration
+  ansible.builtin.command: sshd -T
+  register: baseline_sshd_effective
+  changed_when: false
+  # Check mode does not write the drop-in, so a fresh host would fail the assertion below.
+  when: not ansible_check_mode
+
+- name: Check that root login and password login are off
+  ansible.builtin.assert:
+    that:
+      - "'permitrootlogin no' in baseline_sshd_effective.stdout_lines"
+      - "'passwordauthentication no' in baseline_sshd_effective.stdout_lines"
+    fail_msg: Another sshd_config file overrides the hardening. Add it to sshd_removed_dropins or fix it.
+    quiet: true
+  when: not ansible_check_mode
 
 - name: Create systemd-logind drop-in directory
   ansible.builtin.file:
@@ -199,6 +236,7 @@
   loop_control:
     label: "{{ item.name }}"
   notify: Reload systemd
+  when: btrfs_scrub_root | bool
 
 - name: Enable btrfs scrub timer
   ansible.builtin.systemd_service:
@@ -206,6 +244,7 @@
     enabled: true
     state: started
     daemon_reload: true
+  when: btrfs_scrub_root | bool
   # The unit file is only written for real, so check mode cannot find it on a fresh host.
   ignore_errors: "{{ ansible_check_mode }}"
 

@@ -56,3 +56,12 @@ These services heavily utilize the fast ZFS pool and GPU passthrough.
 | Ollama | 11434 | `api.{{ homelab_domain }}` | Internal | - | Local LLM backend. Forward-auth breaks API clients anyway, so reach it over VPN |
 | LobeHub | 3210 | `chat.{{ homelab_domain }}` | Public | Authentik | Web UI for Ollama |
 | Dockge (Main) | 5001 | `compute.{{ homelab_domain }}` | Internal | Authentik | Manages Server 1 stacks |
+
+## VPS (PulseHeberg)
+
+Native packages on the VPS, outside the homelab network. See [vps.md](vps.md).
+
+| Service Name | Internal Port | Domain | Exposure | Auth Provider | Notes |
+| --- | --- | --- | --- | --- | --- |
+| Caddy | 80, 443 | - | - | - | TLS for the VPS services |
+| ntfy | 2586 (loopback) | `ntfy.{{ secondary_domain }}` | Public | ntfy accounts | Homelab alerts. Anonymous access denied. Written, not deployed |
