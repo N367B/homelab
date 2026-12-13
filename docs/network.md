@@ -47,14 +47,14 @@ The `192.168.7.0/24` block was chosen for its rarity. The usual home blocks (`19
 
 How to read the ranges: the second octet names the purpose (`0` infrastructure, `10` lab, `20` IoT, `99` edge and VPN), and `10.32.0.0/12` is the DHCP space of the `/8` plan. Today all of them live in `192.168.7.0/24`. The infrastructure keeps the last octets of the `/8` plan (`.1` gateway, `.2` switch, `.3` iLO, `.10` edge), so moving it is a prefix change. The IoT devices and the DHCP clients get new addresses in their ranges. Each purpose has one owner: the Freebox for the LAN, the compute node for the lab, the edge node for its zone.
 
-The `10.10.x.x` subnets are reached through two static routes, both still to be tested with a real routed subnet:
+The deployed Incus subnet (`10.10.20.0/24`) is reached through two static routes via compute (`192.168.7.11`). Only deployed subnets are routed so traffic to unused `10.10.x.x` ranges cannot bounce back to the Freebox in a loop. Add another `/24` entry when VMs (`10.10.30.0/24`) or apps (`10.10.40.0/24`) go live on compute.
 
-- On the Freebox: `10.10.0.0/16` via the compute node (`192.168.7.11`).
-- On the edge node, to be managed by Ansible with the compute node: the same route, so Caddy talks to containers directly on the wire instead of looping through the Freebox.
+- On the Freebox, `10.10.20.0/24` via `192.168.7.11` lets LAN clients reach `10.10.20.1` (verified from the workstation via ICMP redirect).
+- On the edge node, `10.10.20.0/24` via `192.168.7.11` is declared in `configure/group_vars/edge_nodes.yml` and managed by the Ansible `network` role so Caddy and WireGuard clients talk to containers directly on the LAN without looping through the Freebox. It still needs to be deployed on the live edge node.
 
-They exist while compute is powered on.
+Traffic to `10.10.20.0/24` succeeds while compute is powered on. While compute is off, the static route stays in the edge routing table so packets fail locally instead of going to the Freebox.
 
-The Incus bridge keeps NAT on for traffic the containers start, so they reach the internet without the Freebox route. Connections from the edge to a container are not NATed. They use the edge route, and the replies go back directly. The Freebox route is only needed for other LAN clients that talk to containers directly.
+The Incus bridge keeps NAT on for traffic the containers start, so they reach the internet without the Freebox route. Connections from the edge to a container are not NATed. They use the edge route, and the replies go back directly. WireGuard peers (`10.99.0.0/24`) are masqueraded to the edge address on `enp4s0`, so they inherit this route automatically. The Freebox route handles other LAN clients that talk to containers directly.
 
 ### Lab layout (`10.10.0.0/16`)
 
@@ -100,8 +100,8 @@ The pool covers one household (about ten devices today) plus guests. Everything 
 
 Listed here so they stay visible.
 
-- [ ] Static route `10.10.0.0/16` via compute on the Freebox, and a test of the return path with a real routed subnet
-- [ ] The same route on the edge node (Ansible), and on the admin PC if it reaches containers directly
+- [x] Static route for `10.10.20.0/24` via compute on the Freebox (verified from the workstation to `10.10.20.1` via ICMP redirect)
+- [ ] Deploy and validate the Ansible-managed `10.10.20.0/24` route on the live edge node (and test against a real container once one runs on `incusbr0`)
 - [ ] Home Assistant Shelly integrations still point at the former `10.20.1.10` and `.11`: reconfigure them once the plugs are back on the Wi-Fi
 - [ ] Shelly plugs: fixed address on the device or a Freebox static lease. Freebox leases live outside git, so record them in this file
 - [x] Freebox IPv6 prefix firewall: on. Inbound ports open one by one when a service needs them. The edge firewall also limits SSH and DNS to the LAN, the lab subnets, the VPN and IPv6 link-local
@@ -115,7 +115,19 @@ Listed here so they stay visible.
 
 ## Edge Network Configuration
 
-The Ansible role `network` owns all network configuration of the edge: `/etc/network/interfaces` holds the loopback and an include, and `/etc/network/interfaces.d/lan` holds the interface, the address, the gateway and the DNS servers. It writes files only. `scripts/net-apply/apply.sh` moves a running node to what the files say, with an automatic revert that also puts the previous file back.
+The Ansible role `network` owns the LAN configuration of the edge. `/etc/network/interfaces` holds the loopback and an include, and `/etc/network/interfaces.d/lan` holds the interface, the address, the gateway, the DNS servers and any extra IPv4 static routes declared in `lan_routes`. Address and gateway changes are written to disk only, and `scripts/net-apply/apply.sh` moves a running node to them with an automatic revert that also puts the previous file back.
+
+Static routes in `lan_routes` (currently `10.10.20.0/24` via `192.168.7.11` on `edge`) are persisted as `post-up` and `pre-down` `ip -4 route` commands tagged `proto static`. When `lan_routes` is non-empty and `lan_address` is already active on `lan_interface`, the role also ensures those declared routes are present in the kernel without touching other routes. Hosts with an empty `lan_routes` list skip live route handling altogether. Removing an entry from `lan_routes` updates `/etc/network/interfaces.d/lan` only, so delete it from the running kernel with `sudo ip -4 route del <prefix> via <gw> dev enp4s0 proto static` or reboot.
+
+To deploy only the network role on the edge and verify direct connectivity to `incusbr0`, run these commands from the workstation after checking the diff.
+
+```sh
+make check LIMIT=edge EXTRA="--tags network"
+make deploy LIMIT=edge EXTRA="--tags network"
+ssh edge 'ip -4 route show dev enp4s0 proto static && ip -4 route get 10.10.20.1 && ping -c 1 10.10.20.1'
+```
+
+Offline tests for the template and route matching live in `configure/roles/network/tests/test_network.py`.
 
 ## Compute Network Configuration
 

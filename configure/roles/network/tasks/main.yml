@@ -1,16 +1,32 @@
 ---
-# Owns the static address of a node's LAN interface. The role writes files and
-# nothing else: a node keeps the address it has until it is re-addressed on
-# purpose with scripts/net-apply/apply.sh, which arms an automatic revert first.
-# The next boot reads these files either way.
+# Owns the static LAN address and optional IPv4 static routes (lan_routes).
+# Address and gateway changes are written to disk only and applied with scripts/net-apply/apply.sh.
+# Declared static routes are persisted in interfaces.d/lan and ensured live when lan_address is already active, without touching other routes.
 - name: Check the LAN interface variables are set
   ansible.builtin.assert:
     that:
       - lan_interface is defined
       - lan_address is defined
       - lan_gateway is defined
-    fail_msg: "Set lan_interface, lan_address and lan_gateway in the group or host vars"
+      - lan_routes is sequence and lan_routes is not string
+    fail_msg: "Set lan_interface, lan_address and lan_gateway in the group or host vars, and keep lan_routes as a list"
     quiet: true
+
+- name: Check declared static route entries
+  ansible.builtin.assert:
+    that:
+      - item is mapping
+      - item.destination is defined and item.destination is string
+      - item.destination is match('^([0-9]{1,3}\.){3}[0-9]{1,3}/([1-9]|[12][0-9]|3[0-2])$')
+      - item.via is defined and item.via is string
+      - item.via is match('^([0-9]{1,3}\.){3}[0-9]{1,3}$')
+      - item.via != (lan_address | string).split('/')[0]
+    fail_msg: "Each lan_routes entry needs a non-default IPv4 CIDR destination and an IPv4 via different from lan_address"
+    quiet: true
+  loop: "{{ lan_routes }}"
+  loop_control:
+    label: "{{ item.destination | default(item) }}"
+  when: lan_routes | length > 0
 
 - name: Keep only loopback and the include in /etc/network/interfaces
   ansible.builtin.template:
@@ -27,3 +43,40 @@
     owner: root
     group: root
     mode: "0644"
+
+# Skip live route handling on hosts with no lan_routes or before a subnet migration moves lan_address onto lan_interface.
+- name: Ensure declared static IPv4 routes are present on the LAN interface
+  when: lan_routes | length > 0
+  block:
+    - name: Read live IPv4 addresses on the LAN interface
+      ansible.builtin.command:
+        argv: [ip, -4, -o, addr, show, dev, "{{ lan_interface }}", scope, global]
+      register: network_live_addrs
+      changed_when: false
+      check_mode: false
+      failed_when: false
+
+    - name: Read live static IPv4 routes on the LAN interface
+      ansible.builtin.command:
+        argv: [ip, -4, route, show, dev, "{{ lan_interface }}", proto, static]
+      register: network_live_routes
+      changed_when: false
+      check_mode: false
+      failed_when: false
+
+    - name: Apply declared static IPv4 routes on the LAN interface
+      ansible.builtin.command:
+        argv: [ip, -4, route, replace, "{{ item.destination }}", via, "{{ item.via }}", dev, "{{ lan_interface }}", proto, static]
+      loop: "{{ lan_routes }}"
+      loop_control:
+        label: "{{ item.destination }} via {{ item.via }}"
+      when:
+        - network_live_addrs.rc == 0
+        - (' ' ~ lan_address ~ ' ') in network_live_addrs.stdout
+        - network_live_routes.rc == 0
+        - >-
+          network_live_routes.stdout_lines
+          | select('match', '^' ~ (item.destination | regex_replace('/32$', '') | regex_escape) ~ ' via ' ~ (item.via | regex_escape) ~ '($| )')
+          | list
+          | length == 0
+      changed_when: true

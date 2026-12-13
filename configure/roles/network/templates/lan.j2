@@ -4,4 +4,8 @@ iface {{ lan_interface }} inet static
 	address {{ lan_address }}
 	gateway {{ lan_gateway }}
 	dns-nameservers {{ dns_nameservers | join(' ') }}
+{% for route in lan_routes %}
+	post-up ip -4 route replace {{ route.destination }} via {{ route.via }} dev {{ lan_interface }} proto static
+	pre-down ip -4 route del {{ route.destination }} via {{ route.via }} dev {{ lan_interface }} proto static || true
+{% endfor %}
 iface {{ lan_interface }} inet6 auto
