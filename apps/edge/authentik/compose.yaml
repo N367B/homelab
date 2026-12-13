@@ -58,6 +58,8 @@ services:
       - ./data:/data
       - ./certs:/certs
       - ./custom-templates:/templates
+      # Blueprints rendered by Ansible. The worker applies them.
+      - ./blueprints:/blueprints/custom:ro
     depends_on:
       postgresql:
         condition: service_healthy

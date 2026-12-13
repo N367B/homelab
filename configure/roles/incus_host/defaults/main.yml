@@ -7,3 +7,6 @@ incus_storage_pool: fast
 incus_storage_source: fast/incus
 # API for OpenTofu from the admin workstation. The host firewall limits who reaches it.
 incus_https_address: ":8443"
+
+# Server keys kept in sync on every run, after the one-time preseed. An empty value unsets the key.
+incus_server_config: {}

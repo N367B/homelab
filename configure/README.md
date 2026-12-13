@@ -45,7 +45,7 @@ Permanent alternative: make `/mnt/c` non-world-writable via `/etc/wsl.conf` (`[a
 | `roles/ilo_watch` | Edge timer that reads the iLO IML and alerts on new Critical or Caution entries |
 | `roles/zfs` | OpenZFS, [pool creation safeguards](../docs/storage.md), datasets, ARC cap, monthly scrubs, ZED. Compute only |
 | `roles/nvidia` | NVIDIA driver from Debian non-free and `nvtop` for interactive GPU monitoring. Compute only |
-| `roles/incus_host` | Incus 7.0 LTS from Zabbly, its [web interface](../docs/bootstrap.md#incus-web-interface) and its one-time preseed (bridge, storage pool, default profile). Compute only |
+| `roles/incus_host` | Incus 7.0 LTS from Zabbly, its [web interface](../docs/bootstrap.md#incus-web-interface), its one-time preseed (bridge, storage pool, default profile) and the server keys in `incus_server_config` (OIDC login). Compute only |
 | `roles/cloud_vm` | Keeps cloud-init from undoing the hostname and SSH settings. VPS only |
 | `roles/caddy_native` | Caddy from its apt repository with automatic TLS for `caddy_sites`. VPS only |
 | `roles/ntfy_server` | ntfy from its apt repository with declarative accounts for the alerts. VPS only |

@@ -43,6 +43,12 @@
   hosts: compute_nodes
   become: true
   pre_tasks:
+    # homelab_domain for the Incus OIDC issuer.
+    - name: Load compute sensitive vars
+      community.sops.load_vars:
+        file: "{{ playbook_dir }}/../secrets/environment.sops.yaml"
+      no_log: true
+      tags: [always]
     # Optional. Without it, alerts stay in the journal.
     - name: Load the ntfy topic
       community.sops.load_vars:

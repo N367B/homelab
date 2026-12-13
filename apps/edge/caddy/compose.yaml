@@ -12,6 +12,8 @@ services:
       CF_API_TOKEN: ${CF_API_TOKEN}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      # Public certificate of the Incus API on compute, pinned for the backend TLS check.
+      - ./incus-compute.crt:/etc/caddy/incus-compute.crt:ro
       - caddy_data:/data
       - caddy_config:/config
 

@@ -66,3 +66,10 @@ smartd_nvme_devices: [/dev/nvme0, /dev/nvme1]
 
 # Incus bridge (10.10.20.1/24, role defaults). NAT stays on so containers reach the internet without a Freebox route.
 # The edge reaches them through its own static route to 10.10.0.0/16 via compute, and replies are not NATed.
+
+# Web UI login through Authentik at incus.<domain>, see docs/bootstrap.md. The provider comes from apps/edge/authentik/incus-blueprint.yaml.j2.
+# Deploy the edge first. Incus fetches the issuer metadata from Authentik.
+incus_server_config:
+  oidc.issuer: "https://auth.{{ homelab_domain }}/application/o/incus/"
+  oidc.client.id: incus
+  oidc.scopes: openid,email,profile,offline_access

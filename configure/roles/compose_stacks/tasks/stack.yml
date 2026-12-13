@@ -62,4 +62,4 @@
   community.docker.docker_compose_v2:
     project_src: "/opt/stacks/{{ stack.name }}"
     state: restarted
-  when: (stack.config_template is defined) and (stack_config.changed | default(false))
+  when: (stack.config_template is defined) and (stack_config.changed | default(false)) and (stack.restart_on_config_change | default(true))

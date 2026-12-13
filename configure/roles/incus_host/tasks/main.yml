@@ -59,3 +59,39 @@
     stdin: "{{ lookup('ansible.builtin.template', 'preseed.yaml.j2') }}"
   when: incus_pools.stdout | trim | length == 0
   changed_when: true
+
+- name: Read Incus server settings
+  ansible.builtin.command:
+    argv: [incus, config, get, "{{ item.key }}"]
+  loop: "{{ incus_server_config | dict2items }}"
+  loop_control:
+    label: "{{ item.key }}"
+  register: incus_server_config_current
+  changed_when: false
+  check_mode: false
+
+- name: Report Incus server setting drift in check mode
+  ansible.builtin.debug:
+    msg: "{{ item.item.key }} would change from '{{ item.stdout }}' to '{{ desired }}'"
+  vars:
+    desired: "{{ ('true' if item.item.value else 'false') if item.item.value is boolean else (item.item.value | string) }}"
+  loop: "{{ incus_server_config_current.results }}"
+  loop_control:
+    label: "{{ item.item.key }}"
+  when:
+    - ansible_check_mode
+    - item.stdout != desired
+  changed_when: true
+
+- name: Apply Incus server settings
+  ansible.builtin.command:
+    argv: [incus, config, set, "{{ item.item.key }}", "{{ desired }}"]
+  vars:
+    desired: "{{ ('true' if item.item.value else 'false') if item.item.value is boolean else (item.item.value | string) }}"
+  loop: "{{ incus_server_config_current.results }}"
+  loop_control:
+    label: "{{ item.item.key }}"
+  when:
+    - not ansible_check_mode
+    - item.stdout != desired
+  changed_when: true
