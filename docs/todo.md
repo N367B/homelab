@@ -84,13 +84,14 @@ Running list of everything still to decide, design, or build. Ordered roughly fr
 
 ## 7. Backup & recovery
 
-Restic is now the selected backup engine for the first implementation. Edge backups are live, local and offsite (Tier 1). Compute backup details and a restore drill are still open.
+Restic is now the selected backup engine for the first implementation. Edge backups are live, local and offsite (Tier 1). A first restore drill passed on 2026-12-13 (see [recovery.md](recovery.md)). Compute backup details and a full rebuild test are still open.
 
 - [x] Backup tool: Restic for the first implementation
 - [x] Offsite target for Tier 1 edge state: OVH Object Storage, live
 - [ ] Offsite target for Tier 2 (compute data): undecided, pick once sizes and monthly cost are known
 - [ ] Rclone sync strategy per source (one-way vs bidi)
-- [ ] Write `recovery.md` with literal restore steps from cold cloud
+- [x] Write `recovery.md` with literal restore steps from cold cloud
+- [x] First restore drill of both edge repositories, files and Authentik dump (2026-12-13). A full rebuild on a blank machine is still untested
 - [ ] Schedule a yearly restore drill
 - [ ] Decide Immich / Nextcloud specific backup (DB dump + data vs app-aware export)
 - [x] Decide what from Server 2 gets backed up initially: `/opt/stacks`, Caddy state, AdGuard work, Authentik DB dump
