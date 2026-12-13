@@ -1,5 +1,5 @@
 # {{ ansible_managed }}
-# Reference: /usr/share/doc/ntfy or https://docs.ntfy.sh/config/
+# Options are described in https://docs.ntfy.sh/config/
 
 base-url: {{ ntfy_base_url | to_json }}
 listen-http: {{ ntfy_listen_http | to_json }}
@@ -19,7 +19,7 @@ attachment-file-size-limit: {{ ntfy_attachment_file_size_limit | to_json }}
 attachment-expiry-duration: {{ ntfy_attachment_expiry_duration | to_json }}
 visitor-attachment-total-size-limit: {{ ntfy_visitor_attachment_total_size_limit | to_json }}
 
-# Nobody reads or writes without an account. The users, access entries and tokens below are the whole list: ntfy removes any other provisioned entry at startup.
+# Nobody reads or writes without an account. The users, access entries and tokens below are the whole list. ntfy removes any other provisioned entry at startup.
 auth-file: /var/lib/ntfy/user.db
 auth-default-access: deny-all
 auth-users:
