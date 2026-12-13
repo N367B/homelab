@@ -9,12 +9,13 @@ One directory per stack, grouped by node. Secrets are never stored here in plain
 | `edge/ddns` | edge | Cloudflare dynamic DNS for the home IP |
 | `edge/authentik` | edge | Identity provider with OIDC, backed by postgresql + server + worker. Blueprints rendered by Ansible define the provider objects |
 | `edge/homeassistant` | edge | Home Assistant core, host-networked for local integrations |
+| `edge/unbound` | edge | Recursive DNS resolver with DNSSEC on `127.0.0.1:5335`, used by AdGuard as its upstream |
 
 AdGuard sends cache misses to Unbound on `127.0.0.1:5335` on edge. Unbound resolves names recursively, validates DNSSEC and can serve cached answers for up to an hour after expiry if refreshing takes longer than 1.8 seconds. Recursive queries to authoritative servers use plain DNS.
 
 If Unbound is unreachable, AdGuard can use Cloudflare and Google over HTTPS or plain UDP. These four fallbacks share a pool, so assume that a public resolver can see the full query in clear text during an outage. The HTTPS endpoints use IP addresses to avoid a bootstrap dependency.
 
-Deploy the `unbound` role before updating AdGuard on a fresh host. Check `dig @127.0.0.1 -p 5335 . NS +dnssec` for the `ad` flag and compare `sudo unbound-control stats_noreset` before and after a fresh lookup through AdGuard.
+Unbound runs in the `edge/unbound` stack, built from Debian's `unbound` package on `debian:trixie-slim`. Ansible deploys it before AdGuard and waits until its healthcheck sees a DNSSEC-validated answer. The `unbound` role only removes the older host package. Check `docker exec unbound dig @127.0.0.1 -p 5335 . NS +dnssec` for the `ad` flag and compare `docker exec unbound unbound-control stats_noreset` before and after a fresh lookup through AdGuard. Renovate bumps the Debian base image digest, and the next deploy rebuilds the image with current Debian packages.
 
 Caddy runs host-networked and reaches the other stacks over loopback: Authentik on `127.0.0.1:9000`, Home Assistant on `:8123`, AdGuard on `127.0.0.1:3000`. It also proxies the Incus web UI on compute (`192.168.7.11:8443`) and checks its self-signed certificate against `edge/caddy/incus-compute.crt`.
 
@@ -32,7 +33,7 @@ Stacks are deployed by the `compose_stacks` Ansible role, driven by the `compose
 cd configure && ansible-playbook site.yml --limit edge
 ```
 
-Caddy is built from its Dockerfile on first deploy (`build: policy`). After a Renovate bump to its base image, rebuild explicitly: `docker compose -f /opt/stacks/caddy/compose.yaml build` then re-run the play.
+Stacks with a Dockerfile, Caddy and Unbound, are rebuilt on every deploy. The build cache makes this a no-op until the Dockerfile or its base image changes.
 
 ### First-deploy notes
 

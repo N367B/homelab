@@ -1,0 +1,22 @@
+services:
+  unbound:
+    build: .
+    container_name: unbound
+    restart: unless-stopped
+    # Host networking keeps the resolver on 127.0.0.1:5335, reachable by AdGuard (also host-networked) and by nothing else.
+    network_mode: host
+    healthcheck:
+      # dig exits 0 on SERVFAIL too, so require NOERROR and the authenticated-data flag.
+      test: ["CMD-SHELL", "out=$$(dig @127.0.0.1 -p 5335 . NS +dnssec +time=2 +tries=1) && echo \"$$out\" | grep -q 'status: NOERROR' && echo \"$$out\" | grep -q ' ad;'"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    volumes:
+      # Rendered by Ansible from homelab.conf.j2, which recreates the container when it changes.
+      - ./homelab.conf:/etc/unbound/unbound.conf.d/homelab.conf:ro
+      # Unbound updates the DNSSEC trust anchor itself (RFC 5011), so it must outlive the container.
+      - unbound_anchor:/var/lib/unbound
+
+volumes:
+  unbound_anchor:

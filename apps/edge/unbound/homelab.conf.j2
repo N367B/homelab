@@ -1,4 +1,6 @@
 server:
+    # No syslog daemon in the container. Log to stderr so docker logs shows runtime errors.
+    use-syslog: no
     interface: 127.0.0.1
     port: 5335
     root-hints: "/usr/share/dns/root.hints"
