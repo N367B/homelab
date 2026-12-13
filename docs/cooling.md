@@ -107,6 +107,11 @@ Deploy with `make deploy LIMIT=compute EXTRA="--tags fans"` (agent) and `make de
 
 ## Limits
 
+- Neither controller resets an unresponsive iLO. A network outage can look the same and a reset clears the active tuning. While SSH is down the agent can still request a clean host shutdown if fresh readings confirm a critical temperature. If the iLO itself hangs, fan response is unknown.
+- If the agent cannot update its state in `/run`, it logs a warning and keeps checking temperatures with the timers in memory. Restarting it then risks losing recent timer changes. The first upgrade from the old shared timer starts new per-device timers.
+- A kernel I/O stall can keep `smartctl` stuck even after the timeout. The watchdog requests a restart after 180 s without a heartbeat. Repeated stalls can interrupt host monitoring.
+- A device that returns under a new path can leave the old path marked missing. Check that all expected devices are present and healthy before running `sudo systemctl restart ml350-fans-agent` on compute to rebuild the list.
+
 - The LSI HBA (40 mm fan on the heatsink) and the X520 NIC have no readable temperature. They rely on the PCI zone loops of the iLO, which keep their setpoints with the quiet settings.
 - If the iLO resets while both the edge and the compute agent are down, the stock tuning stays until one of them is back. The CPUs then run up to about 97 °C, which is still inside Intel limits, and throttle by themselves above that. Both controllers normally reapply the CPU settings every 5 minutes when SSH is available.
 - If the agent dies while the host keeps working, the last floor and the quiet settings stay in place until the next host reboot or iLO reset. Nothing then watches the disks, the NVMe drives or the GPU. The iLO tuning still protects the CPUs and memory, and the iLO goes back to its louder stock floors at the next reset.

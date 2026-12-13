@@ -399,21 +399,27 @@ def cmd_agent(cfg: dict, args) -> int:
     a = cfg["agent"]
     sensors = Sensors(cfg, load_critical())
     controller = Controller(cfg)
+    saved_alarm = bool(sensors.critical)
     sd_notify("READY=1")
     log(f"[agent] started, interval {a['interval']}s, reassert every {a['reassert']}s")
     while True:
         started = time.monotonic()
-        had_alarm = bool(sensors.critical)
         wanted, why, readings, missing, shutdown = sensors.sample()
-        if sensors.critical:
-            with open(CRITICAL_FILE + ".tmp", "w") as f:
-                json.dump(sensors.critical, f)
-            os.replace(CRITICAL_FILE + ".tmp", CRITICAL_FILE)
-        elif had_alarm:
-            try:
-                os.remove(CRITICAL_FILE)
-            except FileNotFoundError:
-                pass
+        # Persistence is only needed across restarts. A full /run must not stop cooling.
+        try:
+            if sensors.critical:
+                with open(CRITICAL_FILE + ".tmp", "w") as f:
+                    json.dump(sensors.critical, f)
+                os.replace(CRITICAL_FILE + ".tmp", CRITICAL_FILE)
+                saved_alarm = True
+            elif saved_alarm:
+                try:
+                    os.remove(CRITICAL_FILE)
+                except FileNotFoundError:
+                    pass
+                saved_alarm = False
+        except OSError as exc:
+            log(f"[warn] cannot update critical state: {exc}")
 
         if shutdown and a.get("poweroff_enabled"):
             log("[crit] powering off to protect the hardware")

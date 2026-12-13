@@ -136,6 +136,24 @@ class FanTests(unittest.TestCase):
             self.update(t, self.sample(t)[0])
         self.assertEqual(self.pushes(), [(20, 16), (4, 40), (20, 40)])
 
+    def test_silent_ilo_reset_with_unchanged_demand(self):
+        for now in (0, 10, 290, 300):
+            self.update(now, 16)
+        self.assertEqual(self.pushes(), [(20, 16), (20, 16)])
+        self.assertEqual(self.ssh.call_args_list[0], self.ssh.call_args_list[1])
+
+    def test_ilo_outage_then_recovery_during_peak(self):
+        self.update(0, 16)
+        self.ssh.side_effect = RuntimeError("unreachable")
+        for now in range(10, 190, 10):
+            self.update(now, 50 if now < 20 else 255)
+        self.assertEqual(self.pushes(), [(20, 16), (4, 50), (20, 255), (20, 255)])
+        self.ssh.side_effect = None
+        self.update(190, 255)
+        self.assertEqual(self.controller.applied, 255)
+        self.assertEqual(self.ssh.call_args.args[1], self.fans["ilo_commands"](self.cfg, 255))
+        self.assertEqual(self.controller.failures, 0)
+
     def test_full_retry_after_partial_write_and_slow_timeout(self):
         self.update(0, 16)
 
@@ -162,6 +180,32 @@ class FanTests(unittest.TestCase):
                 self.fans["cmd_agent"](self.cfg, None)
         self.commands.run.assert_called_once_with(["systemctl", "poweroff"], check=False)
         self.assertEqual(json.loads(self.state.read_text()), {"disk": {"a": [0, 120]}})
+
+    def test_unwritable_state_keeps_cooling_and_shutdown_active(self):
+        self.fans["CRITICAL_FILE"] = str(self.state / "missing" / "critical")
+        self.temps["disk"] = {"a": 60}
+        self.clock.monotonic.return_value = 0
+
+        def advance(_):
+            if self.clock.monotonic.return_value >= 120:
+                raise StopIteration
+            self.clock.monotonic.return_value += 10
+
+        self.clock.sleep.side_effect = advance
+        with self.assertRaises(StopIteration):
+            self.fans["cmd_agent"](self.cfg, None)
+        self.assertEqual(self.pushes(), [(20, 255)])
+        self.commands.run.assert_called_once_with(["systemctl", "poweroff"], check=False)
+
+    def test_failed_alarm_cleanup_is_retried(self):
+        self.state.write_text('{"disk":{"0":[0,0]}}')
+        self.clock.monotonic.return_value = 10
+        self.clock.sleep.side_effect = [None, StopIteration]
+        with patch("os.remove", side_effect=[PermissionError(), None]) as remove:
+            with self.assertRaises(StopIteration):
+                self.fans["cmd_agent"](self.cfg, None)
+            self.assertEqual(remove.call_count, 2)
+        self.assertEqual(self.pushes(), [(20, 16)])
 
     def test_interactive_ssh_session(self):
         # Only the local stand-in is on PATH. No network or iLO credentials are involved.
