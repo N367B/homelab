@@ -12,7 +12,7 @@ ansible-playbook site.yml --limit edge     # edge only
 ansible-playbook site.yml --check --diff   # drift detection
 ```
 
-The baseline role stores the UDP buffer limits in `/etc/sysctl.d/90-homelab-quic.conf` so Debian 13 applies them at boot. The first run after migration removes the two previous settings from `/etc/sysctl.conf` if they still match the old values.
+The baseline role stores the UDP buffer limits in `/etc/sysctl.d/90-homelab-quic.conf` so Debian 13 applies them at boot.
 
 ### Running from WSL on `/mnt/c`
 
