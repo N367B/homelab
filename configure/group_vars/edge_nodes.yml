@@ -38,6 +38,12 @@ compose_stacks:
   - name: ddns
     path: edge/ddns
     secret: edge-ddns.sops.env
+  # Before AdGuard, which uses it as its upstream on 127.0.0.1:5335.
+  - name: unbound
+    path: edge/unbound
+    config_template: homelab.conf.j2
+    config_dest: homelab.conf
+    wait: true
   - name: adguard
     path: edge/adguard
     secret_vars: edge-adguard.sops.yaml

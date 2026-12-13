@@ -57,6 +57,8 @@
   community.docker.docker_compose_v2:
     project_src: "/opt/stacks/{{ stack.name }}"
     state: present
+    # For stacks that later stacks depend on. Waits for the container healthcheck.
+    wait: "{{ stack.wait | default(false) }}"
 
 - name: "{{ stack.name }}: restart on config change"
   community.docker.docker_compose_v2:

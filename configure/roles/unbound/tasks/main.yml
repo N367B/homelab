@@ -1,43 +1,7 @@
 ---
-# Prevent the Debian installer from starting Unbound on AdGuard's port 53.
-- name: Install Unbound without starting it
+# Unbound now runs in the apps/edge/unbound compose stack. Remove the host package first so the container can bind 127.0.0.1:5335. AdGuard uses its DoH and UDP fallbacks for the few seconds in between.
+- name: Remove the host Unbound package
   ansible.builtin.apt:
-    name: [unbound, dns-root-data, bind9-dnsutils]
-    state: present
-    install_recommends: false
-    policy_rc_d: 101
-
-- name: Configure the loopback resolver
-  ansible.builtin.copy:
-    src: homelab.conf
-    dest: /etc/unbound/unbound.conf.d/homelab.conf
-    owner: root
-    group: root
-    mode: "0644"
-    validate: /usr/sbin/unbound-checkconf %s
-  register: unbound_config
-
-- name: Seed the DNSSEC trust anchor before the first configuration check
-  ansible.builtin.command: /usr/libexec/unbound-helper root_trust_anchor_update
-  args:
-    creates: /var/lib/unbound/root.key
-
-- name: Check the combined Debian and local configuration
-  ansible.builtin.command: /usr/sbin/unbound-checkconf
-  changed_when: false
-
-- name: Start the resolver before deploying AdGuard
-  ansible.builtin.systemd_service:
     name: unbound
-    enabled: true
-    state: "{{ 'restarted' if unbound_config.changed else 'started' }}"
-
-- name: Verify a signed response before switching AdGuard
-  ansible.builtin.command: dig @127.0.0.1 -p 5335 . NS +dnssec +time=3 +tries=1
-  register: unbound_probe
-  changed_when: false
-  until: >-
-    unbound_probe.rc == 0 and 'status: NOERROR' in unbound_probe.stdout and ' ad;' in unbound_probe.stdout
-  retries: 4
-  delay: 2
-  when: not ansible_check_mode
+    state: absent
+    purge: true
