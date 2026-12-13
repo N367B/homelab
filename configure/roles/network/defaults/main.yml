@@ -1,0 +1,3 @@
+---
+# Optional IPv4 static routes installed on lan_interface, each with destination (CIDR) and via (IPv4).
+lan_routes: []

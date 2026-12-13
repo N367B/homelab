@@ -15,6 +15,10 @@ firewall_allow_udp:
 lan_interface: enp4s0
 lan_address: 192.168.7.10/24
 lan_gateway: 192.168.7.1
+# Route only the deployed Incus subnet directly to compute so nonexistent 10.10.x.x ranges cannot loop back to the Freebox.
+lan_routes:
+  - destination: 10.10.20.0/24
+    via: 192.168.7.11
 
 # Edge resolves via the gateway + public fallback, NOT its own AdGuard. The split-horizon rewrite for the homelab domain would hijack Caddy/certmagic zone lookups and break ACME. LAN/public IPs, not 127.0.0.1, let Docker embedded DNS forward.
 dns_nameservers: [192.168.7.1, 1.1.1.1]
