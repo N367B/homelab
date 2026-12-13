@@ -45,6 +45,8 @@ compose_stacks:
     # Provider, application and access policy for the Incus web UI. The worker watches /blueprints/custom, so blueprint updates need no full stack restart.
     config_template: incus-blueprint.yaml.j2
     config_dest: blueprints/incus.yaml
+    # The worker starts as root then drops to uid 1000 (authentik), so root-owned 0600 files cannot be read.
+    config_owner: "1000"
     restart_on_config_change: false
   - name: homeassistant
     path: edge/homeassistant
