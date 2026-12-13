@@ -44,7 +44,7 @@
     group: root
     mode: "0644"
 
-# Skip live route handling when lan_routes is empty (compute) or before a subnet migration moves lan_address onto lan_interface.
+# Skip live route handling on hosts with no lan_routes or before a subnet migration moves lan_address onto lan_interface.
 - name: Ensure declared static IPv4 routes are present on the LAN interface
   when: lan_routes | length > 0
   block:

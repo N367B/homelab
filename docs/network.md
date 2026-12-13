@@ -49,7 +49,7 @@ How to read the ranges: the second octet names the purpose (`0` infrastructure, 
 
 The deployed Incus subnet (`10.10.20.0/24`) is reached through two static routes via compute (`192.168.7.11`). Only deployed subnets are routed so traffic to unused `10.10.x.x` ranges cannot bounce back to the Freebox in a loop. Add another `/24` entry when VMs (`10.10.30.0/24`) or apps (`10.10.40.0/24`) go live on compute.
 
-- On the Freebox, a static route via `192.168.7.11` lets LAN clients reach `10.10.20.1` (verified from the workstation via ICMP redirect).
+- On the Freebox, `10.10.20.0/24` via `192.168.7.11` lets LAN clients reach `10.10.20.1` (verified from the workstation via ICMP redirect).
 - On the edge node, `10.10.20.0/24` via `192.168.7.11` is declared in `configure/group_vars/edge_nodes.yml` and managed by the Ansible `network` role so Caddy and WireGuard clients talk to containers directly on the LAN without looping through the Freebox. It still needs to be deployed on the live edge node.
 
 Traffic to `10.10.20.0/24` succeeds while compute is powered on. While compute is off, the static route stays in the edge routing table so packets fail locally instead of going to the Freebox.
@@ -117,7 +117,7 @@ Listed here so they stay visible.
 
 The Ansible role `network` owns the LAN configuration of the edge. `/etc/network/interfaces` holds the loopback and an include, and `/etc/network/interfaces.d/lan` holds the interface, the address, the gateway, the DNS servers and any extra IPv4 static routes declared in `lan_routes`. Address and gateway changes are written to disk only, and `scripts/net-apply/apply.sh` moves a running node to them with an automatic revert that also puts the previous file back.
 
-Static routes in `lan_routes` (currently `10.10.20.0/24` via `192.168.7.11` on `edge`) are persisted as `post-up` and `pre-down` `ip -4 route` commands tagged `proto static`. When `lan_routes` is non-empty and `lan_address` is already active on `lan_interface`, the role also ensures those declared routes are present in the kernel without touching other routes. Hosts with an empty `lan_routes` list, such as `compute`, skip live route handling altogether.
+Static routes in `lan_routes` (currently `10.10.20.0/24` via `192.168.7.11` on `edge`) are persisted as `post-up` and `pre-down` `ip -4 route` commands tagged `proto static`. When `lan_routes` is non-empty and `lan_address` is already active on `lan_interface`, the role also ensures those declared routes are present in the kernel without touching other routes. Hosts with an empty `lan_routes` list skip live route handling altogether. Removing an entry from `lan_routes` updates `/etc/network/interfaces.d/lan` only, so delete it from the running kernel with `sudo ip -4 route del <prefix> via <gw> dev enp4s0 proto static` or reboot.
 
 To deploy only the network role on the edge and verify direct connectivity to `incusbr0`, run these commands from the workstation after checking the diff.
 
