@@ -2,9 +2,24 @@
 # Usage: homelab-notify <priority> <title> <message>
 # Priority is an ntfy priority (min, low, default, high, urgent). Every alert lands in the journal.
 # It also goes to ntfy when /etc/homelab-notify.conf sets NTFY_TOPIC.
+# The topic and the token are secrets. They never reach the command line, where ps would show
+# them, or the journal. curl reads them from a config on stdin instead.
 prio=${1:-default}; title=${2:-alert}; msg=${3:-}
-logger -t homelab-notify -p user.warning "$title: $msg"
-[ -r /etc/homelab-notify.conf ] && . /etc/homelab-notify.conf
+conf=${HOMELAB_NOTIFY_CONF:-/etc/homelab-notify.conf}
+logger -t homelab-notify -p user.warning "[$prio] $title: $msg"
+NTFY_URL=; NTFY_TOPIC=; NTFY_TOKEN=
+[ -r "$conf" ] && . "$conf"
 [ -n "$NTFY_TOPIC" ] || exit 0
-curl -fsS -m 15 -H "Title: $(hostname): $title" -H "Priority: $prio" -d "$msg" "${NTFY_URL:-https://ntfy.sh}/$NTFY_TOPIC" >/dev/null \
-  || logger -t homelab-notify -p user.err "ntfy delivery failed for: $title"
+
+# curl config syntax: backslashes and double quotes must be escaped inside quoted values.
+q() { printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g'; }
+if ! {
+  printf 'url = "%s/%s"\n' "$(q "${NTFY_URL:-https://ntfy.sh}")" "$(q "$NTFY_TOPIC")"
+  printf 'header = "Title: %s"\n' "$(q "$(hostname): $title")"
+  printf 'header = "Priority: %s"\n' "$(q "$prio")"
+  [ -z "$NTFY_TOKEN" ] || printf 'header = "Authorization: Bearer %s"\n' "$(q "$NTFY_TOKEN")"
+} | curl -fsS -m 15 --retry 2 --retry-delay 5 -K - --data-binary "$msg" -o /dev/null 2>/dev/null; then
+  # curl's own error text can include the URL, so log only the outcome.
+  logger -t homelab-notify -p user.err "ntfy delivery failed for: $title"
+  exit 1
+fi

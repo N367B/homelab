@@ -1,0 +1,21 @@
+#!/bin/sh
+# Called by ZED as its "email" program (ZED_EMAIL_PROG), with the subject as the only argument and
+# the event details on stdin. This keeps one sending path, with the topic out of the world-readable
+# zed.rc. ZED_NOTIFY_INTERVAL_SECS already rate-limits repeats of the same event.
+subject=${1:-ZFS event}
+body=$(cat)
+case "$subject" in
+  *scrub_finish*|*resilver_finish*|*trim_finish*) prio=default ;;
+  *)
+    if printf '%s\n%s\n' "$subject" "$body" | grep -Eq 'DEGRADED|FAULTED|UNAVAIL|REMOVED|SUSPENDED|[Ff]ault'; then
+      prio=urgent
+    else
+      prio=high
+    fi
+    ;;
+esac
+# A finished scrub that found errors deserves more than the default priority.
+if [ "$prio" = default ] && printf '%s\n' "$body" | grep -Eq '[1-9][0-9]* (errors|data errors)|with [1-9][0-9]* errors'; then
+  prio=high
+fi
+exec "${HOMELAB_NOTIFY:-/usr/local/sbin/homelab-notify}" "$prio" "$subject" "$body"

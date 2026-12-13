@@ -40,7 +40,7 @@ Permanent alternative: make `/mnt/c` non-world-writable via `/etc/wsl.conf` (`[a
 | `roles/wireguard` | WireGuard remote access on the edge |
 | `roles/nut` | NUT reads the UPS over USB on the edge |
 | `roles/ml350_fans` | ML350 cooling through the modded iLO (see `docs/cooling.md`) |
-| `roles/monitoring_base` | smartd, rasdaemon, EDAC memory error check and the `homelab-notify` alert script |
+| `roles/monitoring_base` | smartd, rasdaemon, EDAC memory error check and the `homelab-notify` alert script, which ZED and failed units also use (see `docs/alerts.md`) |
 | `roles/ilo_watch` | Edge timer that reads the iLO IML and alerts on new Critical or Caution entries |
 | `roles/zfs` | OpenZFS, [pool creation safeguards](../docs/storage.md), datasets, ARC cap, monthly scrubs, ZED. Compute only |
 | `roles/nvidia` | NVIDIA driver from Debian non-free and `nvtop` for interactive GPU monitoring. Compute only |
