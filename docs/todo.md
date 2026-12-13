@@ -97,7 +97,7 @@ Restic is now the selected backup engine for the first implementation. Edge back
 
 ## 8. Operations
 
-- [ ] Check the first-run warning about creating `/root/.ansible/tmp` with mode 0700 on a fresh install.
+- [x] Prepare `/root/.ansible/tmp` with mode 0700 before adding package repositories on a fresh install.
 - [x] Update strategy: Renovate (Docker image tags in compose, OpenTofu providers, Ansible collections, GitHub Actions)
 - [ ] No Watchtower. Confirm alternative cadence
 - [x] NUT on the edge reads the UPS over USB and never shuts the edge down

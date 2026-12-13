@@ -15,6 +15,15 @@
     update_cache: true
     cache_valid_time: 3600
 
+# deb822_repository stages files as root even when SSH pipelining is enabled.
+- name: Prepare the private Ansible temporary directory for root
+  ansible.builtin.file:
+    path: /root/.ansible/tmp
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"
+
 # The installer only enables main and non-free-firmware. Extra components get their own file so the installer's sources stay untouched.
 - name: Add extra Debian components
   ansible.builtin.deb822_repository:
