@@ -40,7 +40,7 @@
     label: "{{ item.name }}"
   when: debian_extra_components | length > 0
 
-# Shared with bootstrap.yml, which runs it as root on a host that has no admin user yet.
+# Shared with bootstrap.yml, which runs it on a new host before passwordless sudo exists.
 - name: Sudo and SSH keys for the admin user
   ansible.builtin.import_tasks: admin.yml
 

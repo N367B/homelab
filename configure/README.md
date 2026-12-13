@@ -30,7 +30,7 @@ Permanent alternative: make `/mnt/c` non-world-writable via `/etc/wsl.conf` (`[a
 | Path | Purpose |
 | --- | --- |
 | `site.yml` | Entry point. Baseline everywhere, then per-group roles |
-| `bootstrap.yml` | First run on a root-only host such as the VPS. Creates the admin user with sudo and keys (`make bootstrap LIMIT=vps`, see `docs/vps.md`) |
+| `bootstrap.yml` | First run on every new host (`make bootstrap LIMIT=<host>`, then `make deploy`). Sets up the admin user with passwordless sudo and keys, logging in as root on the VPS |
 | `inventory/hosts.yml` | The two nodes (`edge`, `compute`) and the VPS (`vps`, address decrypted from SOPS) |
 | `group_vars/` | Shared vars + per-group firewall ports |
 | `roles/baseline` | Hostname, packages, SSH hardening, nftables, zram, scrub timer, unattended-upgrades, snapper on `/` where enabled |

@@ -13,7 +13,7 @@ LIMIT ?= edge
 EXTRA ?=
 
 .DEFAULT_GOAL := help
-.PHONY: help deps bootstrap deploy deploy-first check syntax ping edit switch switch-check
+.PHONY: help deps bootstrap deploy check syntax ping edit switch switch-check
 
 help: ## Show this help
 	@grep -hE '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) \
@@ -25,11 +25,8 @@ deps: ## Install Ansible collections from requirements.yml
 deploy: ## Converge the lab (default LIMIT=edge)
 	cd $(ANSIBLE_DIR) && $(CFG) ansible-playbook site.yml --limit $(LIMIT) $(EXTRA)
 
-bootstrap: ## First run on a root-only host: make bootstrap LIMIT=vps
-	cd $(ANSIBLE_DIR) && $(CFG) ansible-playbook bootstrap.yml --limit $(LIMIT) $(EXTRA)
-
-deploy-first: ## First run on a fresh node — prompts once for the sudo password
-	cd $(ANSIBLE_DIR) && $(CFG) ansible-playbook site.yml --limit $(LIMIT) -K $(EXTRA)
+bootstrap: ## First run on any new host, then make deploy. Asks the sudo password once (press Enter on the VPS)
+	cd $(ANSIBLE_DIR) && $(CFG) ansible-playbook bootstrap.yml --limit $(LIMIT) -K $(EXTRA)
 
 check: ## Dry-run: show what would change, change nothing
 	cd $(ANSIBLE_DIR) && $(CFG) ansible-playbook site.yml --limit $(LIMIT) --check --diff $(EXTRA)
