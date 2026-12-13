@@ -5,7 +5,7 @@ How to get the edge state back from its Restic backups, what the last restore dr
 ## What you need
 
 - The age private key (Proton Pass and the paper copy). Everything else comes from the repo.
-- `sops`, `restic` and Docker on the machine that restores.
+- `sops` and Ansible on the admin workstation. The deploy installs `restic` and Docker on the edge.
 - For the offsite copy, network access to OVH Object Storage.
 
 Every value below comes from SOPS. Nothing has to be typed from memory.
@@ -37,57 +37,74 @@ sudo -i
 export RESTIC_REPOSITORY=/var/backups/restic/edge RESTIC_PASSWORD_FILE=/root/.config/restic/edge-password
 restic snapshots --tag edge-files
 d=$(mktemp -d /tmp/restore.XXXX)
-restic restore latest --tag edge-files --target "$d" --verify
-restic restore latest --tag edge-files --target "$d" --include /opt/stacks/homeassistant   # only one app
+restic restore latest --tag edge-files --target "$d" --verify --include /opt/stacks/homeassistant   # one app
 restic restore latest --tag authentik-db --target "$d" --verify
+# copy what you need from "$d", then
+rm -rf "$d"
 ```
 
-Replace `latest` with a snapshot ID from `restic snapshots` to go back further. Delete the scratch directory when done.
+Replace `latest` with a snapshot ID from `restic snapshots` to go back further. To roll back the Authentik database, follow [Authentik database](#authentik-database).
 
 ## Restore from OVH on a new machine
 
-Use this when the edge is gone. Rebuild the host first with the Debian installer, `make bootstrap LIMIT=edge` and `make deploy LIMIT=edge`. The deploy recreates the stacks, the secrets and the backup role from git, so the restore only brings back runtime state.
+Use this when the edge is gone.
 
-The deploy also starts the backup timer. Its next run would push the fresh, empty state to OVH as the newest snapshot, so stop it until the restore is done with `sudo systemctl stop homelab-edge-restic.timer`, and use a snapshot ID rather than `latest` if a run slipped through.
+### 1. Rebuild the host
 
-On the admin workstation, read the four values into a root-only file on the new edge without printing them.
+Follow [bootstrap.md](bootstrap.md) for the Debian install, then run `make bootstrap LIMIT=edge` and `make deploy LIMIT=edge`. The deploy recreates the stacks, the secrets and the backup role from git and SOPS, including the OVH credentials in `/root/.config/restic/`. The restore then only brings back runtime state.
 
-```sh
-{
-  printf 'export RESTIC_REPOSITORY=%s\n' "$(sops decrypt --extract '["edge_restic_offsite_repo"]' secrets/environment.sops.yaml)"
-  printf 'export AWS_ACCESS_KEY_ID=%s\n' "$(sops decrypt --extract '["edge_restic_offsite_access_key"]' secrets/edge-backup.sops.yaml)"
-  printf 'export AWS_SECRET_ACCESS_KEY=%s\n' "$(sops decrypt --extract '["edge_restic_offsite_secret_key"]' secrets/edge-backup.sops.yaml)"
-  printf 'export RESTIC_PASSWORD=%s\n' "$(sops decrypt --extract '["edge_restic_offsite_password"]' secrets/edge-backup.sops.yaml)"
-} | ssh edge 'sudo install -m 600 /dev/stdin /root/restore.env'
-```
+On different hardware, check two values first. `lan_interface` in `configure/group_vars/edge_nodes.yml` names the network card, and `apps/edge/homeassistant/compose.yaml` mounts the Zigbee dongle by its serial ID. A wrong value cuts the network at the next reboot or keeps Home Assistant from starting.
 
-The deploy already writes the same values to `/root/.config/restic/edge-ovh.env` and `edge-ovh-password`, so this step is only needed when the deploy cannot run yet.
+### 2. Stop everything that writes
 
-Then on the edge, with the stacks stopped.
+The deploy also starts the backup timer. Its next run would push the fresh, empty state to OVH as the newest snapshot, so stop it first. Stop the stacks too, so nothing writes while files come back.
 
 ```sh
 sudo -i
-. /root/restore.env
-d=$(mktemp -d /tmp/restore.XXXX)
-restic restore latest --tag edge-files --target "$d" --verify
-restic restore latest --tag authentik-db --target "$d" --verify
-docker compose ls                          # note what runs, then stop the stacks
-rsync -a "$d/opt/stacks/" /opt/stacks/
-rsync -a "$d/var/lib/docker/volumes/" /var/lib/docker/volumes/
-rm /root/restore.env
-systemctl start homelab-edge-restic.timer
+systemctl stop homelab-edge-restic.timer
+for f in /opt/stacks/*/compose.yaml; do docker compose -f "$f" down; done
 ```
 
-### Authentik database
+### 3. Restore the files
 
-Start only the database container of the Authentik stack, load the dump, then start the rest.
+```sh
+. /root/.config/restic/edge-ovh.env
+export RESTIC_PASSWORD_FILE=/root/.config/restic/edge-ovh-password
+export RESTIC_REPOSITORY=$(grep -o 's3:[^ ]*' /etc/systemd/system/homelab-edge-restic.service | head -1)
+restic snapshots --tag edge                # pick the last pair taken before the loss
+d=$(mktemp -d /tmp/restore.XXXX)
+restic restore <edge-files-id> --target "$d" --verify
+restic restore <authentik-db-id> --target "$d" --verify
+cp -a "$d/opt/stacks/." /opt/stacks/
+cp -a "$d/var/lib/docker/volumes/." /var/lib/docker/volumes/
+```
+
+Do not use `rsync --delete` or remove anything under `/var/lib/docker/volumes`, which also holds the Docker metadata and the Authentik database volume. The copy brings back older compose files and env files too. The last step below writes the current ones from git again.
+
+### 4. Load the Authentik database
+
+The deploy started Authentik once, so its database already holds a fresh install. Replace it with an empty one before loading the dump.
 
 ```sh
 cd /opt/stacks/authentik
-docker compose up -d postgresql
-docker exec -i authentik-postgresql-1 pg_restore -U authentik -d authentik --clean --if-exists --no-owner < "$d/authentik.dump"
-docker compose up -d
+docker compose down
+docker volume rm authentik_database
+docker compose up -d --wait postgresql
+docker exec -i authentik-postgresql-1 pg_restore -U authentik -d authentik --no-owner --exit-on-error < "$d/authentik.dump"
+rm -rf "$d"
 ```
+
+### 5. Converge again
+
+```sh
+make deploy LIMIT=edge
+```
+
+Run it from the admin workstation. It writes the current files from git and SOPS over the restored ones, starts every stack and starts the backup timer again.
+
+## Authentik database
+
+The same steps as step 4 above roll back the database on a running edge. Restore the dump into a scratch directory as shown in [Restore on the edge itself](#restore-on-the-edge-itself), then run step 4 and `docker compose up -d` in `/opt/stacks/authentik`. The rollback loses every change made in Authentik since that snapshot.
 
 ## Restore drill
 
@@ -111,7 +128,7 @@ None of these were changed. They are proposals.
 - A dump that fails half way still becomes a snapshot. The runner pipes `pg_dump` into `restic backup --stdin`, so a failing `pg_dump` leaves a truncated `authentik.dump` in the repository. The unit then fails and sends an alert, but the bad snapshot stays and counts in the retention. Restic 0.18 on the edge supports `--stdin-from-command`, which discards the snapshot when the command fails.
 - A backup that silently stops running sends no alert. `OnFailure` only fires when the unit runs and fails. A daily check on the age of the latest snapshot would cover a stopped timer or a full disk.
 - The offsite run only starts when the local run succeeds, because the unit runs its steps in sequence. A broken local repository therefore also stops the offsite copy.
-- Recovery depends on the age key alone. If the workstation and the edge are lost together, the Proton Pass or paper copy is the only way back in.
+- Recovery depends on the age key. Its copies are the admin workstation, Proton Pass and the paper backup. A leftover copy on the edge is due for removal (see [todo.md](todo.md)), so do not count on it.
 - An old, unused Docker volume `adguard_adguard_conf` from June 2026 is still on the edge. It is not backed up and not mounted. Remove it once confirmed unused.
 
 ## What to back up on the other hosts
