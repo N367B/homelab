@@ -35,7 +35,7 @@ check: ## Dry-run: show what would change, change nothing
 	cd $(ANSIBLE_DIR) && $(CFG) ansible-playbook site.yml --limit $(LIMIT) --check --diff $(EXTRA)
 
 syntax: ## Validate the playbook/roles parse
-	cd $(ANSIBLE_DIR) && $(CFG) ansible-playbook site.yml --syntax-check
+	cd $(ANSIBLE_DIR) && $(CFG) ansible-playbook site.yml --syntax-check && $(CFG) ansible-playbook bootstrap.yml --syntax-check
 
 ping: ## Check Ansible can reach the node(s)
 	cd $(ANSIBLE_DIR) && $(CFG) ansible $(LIMIT) -m ping

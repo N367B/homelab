@@ -42,6 +42,7 @@ Create the DNS records first, so Caddy gets its certificate on the first try. At
 
 ```sh
 dig +short ntfy.<secondary_domain> A      # must print the VPS address
+dig +short ntfy.<secondary_domain> AAAA   # same for IPv6, Let's Encrypt tries it first
 make deps                                  # once, for community.sops
 make bootstrap LIMIT=vps                   # as root: creates noe with sudo and the keys, then logs in as noe to check
 make deploy LIMIT=vps                      # baseline, firewall, SSH hardening, Caddy, ntfy
@@ -82,7 +83,7 @@ The edge and the compute node publish through `homelab-notify` once they load `s
 
 ## Changing a secret
 
-- For a new publisher token, run `sops edit secrets/notify.sops.yaml` and set a new `tk_` value of 29 lowercase letters and digits (`ntfy token generate` prints one). Deploy the VPS, then the edge and the compute node.
+- For a new publisher token, run `sops edit secrets/notify.sops.yaml` and set a new `tk_` value of 29 lowercase letters and digits (`ssh vps ntfy token generate` prints one). Deploy the VPS, then the edge and the compute node.
 - For a new phone password, put it in `ntfy_reader_password` with `sops edit secrets/vps-ntfy.sops.yaml`, its hash from `ssh -t vps ntfy user hash` in `ntfy_reader_password_hash`, then deploy the VPS.
 
 ## Not implemented

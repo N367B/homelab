@@ -40,6 +40,8 @@
     group: root
     mode: "0644"
     validate: caddy validate --adapter caddyfile --config %s
+  # The host name comes from SOPS.
+  diff: false
   notify: Reload caddy
   # The package is only installed for real, so check mode cannot find it on a fresh host.
   ignore_errors: "{{ ansible_check_mode }}"

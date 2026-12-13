@@ -2,7 +2,7 @@
 - name: Check the ntfy settings
   ansible.builtin.assert:
     that:
-      - ntfy_base_url is match('^https://')
+      - ntfy_base_url is match('^https://[^/\\s]+$')
       - ntfy_alert_topic is match('^[-_A-Za-z0-9]{1,64}$')
       - ntfy_publisher_token is match('^tk_[a-z0-9]{29}$')
       - ntfy_publisher_password_hash is match('^\$2[aby]\$')
