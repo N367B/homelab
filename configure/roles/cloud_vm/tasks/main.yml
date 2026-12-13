@@ -4,7 +4,7 @@
   ansible.builtin.copy:
     dest: /etc/cloud/cloud.cfg.d/99-homelab.cfg
     content: |
-      # {{ ansible_managed }}
+      # Managed by Ansible (cloud_vm role)
       preserve_hostname: true
       manage_etc_hosts: false
       ssh_pwauth: false
