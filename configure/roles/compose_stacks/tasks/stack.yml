@@ -15,7 +15,6 @@
     group: "{{ admin_user }}"
     mode: "0644"
     directory_mode: "0755"
-  register: stack_files
 
 - name: "{{ stack.name }}: render secret env"
   ansible.builtin.copy:
@@ -58,22 +57,16 @@
   community.docker.docker_compose_v2:
     project_src: "/opt/stacks/{{ stack.name }}"
     state: present
-    # Compose only builds a missing image, so a Dockerfile bump (Renovate) would never reach the host without this.
-    build: "{{ 'always' if stack_files.changed else 'policy' }}"
-    # For stacks that later stacks depend on. Waits for the container healthcheck.
+    # Compose only builds a missing image, so a Dockerfile bump (Renovate) would never reach the host. With a warm build cache an unchanged image is a no-op.
+    build: always
+    # Stacks with `wait` are recreated here on a config change, so the wait checks the new config and a fixed config replaces an unhealthy container. `restarted` below cannot wait.
+    recreate: "{{ 'always' if (stack.wait | default(false)) and (stack_config.changed | default(false)) else 'auto' }}"
+    # For stacks that later stacks depend on. Waits for the container healthcheck, with a deadline in case it crash-loops.
     wait: "{{ stack.wait | default(false) }}"
+    wait_timeout: 120
 
 - name: "{{ stack.name }}: restart on config change"
   community.docker.docker_compose_v2:
     project_src: "/opt/stacks/{{ stack.name }}"
     state: restarted
   when: (stack.config_template is defined) and (stack_config.changed | default(false)) and (stack.restart_on_config_change | default(true)) and not (stack.wait | default(false))
-
-# `restarted` cannot wait for health, so stacks with `wait` are recreated instead. A broken config then fails the run before later stacks deploy.
-- name: "{{ stack.name }}: recreate on config change and wait"
-  community.docker.docker_compose_v2:
-    project_src: "/opt/stacks/{{ stack.name }}"
-    state: present
-    recreate: always
-    wait: true
-  when: (stack.config_template is defined) and (stack_config.changed | default(false)) and (stack.restart_on_config_change | default(true)) and (stack.wait | default(false))
