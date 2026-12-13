@@ -10,6 +10,8 @@ One directory per stack, grouped by node. Secrets are never stored here in plain
 | `edge/authentik` | edge | Identity provider with OIDC, backed by postgresql + server + worker. Blueprints rendered by Ansible define the provider objects |
 | `edge/homeassistant` | edge | Home Assistant core, host-networked for local integrations |
 
+AdGuard uses both Cloudflare and Quad9 to resolve the hostnames of its DNS-over-HTTPS servers. If both encrypted upstreams fail together, check that edge can resolve their names through the addresses in `bootstrap_dns`.
+
 Caddy runs host-networked and reaches the other stacks over loopback: Authentik on `127.0.0.1:9000`, Home Assistant on `:8123`, AdGuard on `127.0.0.1:3000`. It also proxies the Incus web UI on compute (`192.168.7.11:8443`) and checks its self-signed certificate against `edge/caddy/incus-compute.crt`.
 
 Planned next: edge management tooling, then the compute stacks (see `docs/services.md`).
