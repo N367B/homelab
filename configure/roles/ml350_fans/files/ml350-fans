@@ -54,12 +54,13 @@ def floor_commands(cfg: dict, floor: int) -> list[str]:
 
 def ilo_commands(cfg: dict, floor: int | None) -> list[str]:
     cmds = [f"fan pid {pid} sp {int(sp)}" for pid, sp in sorted(cfg["pid_setpoints"].items())]
+    # A partial SSH session must not lower the PCI and disk safeguards before setting the floor.
+    if floor is not None:
+        cmds += floor_commands(cfg, floor)
     quiet = cfg.get("quiet", {})
     cmds += [f"fan pid {pid} lo {int(lo)}" for pid, lo in sorted(quiet.get("pid_low_limits", {}).items())]
     # Whole degrees here, unlike the PID values.
     cmds += [f"fan t {n} set {int(t)}" for n, t in sorted(quiet.get("simulated_temps", {}).items())]
-    if floor is not None:
-        cmds += floor_commands(cfg, floor)
     return cmds
 
 
@@ -178,11 +179,10 @@ def disk_temps() -> dict[str, float | None]:
 READERS = {"cpu": cpu_temps, "gpu": gpu_temps, "nvme": nvme_temps, "disk": disk_temps}
 
 
-def read_sensors(cfg: dict, cache: dict) -> tuple[dict, set]:
+def read_sensors(cfg: dict, cache: dict, now: float) -> tuple[dict, set]:
     """Keep device identities so a cool sibling cannot clear another drive's alarm."""
     readings, fresh = {}, set()
     for name, spec in cfg["sensors"].items():
-        now = time.monotonic()
         if name not in cache or now - cache[name][0] >= spec.get("interval", 0):
             try:
                 values = READERS[name]()
@@ -232,7 +232,17 @@ def load_critical() -> dict:
         with open(CRITICAL_FILE) as f:
             state = json.load(f)
         # Older agents wrote one wall-clock timestamp for all devices.
-        return state if isinstance(state, dict) else {}
+        if not isinstance(state, dict):
+            return {}
+        for alarms in state.values():
+            if not isinstance(alarms, dict):
+                return {}
+            for pair in alarms.values():
+                if not isinstance(pair, list) or len(pair) != 2:
+                    return {}
+                if not all(type(t) in (float, int) for t in pair) or not 0 <= pair[0] <= pair[1] <= time.monotonic():
+                    return {}
+        return state
     except (OSError, ValueError):
         return {}
 
@@ -262,8 +272,9 @@ class Sensors:
 
     def sample(self):
         a = self.cfg["agent"]
-        readings, fresh = read_sensors(self.cfg, self.cache)
+        # Use the same poll time for cache expiry and alarms so reader latency cannot cost a SMART cycle.
         now = time.monotonic()
+        readings, fresh = read_sensors(self.cfg, self.cache, now)
         current, missing, fallback, retained, shutdown = {}, set(), set(), {}, []
         for name, values in readings.items():
             spec = self.cfg["sensors"][name]

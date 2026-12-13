@@ -45,7 +45,14 @@ class FanTests(unittest.TestCase):
         self.controller.update(floor, "test", {}, set())
 
     def pushes(self):
-        return [(len(c.args[1]), int(c.args[1][-1].split()[-1])) for c in self.ssh.call_args_list]
+        pushes = []
+        for call in self.ssh.call_args_list:
+            commands = call.args[1]
+            floors = [cmd for cmd in commands if cmd.startswith("fan p ")]
+            floor = int(floors[0].split()[-1])
+            self.assertEqual(floors, self.fans["floor_commands"](self.cfg, floor))
+            pushes.append((len(commands), floor))
+        return pushes
 
     def mock_disks(self):
         self.enterContext(patch("os.path.realpath", return_value="/sys/devices/pci/mock"))
@@ -104,6 +111,41 @@ class FanTests(unittest.TestCase):
         self.temps["disk"] = {"a": 43, "b": None}
         self.assertEqual(self.sample(60)[0], 80)
         self.assertFalse(self.sensors.critical)
+
+    def test_full_push_protects_all_channels_before_quiet_settings(self):
+        applied = []
+
+        def interrupt(cfg, commands):
+            first_quiet = next(i for i, cmd in enumerate(commands) if " lo " in cmd or cmd.startswith("fan t "))
+            applied.extend(commands[:first_quiet])
+            raise RuntimeError("session lost during quiet settings")
+
+        self.ssh.side_effect = interrupt
+        self.update(0, 255)
+        self.assertEqual(applied[2:], self.fans["floor_commands"](self.cfg, 255))
+        self.ssh.side_effect = None
+        self.update(60, 255)
+        self.assertEqual(self.pushes(), [(20, 255), (20, 255)])
+        commands = self.ssh.call_args.args[1]
+        self.assertEqual(commands[2:6], self.fans["floor_commands"](self.cfg, 255))
+
+    def test_variable_reader_latency_does_not_skip_critical_confirmation(self):
+        def delayed_reader(delays, temperature):
+            def read():
+                self.clock.monotonic.return_value += next(delays)
+                return {"a": temperature}
+            return read
+
+        self.fans["READERS"]["gpu"] = delayed_reader(iter([0.5, 0.1, 0.1]), 30)
+        self.fans["READERS"]["disk"] = delayed_reader(iter([5, 0.4, 0.3]), 60)
+        self.assertFalse(self.sample(0)[-1])
+        self.assertFalse(self.sample(60)[-1])
+        self.assertEqual(self.sample(120)[-1], ["a"])
+
+    def test_corrupt_alarm_cannot_break_agent_restart(self):
+        for state in (123, {"disk": "bad"}, {"disk": {"a": [0]}}, {"disk": {"a": ["x", 5]}}):
+            self.state.write_text(json.dumps(state))
+            self.assertEqual(self.fans["load_critical"](), {})
 
     def test_cached_hot_value_cannot_power_off(self):
         self.temps["disk"] = {"a": 60}
