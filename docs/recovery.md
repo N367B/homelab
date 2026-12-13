@@ -35,15 +35,13 @@ Use this after a bad deploy or an accidental deletion, when the edge still runs.
 ```sh
 sudo -i
 export RESTIC_REPOSITORY=/var/backups/restic/edge RESTIC_PASSWORD_FILE=/root/.config/restic/edge-password
-restic snapshots --tag edge-files
+restic snapshots --tag edge
 d=$(mktemp -d /tmp/restore.XXXX)
 restic restore latest --tag edge-files --target "$d" --verify --include /opt/stacks/homeassistant   # one app
 restic restore latest --tag authentik-db --target "$d" --verify
-# copy what you need from "$d", then
-rm -rf "$d"
 ```
 
-Replace `latest` with a snapshot ID from `restic snapshots` to go back further. To roll back the Authentik database, follow [Authentik database](#authentik-database).
+Replace `latest` with a snapshot ID from `restic snapshots` to go back further. Copy what you need from `$d`. To roll back the Authentik database, continue with [Authentik database](#authentik-database). Delete `$d` with `rm -rf "$d"` only once everything you restored works.
 
 ## Restore from OVH on a new machine
 
@@ -57,11 +55,13 @@ On different hardware, check two values first. `lan_interface` in `configure/gro
 
 ### 2. Stop everything that writes
 
-The deploy also starts the backup timer. Its next run would push the fresh, empty state to OVH as the newest snapshot, so stop it first. Stop the stacks too, so nothing writes while files come back.
+The deploy also starts the backup timer. Its next run would push the fresh, empty state to OVH as the newest snapshot, so stop it first and wait for a run that already started. Stop the stacks too, so nothing writes while files come back.
 
 ```sh
 sudo -i
 systemctl stop homelab-edge-restic.timer
+while systemctl is-active -q homelab-edge-restic.service; do sleep 10; done
+systemctl is-active homelab-edge-restic.timer homelab-edge-restic.service   # both must say inactive
 for f in /opt/stacks/*/compose.yaml; do docker compose -f "$f" down; done
 ```
 
@@ -79,20 +79,11 @@ cp -a "$d/opt/stacks/." /opt/stacks/
 cp -a "$d/var/lib/docker/volumes/." /var/lib/docker/volumes/
 ```
 
-Do not use `rsync --delete` or remove anything under `/var/lib/docker/volumes`, which also holds the Docker metadata and the Authentik database volume. The copy brings back older compose files and env files too. The last step below writes the current ones from git again.
+Stop here if a `restic` command prints an error. Do not use `rsync --delete` or remove anything under `/var/lib/docker/volumes`, which also holds the Docker metadata and the Authentik database volume. The copy brings back older compose files and env files too. Step 5 writes the current ones from git again.
 
 ### 4. Load the Authentik database
 
-The deploy started Authentik once, so its database already holds a fresh install. Replace it with an empty one before loading the dump.
-
-```sh
-cd /opt/stacks/authentik
-docker compose down
-docker volume rm authentik_database
-docker compose up -d --wait postgresql
-docker exec -i authentik-postgresql-1 pg_restore -U authentik -d authentik --no-owner --exit-on-error < "$d/authentik.dump"
-rm -rf "$d"
-```
+Follow [Authentik database](#authentik-database). On a rebuilt edge the database it sets aside is the fresh install made by the deploy.
 
 ### 5. Converge again
 
@@ -100,11 +91,52 @@ rm -rf "$d"
 make deploy LIMIT=edge
 ```
 
-Run it from the admin workstation. It writes the current files from git and SOPS over the restored ones, starts every stack and starts the backup timer again.
+Run it from the admin workstation. It writes the current files from git and SOPS over the restored ones, starts every stack and starts the backup timer again. Then check the services, and delete `$d` on the edge.
 
 ## Authentik database
 
-The same steps as step 4 above roll back the database on a running edge. Restore the dump into a scratch directory as shown in [Restore on the edge itself](#restore-on-the-edge-itself), then run step 4 and `docker compose up -d` in `/opt/stacks/authentik`. The rollback loses every change made in Authentik since that snapshot.
+This works on a rebuilt edge and as a rollback on a running one. It needs `authentik.dump` in `$d`, restored as above. Nothing is deleted until the restored database works. Run the blocks one at a time and stop at the first error.
+
+**a. Check the dump in a throwaway database.** It runs with no network and in memory, away from the real one.
+
+```sh
+docker run -d --rm --name restore-check --network none -e POSTGRES_USER=authentik -e POSTGRES_PASSWORD=check -e POSTGRES_DB=authentik --tmpfs /var/lib/postgresql/data postgres:16-alpine
+until docker exec restore-check pg_isready -q -U authentik; do sleep 1; done
+docker exec -i restore-check pg_restore -U authentik -d authentik --no-owner --exit-on-error < "$d/authentik.dump" && echo DUMP OK
+docker stop restore-check
+```
+
+Go on only if it printed `DUMP OK`. Otherwise pick an older snapshot and restore it into `$d` again.
+
+**b. Set the current database aside and load the dump.** Authentik stops for this. The current database is renamed, not deleted.
+
+```sh
+cd /opt/stacks/authentik
+docker compose stop server worker
+docker compose up -d --wait postgresql
+psql_admin() { docker exec -i authentik-postgresql-1 psql -U authentik -d postgres -v ON_ERROR_STOP=1 "$@"; }
+psql_admin -c 'ALTER DATABASE authentik RENAME TO authentik_before_restore'
+psql_admin -c 'CREATE DATABASE authentik OWNER authentik'
+docker exec -i authentik-postgresql-1 pg_restore -U authentik -d authentik --no-owner --exit-on-error < "$d/authentik.dump" && echo RESTORE OK
+```
+
+**c. If it printed `RESTORE OK`**, start Authentik with `docker compose up -d` and log in. Once everything works, drop the old database and the scratch directory.
+
+```sh
+psql_admin -c 'DROP DATABASE authentik_before_restore'
+rm -rf "$d"
+```
+
+**d. If anything failed**, put the old database back and start Authentik as it was. Keep `$d` to look at the dump. The first line makes sure the old database was set aside before anything named `authentik` is dropped.
+
+```sh
+psql_admin -tAc "SELECT 1 FROM pg_database WHERE datname = 'authentik_before_restore'" | grep -q 1 \
+  && psql_admin -c 'DROP DATABASE IF EXISTS authentik' \
+  && psql_admin -c 'ALTER DATABASE authentik_before_restore RENAME TO authentik'
+docker compose up -d
+```
+
+A rollback loses every change made in Authentik since that snapshot.
 
 ## Restore drill
 
