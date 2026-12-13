@@ -199,12 +199,15 @@ Three pieces make it work, all deployed by Ansible.
 - Caddy serves `incus.<domain>` with `private_only` and checks the Incus server certificate against the copy pinned in `apps/edge/caddy/incus-compute.crt`.
 - The `incus_host` role sets the `oidc.*` server keys from `incus_server_config` in `configure/group_vars/compute_nodes.yml`.
 
-Deploy the edge first. Incus fetches the issuer metadata from Authentik.
+Deploy the edge first and wait for Authentik to apply the blueprint before configuring compute. Incus fetches the issuer metadata when `oidc.client.id` is set.
 
 ```sh
 make deploy LIMIT=edge
+curl -fsS https://auth.<domain>/application/o/incus/.well-known/openid-configuration >/dev/null
 make deploy LIMIT=compute EXTRA="--tags incus"
 ```
+
+After both deploys, verify that an `authentik Admins` account can sign in at `https://incus.<domain>/ui/` and that any non-admin account is refused by Authentik.
 
 When Authentik or the edge is down, use `ssh compute` and the `incus` command. It goes through the local socket, and the admin user is in `incus-admin`.
 

@@ -50,6 +50,8 @@ incus.{{ homelab_domain }} {
 	import tls_cloudflare
 	import private_only
 	reverse_proxy https://192.168.7.11:8443 {
+		# Caddy rewrites Host to the upstream address for https:// backends, and Incus builds the OIDC callback URL from it.
+		header_up Host {http.request.host}
 		transport http {
 			tls_server_name compute
 			tls_trust_pool file /etc/caddy/incus-compute.crt
