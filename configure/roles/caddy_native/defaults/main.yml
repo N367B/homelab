@@ -1,0 +1,3 @@
+---
+# Sites served by Caddy, each with automatic TLS for its host name: [{ host: ntfy.example.org, upstream: 127.0.0.1:2586 }]
+caddy_sites: []

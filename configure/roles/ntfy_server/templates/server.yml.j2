@@ -1,0 +1,42 @@
+# {{ ansible_managed }}
+# Reference: /usr/share/doc/ntfy or https://docs.ntfy.sh/config/
+
+base-url: {{ ntfy_base_url | to_json }}
+listen-http: {{ ntfy_listen_http | to_json }}
+# Caddy on the same host sets X-Forwarded-For. Without this every visitor shares one rate limit.
+behind-proxy: true
+
+cache-file: /var/cache/ntfy/cache.db
+cache-duration: {{ ntfy_cache_duration | to_json }}
+cache-startup-queries: |
+  pragma journal_mode = WAL;
+  pragma synchronous = normal;
+  pragma temp_store = memory;
+
+attachment-cache-dir: /var/cache/ntfy/attachments
+attachment-total-size-limit: {{ ntfy_attachment_total_size_limit | to_json }}
+attachment-file-size-limit: {{ ntfy_attachment_file_size_limit | to_json }}
+attachment-expiry-duration: {{ ntfy_attachment_expiry_duration | to_json }}
+visitor-attachment-total-size-limit: {{ ntfy_visitor_attachment_total_size_limit | to_json }}
+
+# Nobody reads or writes without an account. The users, access entries and tokens below are the whole list: ntfy removes any other provisioned entry at startup.
+auth-file: /var/lib/ntfy/user.db
+auth-default-access: deny-all
+auth-users:
+  - {{ (ntfy_publisher_user ~ ':' ~ ntfy_publisher_password_hash ~ ':user') | to_json }}
+  - {{ (ntfy_reader_user ~ ':' ~ ntfy_reader_password_hash ~ ':user') | to_json }}
+auth-access:
+  - {{ (ntfy_publisher_user ~ ':' ~ ntfy_alert_topic ~ ':wo') | to_json }}
+  - {{ (ntfy_reader_user ~ ':' ~ ntfy_alert_topic ~ ':ro') | to_json }}
+auth-tokens:
+  - {{ (ntfy_publisher_user ~ ':' ~ ntfy_publisher_token ~ ':edge and compute') | to_json }}
+
+# The web app works only after login. No sign-up and no topic reservations.
+enable-login: true
+require-login: true
+enable-signup: false
+enable-reservations: false
+{% if ntfy_upstream_base_url %}
+
+upstream-base-url: {{ ntfy_upstream_base_url | to_json }}
+{% endif %}

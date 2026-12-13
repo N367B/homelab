@@ -1,0 +1,6 @@
+---
+# A reload (SIGHUP) only rereads the log settings, users and tokens need a restart.
+- name: Restart ntfy
+  ansible.builtin.systemd_service:
+    name: ntfy
+    state: restarted

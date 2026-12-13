@@ -1,0 +1,24 @@
+---
+ntfy_listen_http: 127.0.0.1:2586
+# The alert senders and this server read the same file, secrets/notify.sops.yaml, so the URL, topic and token have one source.
+ntfy_base_url: "{{ notify_ntfy_url }}"
+ntfy_alert_topic: "{{ notify_ntfy_topic }}"
+
+# Write-only account of the edge and compute nodes. They authenticate with the token only, and the password behind the hash is not kept.
+ntfy_publisher_user: homelab
+ntfy_publisher_token: "{{ notify_ntfy_token }}"
+# ntfy_publisher_password_hash comes from secrets/vps-ntfy.sops.yaml.
+
+# Read-only account for the phone. The password and its hash come from secrets/vps-ntfy.sops.yaml.
+ntfy_reader_user: phone
+
+# Alerts are small and rare. Three days of cache let a phone that was offline over a weekend catch up.
+ntfy_cache_duration: 72h
+# Attachments live on disk. These limits keep them well inside the 79 GB disk and away from the 4 GB of RAM.
+ntfy_attachment_total_size_limit: 1G
+ntfy_attachment_file_size_limit: 10M
+ntfy_attachment_expiry_duration: 24h
+ntfy_visitor_attachment_total_size_limit: 200M
+
+# Set to https://ntfy.sh for instant delivery to the iOS app. ntfy.sh then receives a poll request per message, with the message ID and a hash of the topic, never the content.
+ntfy_upstream_base_url: ""

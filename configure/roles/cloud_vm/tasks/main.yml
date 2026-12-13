@@ -1,0 +1,23 @@
+---
+# cloud-init stays installed because it writes the network configuration (netplan) at each boot. These settings stop it from undoing the baseline role.
+- name: Keep cloud-init away from the hostname, /etc/hosts and SSH password login
+  ansible.builtin.copy:
+    dest: /etc/cloud/cloud.cfg.d/99-homelab.cfg
+    content: |
+      # {{ ansible_managed }}
+      preserve_hostname: true
+      manage_etc_hosts: false
+      ssh_pwauth: false
+    owner: root
+    group: root
+    mode: "0644"
+
+# The baseline role sets the hostname to the inventory name. Without this line sudo warns that it cannot resolve it.
+- name: Resolve the hostname locally
+  ansible.builtin.lineinfile:
+    path: /etc/hosts
+    regexp: '^127\.0\.1\.1\s'
+    line: "127.0.1.1 {{ inventory_hostname }}"
+    owner: root
+    group: root
+    mode: "0644"
