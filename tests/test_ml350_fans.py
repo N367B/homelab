@@ -47,10 +47,14 @@ class FanTests(unittest.TestCase):
     def pushes(self):
         return [(len(c.args[1]), int(c.args[1][-1].split()[-1])) for c in self.ssh.call_args_list]
 
-    def test_smart_timeout_in_both_orders(self):
+    def mock_disks(self):
+        self.enterContext(patch("os.path.realpath", return_value="/sys/devices/pci/mock"))
         self.fans["glob"] = Mock()
         self.fans["glob"].glob.return_value = ["/dev/sda", "/dev/sdb"]
         self.fans["READERS"]["disk"] = self.fans["disk_temps"]
+
+    def test_smart_timeout_in_both_orders(self):
+        self.mock_disks()
         hot = Mock(stdout='{"temperature":{"current":60}}')
         error = subprocess.TimeoutExpired("smartctl", 5)
         for pair in ([hot, error], [error, hot]):
@@ -60,6 +64,27 @@ class FanTests(unittest.TestCase):
                 floor, _, temps, missing, shutdown = self.sample(now)
                 self.assertEqual((floor, temps["disk"], missing, bool(shutdown)),
                                  (255, 60, {"disk"}, now == 120))
+
+    def test_sleeping_drive_and_open_error_with_same_exit_code(self):
+        self.mock_disks()
+        self.commands.run.side_effect = [Mock(returncode=2, stdout='{"power_mode":"SLEEP"}'),
+                                         Mock(returncode=2, stdout='{}')]
+        with patch("sys.stderr", new=io.StringIO()) as log:
+            self.assertEqual(self.fans["disk_temps"](), {"/dev/sda": 0, "/dev/sdb": None})
+            self.assertIn("/dev/sdb", log.getvalue())
+
+    def test_second_nvme_loss_cannot_hide_first_missing_baseline(self):
+        self.temps["nvme"] = {"a": 35, "b": None}
+        self.assertEqual(self.sample(0)[0], 50)
+        self.temps["nvme"]["a"] = None
+        self.assertEqual(self.sample(10)[0], 50)
+        self.temps["nvme"] = {"a": 35, "b": 35}
+        self.assertEqual(self.sample(20)[0], 16)
+
+    def test_periodic_push_ignores_tiny_rise_but_never_full_speed(self):
+        for now, floor in [(0, 16), (300, 18), (310, 16), (370, 16), (380, 253), (600, 255)]:
+            self.update(now, floor)
+        self.assertEqual(self.pushes(), [(20, 16), (20, 16), (4, 253), (20, 255)])
 
     def test_disappearing_hot_drive_and_recovery(self):
         self.temps["disk"] = {"a": 60, "b": 41}

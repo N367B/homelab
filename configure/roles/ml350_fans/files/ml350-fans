@@ -160,11 +160,15 @@ def disk_temps() -> dict[str, float | None]:
             # Do not spin up sleeping drives. An open error can also return exit code 2.
             r = subprocess.run(["smartctl", "-n", "standby", "-A", "-j", dev],
                                capture_output=True, text=True, timeout=5)
-            if "STANDBY" in r.stdout:
+            data = json.loads(r.stdout)
+            t = data.get("temperature", {}).get("current")
+            if isinstance(t, (int, float)) and 0 < t < 120:
+                temps[dev] = float(t)
+            elif data.get("power_mode") in ("STANDBY", "SLEEP") or "STANDBY mode" in r.stdout or "SLEEP mode" in r.stdout:
                 temps[dev] = ASLEEP
-                continue
-            t = json.loads(r.stdout).get("temperature", {}).get("current")
-            temps[dev] = float(t) if isinstance(t, (int, float)) and 0 < t < 120 else None
+            else:
+                log(f"[warn] no temperature for {dev} (smartctl exit {r.returncode})")
+                temps[dev] = None
         except (OSError, subprocess.TimeoutExpired, ValueError, AttributeError) as exc:
             log(f"[warn] reading {dev} failed: {exc}")
             temps[dev] = None
@@ -279,6 +283,8 @@ class Sensors:
                     if now - when < a["hold_seconds"] and previous is not None:
                         retained[name] = max(retained.get(name, previous), previous)
                     else:
+                        # Another device's last reading cannot cover this missing sensor.
+                        fallback.add(name)
                         alarms.pop(dev, None)
                 elif name in fresh and self.record(name, dev, temp, now):
                     shutdown.append(dev)
@@ -373,10 +379,10 @@ class Controller:
         full = self.last_full is None or self.failures > 0 or now - self.last_full >= a["reassert"]
         if now < self.retry_at:
             return
-        if not full:
-            rise = floor - self.applied
-            if rise == 0 or (0 < rise < a["min_rise"] and floor != PWM_MAX):
-                return
+        if self.applied is not None and 0 < floor - self.applied < a["min_rise"] and floor != PWM_MAX:
+            floor = self.applied
+        if not full and floor == self.applied:
+            return
         try:
             ilo_run(self.cfg, ilo_commands(self.cfg, floor) if full else floor_commands(self.cfg, floor))
         except Exception as exc:
