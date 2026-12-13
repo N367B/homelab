@@ -28,4 +28,4 @@ tofu state list
 ssh compute incus project list
 ```
 
-Expect empty state and no `lab-idmap` project. Incus may keep the cached Debian image. This tests Incus-managed ZFS volumes. A direct host bind mount from `bulk/media` needs a separate permissions test.
+Expect empty state and no `lab-idmap` project. Incus may keep the cached Debian image. This tests Incus-managed ZFS volumes. See the [compute experiments](experiments.md) for separate tests of host datasets and GPU sharing.
