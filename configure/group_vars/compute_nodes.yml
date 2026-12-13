@@ -35,6 +35,8 @@ snapper_root: true
 zfs_pools:
   - name: fast
     vdev: mirror
+    # The Samsung is 24 GB larger than the WD.
+    allow_mirror_size_mismatch: true
     disks:
       - /dev/disk/by-id/nvme-SAMSUNG_MZVL21T0HDLU-00BLL_S75YNF0X935063
       - /dev/disk/by-id/nvme-WDS100T3X0C-00SJG0_2109D4462412

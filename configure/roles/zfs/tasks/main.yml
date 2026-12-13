@@ -32,13 +32,11 @@
   check_mode: false
 
 # A pool that is not imported may still live on the disks, for example right after an OS reinstall.
-# Creating over it would need -f, which this role never uses. Import it by hand instead.
 - name: List pools that could be imported
   ansible.builtin.command: zpool import
   register: zfs_importable
   changed_when: false
   check_mode: false
-  failed_when: false
 
 - name: Refuse to create a pool that already exists on the disks
   ansible.builtin.assert:
@@ -50,18 +48,21 @@
     label: "{{ item.name }}"
   when: item.name not in zfs_imported.stdout_lines
 
-# Never forced. zpool create stops on its own when a disk holds a filesystem or a member of another pool.
 - name: Create missing pools
-  ansible.builtin.command:
-    cmd: >-
-      zpool create
-      {% for k, v in (item.pool_properties | default({})).items() %}-o {{ k }}={{ v }} {% endfor %}
-      {% for k, v in (item.filesystem_properties | default({})).items() %}-O {{ k }}={{ v }} {% endfor %}
-      {{ item.name }} {{ item.vdev }} {{ item.disks | join(' ') }}
+  ansible.builtin.include_tasks:
+    file: create_pool.yml
+    apply:
+      tags: [zfs]
   loop: "{{ zfs_pools }}"
   loop_control:
-    label: "{{ item.name }}"
-  when: item.name not in zfs_imported.stdout_lines
+    loop_var: pool
+    label: "{{ pool.name }}"
+  when: pool.name not in zfs_imported.stdout_lines
+  vars:
+    zfs_create_args: >-
+      {% for k, v in (pool.pool_properties | default({})).items() %}-o {{ k }}={{ v }} {% endfor %}
+      {% for k, v in (pool.filesystem_properties | default({})).items() %}-O {{ k }}={{ v }} {% endfor %}
+      {{ pool.name }} {{ pool.vdev }} {{ pool.disks | join(' ') }}
 
 # Keeps the properties of existing pools in line with the vars. Pool properties like ashift are fixed at creation and left alone.
 # The Debian cron scrubs and trims every pool at 00:24 on a Sunday, when compute is usually off. The systemd timers below

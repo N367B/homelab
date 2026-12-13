@@ -171,7 +171,7 @@ It installs the baseline, the network files, monitoring, ZFS and the pools, the 
 
 ### 7. Old ZFS pools
 
-If ZFS reports an existing pool or label, stop and compare `sudo zpool import` with the disk inventory. Running that command without a name only lists pools. The role never forces creation. The [cleanup procedure](../bootstrap/README.md#inspect-and-clear-old-metadata) is specific to the old test pools. Do not erase a pool you intend to keep.
+If ZFS reports an existing pool or label, stop and compare `sudo zpool import` with the disk inventory. Running that command without a name only lists pools. Only the size difference between the two blank NVMe drives in `fast` is allowed. The [cleanup procedure](../bootstrap/README.md#inspect-and-clear-old-metadata) is specific to the old test pools. Do not erase a pool you intend to keep.
 
 ### 8. Reboot and check
 

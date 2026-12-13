@@ -40,7 +40,7 @@ Permanent alternative: make `/mnt/c` non-world-writable via `/etc/wsl.conf` (`[a
 | `roles/ml350_fans` | ML350 cooling through the modded iLO (see `docs/cooling.md`) |
 | `roles/monitoring_base` | smartd, rasdaemon, EDAC memory error check and the `homelab-notify` alert script |
 | `roles/ilo_watch` | Edge timer that reads the iLO IML and alerts on new Critical or Caution entries |
-| `roles/zfs` | OpenZFS, pool creation (never forced), datasets, ARC cap, monthly scrubs, ZED. Compute only |
+| `roles/zfs` | OpenZFS, [pool creation safeguards](../docs/storage.md), datasets, ARC cap, monthly scrubs, ZED. Compute only |
 | `roles/nvidia` | NVIDIA driver from Debian non-free. Compute only |
 | `roles/incus_host` | Incus 7.0 LTS from Zabbly and its one-time preseed (bridge, storage pool, default profile). Compute only |
 
