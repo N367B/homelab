@@ -4,7 +4,7 @@ Every alert goes through one script, `/usr/local/sbin/homelab-notify <priority> 
 
 ## Status
 
-The code is in place. No topic is configured yet, so today every alert stays in the journal. Choosing the destination and creating `secrets/notify.sops.yaml` turns ntfy on at the next Ansible run.
+The destination is the self-hosted ntfy on the VPS (see [vps.md](vps.md)). `secrets/notify.sops.yaml` with its URL, topic and publisher token comes with the VPS setup. Nothing is deployed yet, so today every alert stays in the journal. Once both are merged, any Ansible run of a node turns ntfy on, so deploy the VPS first. Otherwise each alert retries a server that does not answer yet and logs a delivery failure.
 
 ## Sources
 
@@ -31,15 +31,15 @@ The settings live in `/etc/homelab-notify.conf`, root only, rendered from these 
 
 | Variable | Default | Source |
 | --- | --- | --- |
-| `notify_ntfy_url` | `https://ntfy.sh` | `group_vars/all.yml`, or the SOPS file for a self-hosted server |
+| `notify_ntfy_url` | `https://ntfy.sh` | `secrets/notify.sops.yaml`, set to the VPS server |
 | `notify_ntfy_topic` | empty, journal only | `secrets/notify.sops.yaml` |
-| `notify_ntfy_token` | empty | `secrets/notify.sops.yaml`, only for a server with access control |
+| `notify_ntfy_token` | empty | `secrets/notify.sops.yaml`, the write-only token of the `homelab` account |
 
-On ntfy.sh, anyone who knows a topic can read and publish to it, so the topic is a long random string kept in SOPS. The playbook loads `secrets/notify.sops.yaml` when it exists, also under `--tags`, so a partial run never blanks the topic. The template task is kept out of `--diff`.
+The VPS reads the same file to declare the token and the topic access, so senders and server cannot drift apart. The server denies anonymous access, and the token can only publish to the alert topic. The playbook loads `secrets/notify.sops.yaml` when it exists, also under `--tags`, so a partial run never blanks the topic. The template task is kept out of `--diff`.
 
 ```sh
-sops edit secrets/notify.sops.yaml   # notify_ntfy_topic: <random>, optionally notify_ntfy_token
-sops -d secrets/notify.sops.yaml     # read the topic to subscribe in the ntfy app
+sops edit secrets/notify.sops.yaml   # URL, topic and token, shared with the VPS
+make deploy LIMIT=vps                # the server first when the token changes
 make deploy LIMIT=compute EXTRA="--tags monitoring,zfs"
 make deploy EXTRA="--tags monitoring"
 ```
@@ -52,7 +52,7 @@ make deploy EXTRA="--tags monitoring"
 
 ## Test
 
-After a deploy with a topic, send one test per host and check that it arrives on the phone:
+After a deploy with a topic, send one test per host and check that it arrives on the phone, subscribed as described in [vps.md](vps.md#phone).
 
 ```sh
 ssh compute 'sudo homelab-notify default "Test" "Alert path works"'

@@ -47,7 +47,7 @@ unattended_upgrades_extra_origins: []
 # Snapper config for / with snapshots around each apt run. Needs a BTRFS root.
 snapper_root: false
 
-# Notifications. An empty topic keeps alerts in the journal only. ntfy.sh topics are public to anyone who knows the name, so the real topic and any token come from secrets/notify.sops.yaml (see docs/alerts.md).
+# Notifications. An empty topic keeps alerts in the journal only. The URL, topic and token of the ntfy server on the VPS come from secrets/notify.sops.yaml (see docs/alerts.md).
 notify_ntfy_url: https://ntfy.sh
 notify_ntfy_topic: ""
 notify_ntfy_token: ""
