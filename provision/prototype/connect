@@ -1,0 +1,9 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")"
+dir=$(mktemp -d)
+trap 'ssh -S "$dir/control" -O exit compute 2>/dev/null || true; rm -rf "$dir"' EXIT
+export INCUS_SOCKET="$dir/unix.socket" INCUS_CONF="$dir/config"
+mkdir "$INCUS_CONF"
+ssh -fNM -S "$dir/control" -o ExitOnForwardFailure=yes -L "$INCUS_SOCKET:/var/lib/incus/unix.socket" compute
+tofu "$@"

@@ -1,0 +1,35 @@
+#!/bin/bash
+set -euo pipefail
+case ${1:-} in
+  write|verify) ;;
+  *) echo "Usage: $0 write|verify" >&2; exit 2 ;;
+esac
+ssh compute incus exec local:idmap-test --project lab-idmap -- sh -es "$1" <<'GUEST'
+test "$(findmnt -n -o SOURCE --mountpoint /data)" = fast/incus/custom/lab-idmap_scratch
+cat /proc/self/uid_map /proc/self/gid_map
+export DEBIAN_FRONTEND=noninteractive
+apt-get -o Acquire::Retries=3 update
+apt-get install -y --no-install-recommends ca-certificates docker.io docker-cli docker-compose
+systemctl start docker
+mkdir -p /root/probe
+cd /root/probe
+cat > compose.yaml <<'YAML'
+services:
+  probe:
+    image: busybox:1.37
+    user: "12345:23456"
+    network_mode: none
+    volumes:
+      - /data:/data
+YAML
+if [ "$1" = write ]; then
+  test ! -e /data/proof
+  chown 12345:23456 /data
+  docker compose run --rm probe sh -ec 'echo "$1" > /data/proof' sh "$(cat /proc/sys/kernel/random/boot_id)"
+else
+  test -s /data/proof
+  test "$(head -n 1 /data/proof)" != "$(cat /proc/sys/kernel/random/boot_id)"
+fi
+test "$(stat -c %u:%g /data/proof)" = 12345:23456
+docker compose run --rm probe sh -ec 'cat /data/proof; echo verified >> /data/proof'
+GUEST

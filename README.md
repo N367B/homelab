@@ -4,7 +4,7 @@
 
 This repo tracks my dual-node home datacenter. It covers operating system state, edge services, application stacks, secrets, and the notes I need to rebuild or operate the lab.
 
-> Edge runs the core services. Compute has booted with mirrored Btrfs, both ZFS pools, NVIDIA and Incus 7.0 LTS. The Incus workloads and their OpenTofu configuration are still planned.
+> Edge runs the core services. Compute has booted with mirrored Btrfs, both ZFS pools, NVIDIA and Incus 7.0 LTS. A [disposable OpenTofu prototype](provision/README.md) tests Docker storage inside Incus. Production workloads are still planned.
 
 ## Philosophy & Goals
 
@@ -70,7 +70,7 @@ Architecture, decisions, runbooks, and open questions
 
 ### provision/
 
-OpenTofu for planned Incus containers and VMs on the compute node
+OpenTofu for the disposable Incus storage test on compute
 
 ### configure/
 
