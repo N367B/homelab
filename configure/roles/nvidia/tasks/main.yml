@@ -11,3 +11,9 @@
     state: present
     update_cache: true
   notify: Reboot needed for the NVIDIA driver
+
+- name: Install nvtop for interactive GPU monitoring
+  ansible.builtin.apt:
+    name: nvtop
+    state: present
+  tags: [nvtop]
