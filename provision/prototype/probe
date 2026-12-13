@@ -1,7 +1,7 @@
 #!/bin/bash
 set -euo pipefail
-case ${1:-} in
-  write|verify) ;;
+case "$#:${1:-}" in
+  1:write|1:verify) ;;
   *) echo "Usage: $0 write|verify" >&2; exit 2 ;;
 esac
 ssh compute incus exec local:idmap-test --project lab-idmap -- sh -es "$1" <<'GUEST'
@@ -9,8 +9,8 @@ test "$(findmnt -n -o SOURCE --mountpoint /data)" = fast/incus/custom/lab-idmap_
 cat /proc/self/uid_map /proc/self/gid_map
 export DEBIAN_FRONTEND=noninteractive
 apt-get -o Acquire::Retries=3 update </dev/null
-apt-get install -y --no-install-recommends ca-certificates docker.io docker-cli docker-compose </dev/null
-systemctl start docker
+apt-get -o Acquire::Retries=3 install -y --no-install-recommends ca-certificates docker.io docker-cli docker-compose </dev/null
+systemctl start docker </dev/null
 mkdir -p /root/probe
 cd /root/probe
 cat > compose.yaml <<'YAML'
@@ -26,10 +26,12 @@ if [ "$1" = write ]; then
   test ! -e /data/proof
   chown 12345:23456 /data
   docker compose run --rm -T probe sh -ec 'echo "$1" > /data/proof' sh "$(cat /proc/sys/kernel/random/boot_id)" </dev/null
-else
+fi
+test "$(stat -c %u:%g /data)" = 12345:23456
+test "$(stat -c %u:%g /data/proof)" = 12345:23456
+if [ "$1" = verify ]; then
   test -s /data/proof
   test "$(head -n 1 /data/proof)" != "$(cat /proc/sys/kernel/random/boot_id)"
+  docker compose run --rm -T probe sh -ec 'cat /data/proof; echo verified >> /data/proof' </dev/null
 fi
-test "$(stat -c %u:%g /data/proof)" = 12345:23456
-docker compose run --rm -T probe sh -ec 'cat /data/proof; echo verified >> /data/proof' </dev/null
 GUEST
