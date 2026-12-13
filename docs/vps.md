@@ -44,7 +44,6 @@ Create the DNS records first, so Caddy gets its certificate on the first try. At
 dig +short ntfy.<secondary_domain> A      # must print the VPS address
 make deps                                  # once, for community.sops
 make bootstrap LIMIT=vps                   # as root: creates noe with sudo and the keys, then logs in as noe to check
-make check LIMIT=vps                       # optional dry run as noe
 make deploy LIMIT=vps                      # baseline, firewall, SSH hardening, Caddy, ntfy
 ```
 

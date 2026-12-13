@@ -76,6 +76,8 @@
     mode: "0644"
   notify: Restart resolved
   when: not manage_resolv_conf | bool
+  # The directory is only created for real, so check mode cannot write into it on a fresh host.
+  ignore_errors: "{{ ansible_check_mode }}"
 
 - name: Install Renovate-managed sops binary
   ansible.builtin.get_url:

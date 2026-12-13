@@ -53,12 +53,16 @@
     mode: "0640"
   diff: false
   notify: Restart ntfy
+  # The package is only installed for real, so check mode cannot find it on a fresh host.
+  ignore_errors: "{{ ansible_check_mode }}"
 
 - name: Enable ntfy
   ansible.builtin.systemd_service:
     name: ntfy
     enabled: true
     state: started
+  # The package is only installed for real, so check mode cannot find it on a fresh host.
+  ignore_errors: "{{ ansible_check_mode }}"
 
 - name: Apply a changed ntfy configuration now
   ansible.builtin.meta: flush_handlers
