@@ -32,7 +32,7 @@
     quiet: true
   no_log: true
 
-# The topic decides who can read the alerts on ntfy.sh, so the file is root only and kept out of --diff.
+# The file holds the topic and the publisher token, so it is root only and kept out of --diff.
 - name: Render notification config
   ansible.builtin.template:
     src: homelab-notify.conf.j2
