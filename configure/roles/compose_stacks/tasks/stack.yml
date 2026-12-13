@@ -15,6 +15,7 @@
     group: "{{ admin_user }}"
     mode: "0644"
     directory_mode: "0755"
+  register: stack_files
 
 - name: "{{ stack.name }}: render secret env"
   ansible.builtin.copy:
@@ -48,7 +49,7 @@
     # The container rewrites this file as its own user. Match that owner so the render stays idempotent instead of re-chowning every run.
     owner: "{{ stack.config_owner | default('root') }}"
     group: "{{ stack.config_owner | default('root') }}"
-    mode: "0600"
+    mode: "{{ stack.config_mode | default('0600') }}"
   no_log: true
   register: stack_config
   when: stack.config_template is defined
@@ -57,6 +58,8 @@
   community.docker.docker_compose_v2:
     project_src: "/opt/stacks/{{ stack.name }}"
     state: present
+    # Compose only builds a missing image, so a Dockerfile bump (Renovate) would never reach the host without this.
+    build: "{{ 'always' if stack_files.changed else 'policy' }}"
     # For stacks that later stacks depend on. Waits for the container healthcheck.
     wait: "{{ stack.wait | default(false) }}"
 
@@ -64,4 +67,13 @@
   community.docker.docker_compose_v2:
     project_src: "/opt/stacks/{{ stack.name }}"
     state: restarted
-  when: (stack.config_template is defined) and (stack_config.changed | default(false)) and (stack.restart_on_config_change | default(true))
+  when: (stack.config_template is defined) and (stack_config.changed | default(false)) and (stack.restart_on_config_change | default(true)) and not (stack.wait | default(false))
+
+# `restarted` cannot wait for health, so stacks with `wait` are recreated instead. A broken config then fails the run before later stacks deploy.
+- name: "{{ stack.name }}: recreate on config change and wait"
+  community.docker.docker_compose_v2:
+    project_src: "/opt/stacks/{{ stack.name }}"
+    state: present
+    recreate: always
+    wait: true
+  when: (stack.config_template is defined) and (stack_config.changed | default(false)) and (stack.restart_on_config_change | default(true)) and (stack.wait | default(false))

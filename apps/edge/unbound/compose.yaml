@@ -6,8 +6,9 @@ services:
     # Host networking keeps the resolver on 127.0.0.1:5335, reachable by AdGuard (also host-networked) and by nothing else.
     network_mode: host
     healthcheck:
-      test: ["CMD", "dig", "@127.0.0.1", "-p", "5335", ".", "NS", "+time=2", "+tries=1"]
-      interval: 30s
+      # dig exits 0 on SERVFAIL too, so require NOERROR and the authenticated-data flag.
+      test: ["CMD-SHELL", "dig @127.0.0.1 -p 5335 . NS +dnssec +time=2 +tries=1 > /tmp/health && grep -q 'status: NOERROR' /tmp/health && grep -q ' ad;' /tmp/health"]
+      interval: 10s
       timeout: 5s
       retries: 3
       start_period: 10s

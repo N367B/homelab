@@ -28,7 +28,8 @@
       tags: [always]
   roles:
     - { role: network, tags: [network] }
-    - { role: unbound, tags: [unbound] }
+    # Removes the old host package. Unbound itself is a compose stack.
+    - unbound
     - docker_host
     - compose_stacks
     - edge_backup

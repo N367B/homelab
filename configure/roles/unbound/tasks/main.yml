@@ -1,7 +1,13 @@
 ---
-# Unbound now runs in the apps/edge/unbound compose stack. Remove the host package first so the container can bind 127.0.0.1:5335. AdGuard uses its DoH and UDP fallbacks for the few seconds in between.
-- name: Remove the host Unbound package
+# Unbound now runs in the apps/edge/unbound compose stack. Remove the host package first so the container can bind 127.0.0.1:5335. Until the stack is healthy, which includes the first image build, AdGuard answers through its DoH and UDP fallbacks.
+- name: Remove the host Unbound packages
   ansible.builtin.apt:
-    name: unbound
+    name: [unbound, dns-root-data]
     state: absent
     purge: true
+
+# Ansible wrote homelab.conf there, so the purge leaves the directory behind.
+- name: Remove the old host configuration
+  ansible.builtin.file:
+    path: /etc/unbound
+    state: absent

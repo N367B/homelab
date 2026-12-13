@@ -43,6 +43,8 @@ compose_stacks:
     path: edge/unbound
     config_template: homelab.conf.j2
     config_dest: homelab.conf
+    # Unbound re-reads it as its unprivileged user on reload.
+    config_mode: "0644"
     wait: true
   - name: adguard
     path: edge/adguard
