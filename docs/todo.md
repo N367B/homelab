@@ -2,6 +2,10 @@
 
 Running list of everything still to decide, design, or build. Ordered roughly from "blocks other decisions" to "nice to have later". Not a strict plan, just a map.
 
+## Top priority before other work
+
+- [ ] Fix excessive ML350 fan noise when a sensor is unreadable. During bootstrap, the missing GPU reading set a floor of 80/255 on all fans, louder than the stock settings. Keep the system as quiet as possible while preserving thermal protection. Test brief startup gaps, sustained sensor loss and recovery. Confirm that a hot reading from another sensor still takes priority.
+
 ## 0. Foundational decisions DONE
 
 - [x] Base OS: Debian 13 (Trixie) on both nodes
@@ -13,7 +17,7 @@ Running list of everything still to decide, design, or build. Ordered roughly fr
 
 ## 1. Day 0 bootstrap
 
-- [ ] Validate the [compute preseed](../bootstrap/README.md) on the ML350 and record the results
+- [x] Validate the [compute preseed](../bootstrap/README.md) on the ML350 and record the results
 - [ ] Document USB installer creation
 - [x] Admin user: `noe` on both nodes, key-only SSH, passwordless sudo. Hostnames `compute` / `edge` (see `bootstrap.md`)
 - [ ] First-boot hardening checklist (firewall defaults, SSH config, unattended-upgrades or equivalent)
@@ -37,13 +41,13 @@ Running list of everything still to decide, design, or build. Ordered roughly fr
 - [x] Lab IP layout: `10.10.0.0/16` for the lab, `10.99.0.0/16` for the edge zone, second octet per purpose (see `network.md`). Revisit only if a VPN client meets a network that also uses `10.10.x.x`
 - [ ] Switch management over SSH instead of Telnet (interactive session works, scripted use untested), then close Telnet
 - [ ] Tests for `scripts/net-apply` and `scripts/switch` failure paths (unconfirmed change, netmask drift, failed save, unreadable output)
-- [ ] The `10.10.0.0/16` route on the edge (Ansible) and, for other LAN clients, on the Freebox. The compute side (role `network`, Incus bridge with NAT) is written and applies at its bootstrap
+- [ ] The `10.10.0.0/16` route on the edge (Ansible) and, for other LAN clients, on the Freebox. Incus created the compute bridge with NAT configured
 - [x] Lock in final subnet plan (the `10.10.1.0` duplicate is fixed in `network.md`: incus `10.10.20.0/24`, vms `10.10.30.0/24`, apps `10.10.40.0/24`)
 - [ ] VLANs (Core / Homelab / IoT / Mgmt): deferred. The Freebox LAN is flat. They come with a dedicated router (target in `network.md`)
 - [ ] IPv6: the Freebox owns RAs, DNS and the prefix firewall (on). Decide later whether to hand out a delegated `/64` to the compute node
 - [ ] Power schedule of the compute node from the edge through the iLO. WoL is impossible, the X520 has no Wake-on support (see `network.md`). Needs an iLO account with the Virtual Power and Reset privilege, its key in SOPS, and the on and off times
 - [x] Ansible-manage the static interface config on the edge (role `network`, applied with `scripts/net-apply/apply.sh`)
-- [x] Same for the compute node (role `network`, `group_vars/compute_nodes.yml`). Applies at its bootstrap
+- [x] The compute node uses the static address configured in `group_vars/compute_nodes.yml`
 - [x] Internal DNS / split-horizon: public DNS resolves home public IP, AdGuard resolves `*.{{ homelab_domain }}` to edge internally
 - [x] Remote access: plain WireGuard on the edge node. No third-party dependency. Tailscale can be added later if it gets annoying
 - [ ] Firewall scheme: host-level nftables per node today (edge done: SSH and DNS limited to private sources). Inter-subnet rules come with the router
@@ -93,6 +97,7 @@ Restic is now the selected backup engine for the first implementation. Edge back
 
 ## 8. Operations
 
+- [ ] Replace `ansible_distribution_release` with `ansible_facts['distribution_release']` in `baseline` and `incus_host` before ansible-core 2.24. Check the first-run warning about creating `/root/.ansible/tmp` with mode 0700 on a fresh install.
 - [x] Update strategy: Renovate (Docker image tags in compose, OpenTofu providers, Ansible collections, GitHub Actions)
 - [ ] No Watchtower. Confirm alternative cadence
 - [x] NUT on the edge reads the UPS over USB and never shuts the edge down
@@ -120,7 +125,8 @@ Restic is now the selected backup engine for the first implementation. Edge back
 - [ ] Home Assistant logs a Bluetooth permission error every minute (`Missing NET_ADMIN/NET_RAW`): disable the integration or give the container the capabilities
 - [x] ML350 cooling: iLO tuning plus host agent, role `ml350_fans` (see [cooling.md](cooling.md))
 - [x] ML350 cooling: apply timer deployed on the edge
-- [ ] ML350 cooling: watch the agent log through real use for a few weeks (`journalctl -u ml350-fans-agent`), then retune the curves if needed
+- [ ] Before sustained disk workloads, handle SMART timeouts per drive in `ml350_fans`. Test that a timeout on one drive preserves another drive's 60 °C reading, full fan demand and critical shutdown timer.
+- [ ] Watch the ML350 fan agent during normal use (`journalctl -u ml350-fans-agent`). Aim for the lowest noise that keeps the hardware within its thermal limits.
 - [ ] ML350 cooling: alert when the agent logs `[crit]` or cannot reach the iLO, once an alerting target exists
 - [ ] Fill in `services.md` as services come online (ports, auth, notes)
 - [ ] Fill in all the `TODO` placeholders scattered across `docs/`

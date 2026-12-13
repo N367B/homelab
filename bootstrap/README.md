@@ -1,6 +1,6 @@
 # Compute installation
 
-This path uses the official Debian 13 amd64 netinst ISO and the ML350 inventory recorded on 12 December 2026. It is prepared for the first install on this hardware. The data cleanup recognizes only the old test pools. Never use it to reinstall the OS while keeping data.
+This path uses the official Debian 13 amd64 netinst ISO and the ML350 inventory recorded on 12 December 2026. The first install on this ML350 passed the post-reboot checks on 13 December 2026. Btrfs reported RAID1 for data, metadata and system, both ZFS pools were online and the NVIDIA driver detected the RTX 3060. The data cleanup recognizes only the old test pools. Never use it to reinstall the OS while keeping data.
 
 ## Before boot
 
