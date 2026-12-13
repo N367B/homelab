@@ -71,13 +71,13 @@ Running list of everything still to decide, design, or build. Ordered roughly fr
 - [x] Bootstrap: the age key stays on the admin workstation, secrets are decrypted there
 - [ ] Remove the age key that is still on the edge (`~/.config/sops/age/keys.txt`, copied by the old bootstrap). Nothing on the edge needs it today. The planned drift controller gets its own key, limited to its scopes in `.sops.yaml`
 
-## 6. Observability (currently nothing planned)
+## 6. Observability
 
 - [ ] Pick a metrics stack (Prometheus+Grafana? Beszel? Netdata?)
 - [ ] Pick a log stack (Loki? journald only? Vector?)
 - [ ] Alerting target. The roles send to ntfy (`notify_ntfy_topic`, empty means journal only). Pick ntfy.sh or a self-hosted ntfy and put the topic in SOPS
 - [ ] Minimum alerts for day 1: disk SMART, ZFS scrub/errors, UPS battery, host down, service down, cert expiry, backup failure
-  - Written: smartd, ZED, EDAC memory errors (`monitoring_base`) and iLO IML errors read from the edge (`ilo_watch`). Not deployed on the edge yet
+  - Both hosts run smartd and EDAC checks. Compute runs ZED. The edge polls the ML350 iLO event log with `ilo_watch`
   - Still open: UPS battery, host down, service down, cert expiry, backup failure
   - Likely cheapest path: smartd + ZED mail/ntfy hooks first, Prometheus/Grafana as a later phase once services exist
 - [ ] Uptime check (external ping of the edge). Run Uptime Kuma or similar on the PulseHeberg VPS so monitoring survives a home outage
