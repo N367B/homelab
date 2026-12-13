@@ -33,6 +33,12 @@
     state: present
     update_cache: true
 
+- name: Install the Incus web interface
+  ansible.builtin.apt:
+    name: incus-ui-canonical
+    state: present
+  tags: [incus_ui]
+
 - name: Let the admin user drive Incus
   ansible.builtin.user:
     name: "{{ admin_user }}"

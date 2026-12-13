@@ -188,7 +188,17 @@ nvidia-smi
 systemctl status ml350-fans-agent smartmontools rasdaemon homelab-edac-check.timer homelab-boot-check.timer
 ```
 
-Ansible takes over from here.
+### Incus web interface
+
+The `incus_host` role installs `incus-ui-canonical` on compute. For an existing installation with the Zabbly repository and HTTPS already configured, run `make deploy LIMIT=compute EXTRA="--tags incus_ui"` from the workstation. The UI shares the Incus API on [https://192.168.7.11:8443](https://192.168.7.11:8443) over the LAN or VPN.
+
+Verify the server certificate fingerprint over SSH before accepting the browser warning.
+
+```sh
+ssh compute 'sudo openssl x509 -in /var/lib/incus/server.crt -noout -fingerprint -sha256'
+```
+
+Follow the browser prompts to create and import a client certificate. When asked for a trust token, run `ssh compute 'incus config trust add noe-browser'` and paste the token directly into the UI. Use a distinct name per browser. The token grants administrative access. Keep it and the client certificate bundle private.
 
 ---
 

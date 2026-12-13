@@ -119,7 +119,7 @@ The Ansible role `network` owns all network configuration of the edge: `/etc/net
 
 ## Compute Network Configuration
 
-The same role `network` owns the compute node: `ens3` (the X520 in PCIe slot 3) with `192.168.7.11/24`, set in `configure/group_vars/compute_nodes.yml`. The host has no LAN bridge. Containers live on the routed Incus bridge `incusbr0` (`10.10.20.0/24`), and the host firewall lets that bridge reach only the DHCP and DNS server of the host. SSH accepts connections from the LAN, VPN and IPv6 link-local addresses. The Incus API listens on port 8443 for the LAN and VPN. The bootstrap does not install the optional `incus-ui-canonical` web interface.
+The same role `network` owns the compute node: `ens3` (the X520 in PCIe slot 3) with `192.168.7.11/24`, set in `configure/group_vars/compute_nodes.yml`. The host has no LAN bridge. Containers live on the routed Incus bridge `incusbr0` (`10.10.20.0/24`), and the host firewall lets that bridge reach only the DHCP and DNS server of the host. SSH accepts connections from the LAN, VPN and IPv6 link-local addresses. The Incus API listens on port 8443 for the LAN and VPN. The [Incus web interface](bootstrap.md#incus-web-interface) shares that listener and its firewall rules.
 
 ## Re-addressing a Node
 
