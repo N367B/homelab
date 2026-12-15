@@ -32,6 +32,7 @@
     - unbound
     - docker_host
     - compose_stacks
+    - { role: compute_power, tags: [compute_power] }
     - edge_backup
     - wireguard
     - { role: nut, tags: [nut] }
@@ -65,6 +66,7 @@
     - { role: zfs, tags: [zfs] }
     - { role: nvidia, tags: [nvidia] }
     - { role: incus_host, tags: [incus] }
+    - { role: compute_power, tags: [compute_power] }
     - { role: ml350_fans, ml350_fans_mode: agent, tags: [fans] }
 
 # First run with `make bootstrap LIMIT=vps`, see docs/vps.md.

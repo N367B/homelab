@@ -42,3 +42,13 @@ Stacks with a Dockerfile, Caddy and Unbound, are rebuilt on every deploy. The bu
 3. Bridged edge services added later must join a shared external network with Caddy. See `docs/routing.md`.
 
 Manual `sops decrypt … > .env && docker compose up -d` still works for one-off debugging, but normal deploys should go through Ansible.
+
+## ML350 power
+
+Open **Compute** in the Home Assistant sidebar as an administrator. The dashboard at `/ml350-power/compute` checks iLO once a minute. Power on uses Redfish On. The shutdown button appears when SSH answers and asks for confirmation before requesting Debian's normal shutdown. Only iLO can confirm that power is off. If SSH never comes up, check the iLO console. There is no forced shutdown or schedule.
+
+The dashboard is admin-only. Its visibility and confirmation do not restrict direct Home Assistant service calls. Keep Home Assistant accounts trusted. The separate iLO account has the Virtual Power and Reset privilege, which allows more than the single On action exposed here. The shutdown key on compute accepts only the command `poweroff` from edge and disallows forwarding.
+
+Run `make deploy LIMIT=compute EXTRA="--tags compute_power"` then repeat for edge. The role adds a marked block to Home Assistant's configuration, checks it and restarts Home Assistant on changes. It leaves the existing dashboards alone. Keep the three YAML sections in that block managed by Ansible.
+
+After an iLO factory reset, restore the admin SSH alias `ilo` and verify its host key before running `scripts/ilo-power-account` from the workstation. It creates a missing account using SOPS and checks the privileges of an existing one. If iLO's certificate or compute's SSH host key changes, verify the new identity and update the corresponding pin in `configure/roles/compute_power/files/` before redeploying edge.

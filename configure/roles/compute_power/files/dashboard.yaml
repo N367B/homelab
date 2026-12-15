@@ -1,0 +1,37 @@
+views:
+  - title: Compute
+    path: compute
+    cards:
+      - type: vertical-stack
+        cards:
+          - type: markdown
+            content: |
+              ## HPE ML350
+              {% set state = states('sensor.ml350_power') %}
+              {{ {'off': 'Éteint', 'ready': 'Allumé, SSH disponible', 'powered': 'Sous tension, SSH indisponible (démarrage ou arrêt possible)'}.get(state, 'État indisponible') }}
+
+              Le démarrage prend environ 4 minutes. État actualisé toutes les minutes.
+          - type: conditional
+            conditions:
+              - entity: sensor.ml350_power
+                state: "off"
+            card:
+              type: button
+              name: Allumer
+              icon: mdi:power
+              tap_action:
+                action: perform-action
+                perform_action: shell_command.ml350_start
+          - type: conditional
+            conditions:
+              - entity: sensor.ml350_power
+                state: ready
+            card:
+              type: button
+              name: Éteindre proprement
+              icon: mdi:power-standby
+              tap_action:
+                action: perform-action
+                perform_action: shell_command.ml350_shutdown
+                confirmation:
+                  text: Éteindre le ML350 et arrêter tous ses services ?

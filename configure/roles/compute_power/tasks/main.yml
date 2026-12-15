@@ -1,0 +1,100 @@
+---
+- name: Allow only a shutdown request from Home Assistant on edge
+  ansible.posix.authorized_key:
+    user: "{{ admin_user }}"
+    key: "{{ lookup('file', 'shutdown_key.pub') }}"
+    key_options: >-
+      restrict,from="192.168.7.10",command="test \"$SSH_ORIGINAL_COMMAND\" = poweroff && sudo -n /usr/bin/systemctl poweroff"
+  when: inventory_hostname == 'compute'
+
+- name: Configure the Home Assistant controls
+  when: inventory_hostname == 'edge'
+  vars:
+    ha_config: /opt/stacks/homeassistant/config
+  block:
+    - name: Wait for Home Assistant to create its configuration
+      ansible.builtin.wait_for:
+        path: "{{ ha_config }}/configuration.yaml"
+        timeout: 60
+      when: not ansible_check_mode
+
+    - name: Check for existing unmanaged configuration sections
+      ansible.builtin.command:
+        argv:
+          - python3
+          - -c
+          - |
+            import re, sys
+            text = open(sys.argv[1]).read()
+            text = re.sub(r"(?ms)^# BEGIN ANSIBLE ML350$.*?^# END ANSIBLE ML350$", "", text)
+            if re.search(r"(?m)^(command_line|shell_command|lovelace)\s*:", text):
+                sys.exit("Merge existing Home Assistant sections before adding ML350 controls")
+          - "{{ ha_config }}/configuration.yaml"
+      changed_when: false
+      check_mode: false
+
+    - name: Load the dedicated power credentials
+      community.sops.load_vars:
+        file: "{{ playbook_dir }}/../secrets/ilo-power.sops.yaml"
+      no_log: true
+
+    - name: Create the private controls directory
+      ansible.builtin.file:
+        path: "{{ ha_config }}/ml350"
+        state: directory
+        mode: "0700"
+
+    - name: Install the controls and pinned identities
+      ansible.builtin.copy:
+        src: "{{ item }}"
+        dest: "{{ ha_config }}/ml350/{{ item }}"
+        mode: "0600"
+      loop: [power.py, ilo.pem, known_hosts, dashboard.yaml]
+      register: power_files
+
+    - name: Install the dedicated credentials
+      ansible.builtin.copy:
+        content: "{{ item.content }}"
+        dest: "{{ ha_config }}/ml350/{{ item.name }}"
+        mode: "0600"
+      loop:
+        - { name: password, content: "{{ ilo_power_password }}" }
+        - { name: shutdown_key, content: "{{ compute_shutdown_key }}" }
+      no_log: true
+
+    - name: Register the controls without replacing the existing dashboard
+      ansible.builtin.blockinfile:
+        path: "{{ ha_config }}/configuration.yaml"
+        marker: "# {mark} ANSIBLE ML350"
+        block: |
+          command_line:
+            - sensor:
+                name: ML350 Power
+                unique_id: homelab_ml350_power
+                command: python3 /config/ml350/power.py status
+                command_timeout: 20
+                scan_interval: 60
+          shell_command:
+            ml350_start: python3 /config/ml350/power.py on
+            ml350_shutdown: python3 /config/ml350/power.py off
+          lovelace:
+            dashboards:
+              ml350-power:
+                mode: yaml
+                title: Compute
+                icon: mdi:server
+                show_in_sidebar: true
+                require_admin: true
+                filename: ml350/dashboard.yaml
+      register: power_config
+      diff: false
+
+    - name: Validate Home Assistant before restarting
+      ansible.builtin.command: docker exec homeassistant python -m homeassistant --script check_config -c /config
+      changed_when: false
+      no_log: true
+      when: power_config.changed or power_files.changed
+
+    - name: Reload Home Assistant for the controls
+      ansible.builtin.command: docker restart -t 60 homeassistant
+      when: power_config.changed or power_files.changed
