@@ -45,9 +45,9 @@ Manual `sops decrypt … > .env && docker compose up -d` still works for one-off
 
 ## ML350 power
 
-Open **Compute** in the Home Assistant sidebar as an administrator. The dashboard at `/ml350-power/compute` checks iLO once a minute. Power on uses Redfish On. The shutdown button appears when SSH answers and asks for confirmation before requesting Debian's normal shutdown. Only iLO can confirm that power is off. If SSH never comes up, check the iLO console. There is no forced shutdown or schedule.
+Open **Compute** in the Home Assistant sidebar as an administrator. The dashboard at `/ml350-power/compute` and Main share `switch.ml350`. Home Assistant checks iLO every minute and requests an extra reading five seconds after start and twelve seconds after shutdown. Power on uses Redfish On. Once SSH answers, tapping the Compute tile asks for confirmation before requesting Debian's normal shutdown. Only iLO can confirm that power is off. If SSH never comes up, check the iLO console. There is no forced shutdown or schedule.
 
-To add the same controls to Main, add a Tile card for `switch.ml350` with the Toggle feature in the dashboard editor. The switch is unavailable while iLO cannot report power or the server is on without SSH. The toggle acts immediately and skips the confirmation on the dedicated Compute dashboard. Use `sensor.ml350_power` for the detailed state.
+To add the same controls to Main, add a Tile card for `switch.ml350` with the Toggle feature in the dashboard editor. The switch stays on during boot and shutdown while iLO reports power. It becomes unavailable if the power state is unknown. Shutdown requests are ignored until SSH answers. The toggle acts immediately and skips the confirmation on the dedicated Compute dashboard. Use `sensor.ml350_power` for the detailed state.
 
 The Compute dashboard is admin-only. Its visibility and confirmation do not restrict direct Home Assistant service calls. Keep Home Assistant accounts trusted. The separate iLO account has the Virtual Power and Reset privilege, which allows more than the single On action exposed here. The shutdown key on compute accepts only the command `poweroff` from edge and disallows forwarding.
 

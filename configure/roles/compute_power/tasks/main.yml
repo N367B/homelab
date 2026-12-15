@@ -82,19 +82,27 @@
                 - name: ML350
                   unique_id: homelab_ml350_switch
                   icon: mdi:server
-                  # Disable the toggle while powered without SSH or when iLO is unavailable.
-                  availability: "{% raw %}{{ states('sensor.ml350_power') in ['off', 'ready'] }}{% endraw %}"
-                  state: "{% raw %}{{ is_state('sensor.ml350_power', 'ready') }}{% endraw %}"
+                  # Power comes from iLO. SSH readiness only gates shutdown.
+                  availability: "{% raw %}{{ states('sensor.ml350_power') in ['off', 'powered', 'ready'] }}{% endraw %}"
+                  state: "{% raw %}{{ states('sensor.ml350_power') in ['powered', 'ready'] }}{% endraw %}"
                   turn_on:
                     - condition: state
                       entity_id: sensor.ml350_power
                       state: "off"
                     - action: shell_command.ml350_start
+                    - delay: 5
+                    - action: homeassistant.update_entity
+                      target:
+                        entity_id: sensor.ml350_power
                   turn_off:
                     - condition: state
                       entity_id: sensor.ml350_power
                       state: ready
                     - action: shell_command.ml350_shutdown
+                    - delay: 12
+                    - action: homeassistant.update_entity
+                      target:
+                        entity_id: sensor.ml350_power
           lovelace:
             dashboards:
               ml350-power:
