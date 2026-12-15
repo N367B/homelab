@@ -22,7 +22,8 @@ views:
               type: tile
               entity: switch.ml350
               name: HPE ML350
-              icon: mdi:toggle-switch
+              hold_action: {action: none}
+              icon_hold_action: {action: none}
               tap_action: &shutdown
                 action: perform-action
                 perform_action: switch.turn_off

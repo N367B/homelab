@@ -45,6 +45,8 @@ def status():
     state = redfish()
     if state == "Off":
         return "off"
+    if state in ("PoweringOn", "PoweringOff"):
+        return "powered"
     if state != "On":
         return "unknown"
     try:

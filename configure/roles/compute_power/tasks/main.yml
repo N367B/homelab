@@ -27,7 +27,7 @@
             import re, sys
             text = open(sys.argv[1]).read()
             text = re.sub(r"(?ms)^# BEGIN ANSIBLE ML350$.*?^# END ANSIBLE ML350$", "", text)
-            if re.search(r"(?m)^(command_line|shell_command|template|lovelace)\s*:", text):
+            if re.search(r"(?m)^(command_line|shell_command|template|lovelace|script ml350)\s*:", text):
                 sys.exit("Merge existing Home Assistant sections before adding ML350 controls")
           - "{{ ha_config }}/configuration.yaml"
       changed_when: false
@@ -77,6 +77,18 @@
           shell_command:
             ml350_start: python3 /config/ml350/power.py on
             ml350_shutdown: python3 /config/ml350/power.py off
+          # A labelled section coexists with the UI-managed scripts.yaml include.
+          script ml350:
+            ml350_refresh:
+              mode: restart
+              sequence:
+                - repeat:
+                    count: 3
+                    sequence:
+                      - delay: 5
+                      - action: homeassistant.update_entity
+                        target:
+                          entity_id: sensor.ml350_power
           template:
             - switch:
                 - name: ML350
@@ -90,19 +102,17 @@
                       entity_id: sensor.ml350_power
                       state: "off"
                     - action: shell_command.ml350_start
-                    - delay: 5
-                    - action: homeassistant.update_entity
+                    - action: script.turn_on
                       target:
-                        entity_id: sensor.ml350_power
+                        entity_id: script.ml350_refresh
                   turn_off:
                     - condition: state
                       entity_id: sensor.ml350_power
                       state: ready
                     - action: shell_command.ml350_shutdown
-                    - delay: 12
-                    - action: homeassistant.update_entity
+                    - action: script.turn_on
                       target:
-                        entity_id: sensor.ml350_power
+                        entity_id: script.ml350_refresh
           lovelace:
             dashboards:
               ml350-power:
