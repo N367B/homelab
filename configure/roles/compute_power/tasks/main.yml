@@ -89,12 +89,31 @@
       register: power_config
       diff: false
 
-    - name: Validate Home Assistant before restarting
+    # A failed check or restart must be retried even when the next run copies nothing.
+    - name: Record a pending Home Assistant restart
+      ansible.builtin.copy:
+        dest: "{{ ha_config }}/ml350/.restart-pending"
+        content: "pending\n"
+        mode: "0600"
+      when: power_config.changed or power_files.changed
+
+    - name: Check for an outstanding restart
+      ansible.builtin.stat:
+        path: "{{ ha_config }}/ml350/.restart-pending"
+      register: power_pending
+
+    - name: Validate Home Assistant on every deployment
       ansible.builtin.command: docker exec homeassistant python -m homeassistant --script check_config -c /config
       changed_when: false
       no_log: true
-      when: power_config.changed or power_files.changed
 
-    - name: Reload Home Assistant for the controls
-      ansible.builtin.command: docker restart -t 60 homeassistant
-      when: power_config.changed or power_files.changed
+    - name: Restart Home Assistant and acknowledge success
+      when: power_pending.stat.exists
+      block:
+        - name: Reload Home Assistant for the controls
+          ansible.builtin.command: docker restart -t 60 homeassistant
+
+        - name: Clear the pending restart
+          ansible.builtin.file:
+            path: "{{ ha_config }}/ml350/.restart-pending"
+            state: absent
