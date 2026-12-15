@@ -54,7 +54,7 @@
 
     - name: Install the dedicated credentials
       ansible.builtin.copy:
-        content: "{{ item.content }}"
+        content: "{{ item.content | trim }}\n"
         dest: "{{ ha_config }}/ml350/{{ item.name }}"
         mode: "0600"
       loop:
