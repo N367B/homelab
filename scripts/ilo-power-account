@@ -1,0 +1,39 @@
+#!/usr/bin/env python3
+"""Bootstrap the ML350 power account from the admin workstation after an iLO reset."""
+from pathlib import Path
+import re
+import subprocess
+
+root = Path(__file__).resolve().parents[1]
+ssh = ["ssh", "-oBatchMode=yes", "-oStrictHostKeyChecking=yes", "ilo"]
+
+
+def check():
+    listing = subprocess.check_output(ssh + ["show /map1/accounts1"], timeout=15)
+    if b"status=0" not in listing:
+        raise SystemExit("Cannot read iLO accounts")
+    if b"hapower" not in listing:
+        return False
+    details = subprocess.check_output(ssh + ["show /map1/accounts1/hapower"], timeout=15)
+    if not re.search(rb"(?m)^\s*group=oemhp_power\s*$", details):
+        raise SystemExit("Unexpected privileges on hapower. Check iLO manually.")
+    return True
+
+
+if not check():
+    password = subprocess.check_output([
+        "sops", "decrypt", "--extract", '["ilo_power_password"]',
+        root / "secrets/ilo-power.sops.yaml",
+    ]).strip()
+    if not re.fullmatch(rb"[0-9a-f]{32}", password):
+        raise SystemExit("Expected a 32 character hexadecimal password")
+    # iLO echoes the command. Keep it out of process arguments and terminal output.
+    command = b"create /map1/accounts1 username=hapower name=hapower password=" + password
+    try:
+        subprocess.run(ssh + ["-T"], input=command + b" group=oemhp_power\r\nexit\r\n",
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=15)
+    except subprocess.TimeoutExpired:
+        pass  # Some iLO sessions stay open after accepting the command.
+    if not check():
+        raise SystemExit("Account creation failed")
+print("hapower has the virtual power privilege")
