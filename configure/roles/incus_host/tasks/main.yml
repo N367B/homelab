@@ -90,7 +90,7 @@
 - name: Flatten Incus storage pool settings
   ansible.builtin.set_fact:
     incus_pool_settings: >-
-      {% set out = [] %}{% for pool, keys in incus_storage_pool_config.items() %}{% for key, value in keys.items() %}{% set _ = out.append({'pool': pool, 'key': key, 'value': value | string}) %}{% endfor %}{% endfor %}{{ out }}
+      {% set out = [] %}{% for pool, keys in incus_storage_pool_config.items() %}{% for key, value in keys.items() %}{% set _ = out.append({'pool': pool, 'key': key, 'value': ('true' if value else 'false') if value is boolean else (value | string)}) %}{% endfor %}{% endfor %}{{ out }}
 
 # A pool that does not exist yet (check mode on a fresh host) reads as missing instead of failing.
 - name: Read Incus storage pool settings
