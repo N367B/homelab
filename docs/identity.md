@@ -1,6 +1,6 @@
 # Identity and Access
 
-Status: Authentik chosen.
+Status: Authentik deployed on the edge.
 
 ## Decisions
 
@@ -17,9 +17,7 @@ Status: Authentik chosen.
 
 Authentik is the central identity provider for services that need SSO.
 
-Use native OIDC when an application supports it well. Use Caddy forward-auth for applications with weak, missing, or inconvenient native auth.
-
-Auth should be chosen per service:
+Auth is chosen per service. Forward-auth is not used yet. Its Caddy snippet is commented out in the Caddyfile.
 
 | Auth mode | Use when |
 | --- | --- |
@@ -43,12 +41,4 @@ Keep a break-glass path that works without SSO:
 - local console / iLO access
 - SSH with keys from trusted admin machines
 - direct LAN access to edge services during recovery
-- documented restore path for Authentik data and secrets
-
-## Open Items
-
-- Define admin and family users.
-- Define groups and naming convention.
-- Decide password/passkey/MFA policy.
-- Decide which services use native auth, OIDC, forward-auth, or private-only access.
-- Decide backup/restore procedure for Authentik database and secrets.
+- [Authentik database restore](recovery.md#authentik-database)

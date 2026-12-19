@@ -23,12 +23,13 @@ restic backup \
 
 {% endfor %}
 {% for job in edge_restic_stdin_jobs | default([]) %}
-{{ job.command }} | restic backup \
-    --stdin \
+restic backup \
+    --stdin-from-command \
     --stdin-filename {{ job.filename | quote }} \
 {% for tag in job.tags | default([]) %}
     --tag {{ tag | quote }} \
 {% endfor %}
-    --tag {{ job.name | quote }}
+    --tag {{ job.name | quote }} \
+    -- bash -euo pipefail -c {{ job.command | quote }}
 
 {% endfor %}

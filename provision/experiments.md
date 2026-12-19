@@ -22,7 +22,7 @@ Before a persistent deployment, automate matching userspace libraries to the hos
 
 ## Reachability and cleanup
 
-A disposable HTTP endpoint published by Docker on the reader's Incus address returned the expected body from both edge and the admin PC via the existing LAN routing. This did not test the proposed direct edge route, Caddy, WireGuard or access from the internet. A client on the LAN could bypass the reverse proxy in this test. Restrict backend access before relying on proxy authentication.
+A disposable HTTP endpoint published by Docker on the reader's Incus address returned the expected body from both edge and the admin PC via the existing LAN routing. This did not test Caddy, WireGuard or access from the internet. A client on the LAN can bypass the reverse proxy, which is accepted (see [routing.md](../docs/routing.md#backend-port-policy)).
 
 We removed the endpoint, guests, project, clone, snapshot and scratch dataset. Incus had no instances left and both pools reported healthy.
 

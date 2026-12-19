@@ -1,151 +1,98 @@
-# TODO / Open Questions
+# TODO
 
-Running list of everything still to decide, design, or build. Ordered roughly from "blocks other decisions" to "nice to have later". Not a strict plan, just a map.
+Everything still to decide, design or build, from current work to distant goals. A vague or far away goal stays here until it is done or dropped on purpose. Remove an item when it is done, since git keeps the history. A decision goes to the doc it belongs to.
 
-## Top priority before other work
+## In progress
 
-- [ ] Deploy the [revised fan policy](cooling.md#agent-policy) and check noise, temperatures and SSH frequency at idle, under load and during recovery. Check the GPU fallback on a subsequent boot.
+- [ ] Shut the ML350 down for real from Home Assistant and check that it ends powered off
+- [ ] Test Docker on Incus custom volumes, then deploy a test Immich on the CPU without real photos
+- [ ] Deploy the fixes for truncated database dumps and the false 0 W reading, then check the next nightly backup
 
-## 0. Foundational decisions DONE
+## Next
 
-- [x] Base OS: Debian 13 (Trixie) on both nodes
-- [x] Root filesystem: BTRFS native RAID1 (Server 1) / single drive (Server 2), root on the installer's `@rootfs` subvolume, snapper apt snapshots where `snapper_root` is on. The wider subvolume layout and grub-btrfs were dropped, the hosts are rebuilt from the repo
-- [x] Repo visibility: public (treated as already-public during the build)
-- [x] Secrets: SOPS + age, master key in Proton Pass + offline paper backup
-- [x] IaC stack: Incus + OpenTofu + Ansible + Docker, plus Renovate for dependency PRs
-- [x] Ansible runner: interactive runs from admin workstation. Scheduled `--check` drift detection from a controller container on the edge node
+- [ ] Stop the fan floor from flipping at idle. On 2026-12-19 the hottest disk moved between 48 and 49 °C and the floor between 16 and 40 about every 16 minutes. Adjust the disk curve in `ml350_fans`
+- [ ] Check the edge from the VPS (Uptime Kuma or similar), its public services and their certificates included, and alert through ntfy. Nothing reports a dead edge today
+- [ ] Alert when the latest Restic snapshot is too old, and run `restic check` every week (see [recovery.md](recovery.md))
+- [ ] Send the `[crit]` lines and iLO failures of the ML350 fan agent through `homelab-notify`
+- [ ] Update the edge automatically like compute. It needs the Docker repository in `unattended_upgrades_extra_origins`, `snapper_root`, and a reboot after the nightly backup with a notification. Until then Docker packages wait for a manual upgrade
+- [ ] Move AdGuard to v1.0.2 with its approval box in [Renovate issue #1](https://github.com/N367B/homelab/issues/1). Leave the Postgres box alone (see [apps/README.md](../apps/README.md))
+- [ ] Stop the AdGuard restart on every deploy. AdGuard rewrites its config when it starts, so the Ansible template always sees a change. The Docker and Zabbly apt keys also report drift
+- [ ] Run `mirror.sh sync` automatically after GRUB and shim updates on compute. They install by themselves, but the second SSD keeps the old boot files
 
-## 1. Day 0 bootstrap
+## Compute and apps
 
-- [x] Validate the [compute preseed](../bootstrap/README.md) on the ML350 and record the results
-- [ ] Document USB installer creation
-- [x] Admin user: `noe` on both nodes, key-only SSH, passwordless sudo. Hostnames `compute` / `edge` (see `bootstrap.md`)
-- [ ] First-boot hardening checklist (firewall defaults, SSH config, unattended-upgrades or equivalent)
+- [ ] Immich on the GPU, with Authentik login
+- [ ] Deploy the other planned apps of [services.md](services.md) one by one and fill in their ports, auth and notes
+- [ ] Set Docker address pools inside the Incus containers
+- [ ] Power schedule for compute. The on and off times and the trigger are missing. The evening backup runs before the shutdown
+- [ ] Clean shutdown of compute below 30 % UPS battery, with compute as a NUT client and a NUT admin account for the beeper and battery tests. Start with a battery test (see [ups.md](ups.md))
+- [ ] Gluetun kill switch health check for qBittorrent
+- [ ] k3s or k8s in a testing workspace, to learn and not for production
 
-## 2. Storage
+## Storage and backup
 
-- [ ] Automate the second ESP sync after GRUB and shim updates. For now run `mirror.sh sync` as described in the [compute guide](../bootstrap/README.md)
-- [ ] Turn on `snapper_root` on the edge (the compute node has it from its bootstrap)
-- [x] OS boot layout on Server 1: BTRFS native RAID1 over both SSDs (install on one, convert on first boot). See `storage.md` / `bootstrap.md`
-- [x] App data layout: Incus custom volumes on the `fast` or `bulk` Incus pool, one set per app (see [storage.md](storage.md#app-data-on-compute))
-- [x] UID/GID across host and Incus: Incus shifts ownership of custom volumes, so the host needs no scheme. Docker users inside a guest are still per app
-- [ ] Source a USB HDD for Local 2 backups (size? budget?)
-- [x] Snapshots: Incus `snapshots.schedule` per volume, not a separate ZFS tool, since Incus owns the datasets (see [storage.md](storage.md#app-data-on-compute))
+- [ ] Before real photos go into Immich, decide where the data lives, then set up and test the compute backup (see [backup.md](backup.md))
+- [ ] Choose between a database dump with the files and an app export for the Immich and Nextcloud backups. Immich comes first
+- [ ] Buy a USB disk for the second local copy. Size and budget are open
+- [ ] Offsite target for the compute data (Tier 2), once sizes and monthly cost are known
+- [ ] Rclone sync strategy per source, one way or both ways
+- [ ] Offsite mirror at a friend's or at my parents'
+- [ ] Yearly restore drill
 
-## 3. Network
+## Network
 
-- [ ] Home Assistant Shelly integrations: reconfigure to `192.168.7.20` and `.21` once the plugs are back on the Wi-Fi
-- [x] Lab IP layout: `10.10.0.0/16` for the lab, `10.99.0.0/16` for the edge zone, second octet per purpose (see `network.md`). Revisit only if a VPN client meets a network that also uses `10.10.x.x`
-- [ ] Switch management over SSH instead of Telnet (interactive session works, scripted use untested), then close Telnet
-- [ ] Tests for `scripts/net-apply` and `scripts/switch` failure paths (unconfirmed change, netmask drift, failed save, unreadable output)
+- [ ] Dedicated router, then VLANs (Core, Homelab, IoT, Mgmt) and the firewall rules between them (target in [network.md](network.md))
+- [ ] IPv6. Decide whether compute gets a delegated `/64`, and what the edge announces
 - [ ] Manage the switch port profiles in `scripts/switch`. Today they are set by hand (see [network.md](network.md#switch-ports))
-- [x] Lab routes to compute on the edge (Ansible) and on the Freebox, per deployed `/24` (see `network.md`)
-- [x] Lock in final subnet plan (the `10.10.1.0` duplicate is fixed in `network.md`: incus `10.10.20.0/24`, vms `10.10.30.0/24`, apps `10.10.40.0/24`)
-- [ ] VLANs (Core / Homelab / IoT / Mgmt): deferred. The Freebox LAN is flat. They come with a dedicated router (target in `network.md`)
-- [ ] IPv6: the Freebox owns RAs, DNS and the prefix firewall (on). Decide later whether to hand out a delegated `/64` to the compute node
-- [x] On-demand power control of the compute node from Home Assistant through iLO Redfish, role `compute_power` (see [apps/README.md](../apps/README.md#ml350-power)). WoL is impossible, the X520 has no Wake-on support (see `network.md`)
-- [ ] Power schedule of the compute node. The iLO account and the shutdown path exist through `compute_power`. Only the on and off times and the trigger are missing
-- [x] Ansible-manage the static interface config on the edge (role `network`, applied with `scripts/net-apply/apply.sh`)
-- [x] The compute node uses the static address configured in `group_vars/compute_nodes.yml`
-- [x] Internal DNS / split-horizon: public DNS resolves home public IP, AdGuard resolves `*.{{ homelab_domain }}` to edge internally
-- [x] Remote access: plain WireGuard on the edge node. No third-party dependency. Tailscale can be added later if it gets annoying
-- [ ] Firewall scheme: host-level nftables per node today (edge done: SSH and DNS limited to private sources). Inter-subnet rules come with the router
+- [ ] Switch admin account, and management over SSH instead of Telnet. An interactive session works but scripted use is untested. Then close Telnet
+- [ ] Tests for the failure paths of `scripts/net-apply` and `scripts/switch` (unconfirmed change, netmask drift, failed save, unreadable output)
+- [ ] Review the Freebox settings (remote API access, WAN ping reply, adblock, Wake-on-LAN, default SSID)
+- [ ] Measure the throughput of the edge (2.5G) against the 8G line
+- [ ] WireGuard peers for the VPS and other services in `10.99.0.100` to `.199`, recorded in [vpn.md](vpn.md)
 
-## 4. Identity, routing, TLS
+## Identity and secrets
 
-- [x] Reverse proxy: Caddy on edge
-- [x] Routing config source: Caddyfile in Git
-- [x] Identity provider: Authentik
-- [x] TLS strategy: Let's Encrypt DNS-01 via Cloudflare. Per-host certs by default, wildcard optional
-- [x] Default exposure policy: family-facing apps public, admin/infra tools (AdGuard, Dockge, *arr, qBittorrent, Ollama API) internal-only. See `services.md` exposure table
-- [ ] Jellyfin: decide public vs VPN-only (still reconsidering)
-- [ ] OIDC integration plan per app (native + SSO vs proxy auth)
+- [ ] Create the family accounts and groups in Authentik and choose the password, passkey and MFA policy
+- [ ] Choose per app between native login, OIDC, forward-auth and private access
+- [ ] Jellyfin public or VPN only
+- [ ] Describe how to add a new secret
+- [ ] Define a rotation policy for secrets
+- [ ] Hardware key (Yubikey) as the root of trust for secrets
 
-## 5. Secrets management
+## Monitoring
 
-- [x] Pick the tool: SOPS + age (see 0.)
-- [ ] Define the workflow for adding a new secret
-- [ ] Define rotation policy
-- [x] Master/recovery key: Proton Pass + offline paper backup (see 0.)
-- [x] Bootstrap: the age key stays on the admin workstation, secrets are decrypted there
-- [ ] Remove the age key that is still on the edge (`~/.config/sops/age/keys.txt`, copied by the old bootstrap). Nothing on the edge needs it today. The planned drift controller gets its own key, limited to its scopes in `.sops.yaml`
+- [ ] Metrics stack (Prometheus and Grafana, Beszel or Netdata)
+- [ ] Log stack (Loki, journald only or Vector)
+- [ ] Remaining alerts for UPS battery, host down, service down, certificate expiry and compute backups
+- [ ] SNMP card for the UPS, so its monitoring does not depend on the edge
 
-## 6. Observability
+## Operations and repo
 
-- [ ] Pick a metrics stack (Prometheus+Grafana? Beszel? Netdata?)
-- [ ] Pick a log stack (Loki? journald only? Vector?)
-- [x] Alerting target. Self-hosted ntfy on the PulseHeberg VPS, deployed with the edge and the compute node publishing to it (see [vps.md](vps.md))
-- [ ] Minimum alerts for day 1: disk SMART, ZFS scrub/errors, UPS battery, host down, service down, cert expiry, backup failure
-  - Both hosts run smartd and EDAC checks. Compute runs ZED. The edge polls the ML350 iLO event log with `ilo_watch`
-  - Failed systemd units alert too, the edge Restic backup included
-  - Still open: UPS battery, host down, service down, cert expiry, compute backups
-- [ ] Uptime check (external ping of the edge). Run Uptime Kuma or similar on the PulseHeberg VPS so monitoring survives a home outage
+- [ ] Rework the Home Assistant dashboards and move them to code where possible
+- [ ] Scheduled `--check` drift detection from a controller container on the edge, with its own age key limited to its scopes in `.sops.yaml`
+- [ ] Lint Ansible and OpenTofu in CI
+- [ ] Tagged releases and a rollback strategy
+- [ ] Confirm the update cadence without Watchtower
+- [ ] Review firmware and OS every quarter and record the versions (XikeStor switch, Freebox OS, iLO and BIOS of the ML350, Shelly plugs). A Debian major upgrade stays manual
+- [ ] First boot hardening checklist (firewall defaults, SSH, unattended upgrades)
+- [ ] Document how to create the USB installer
+- [ ] Diagrams of the network topology and of the service dependencies
 
-## 7. Backup & recovery
+## Survive the loss of the edge
 
-Restic is now the selected backup engine for the first implementation. Edge backups are live, local and offsite (Tier 1). A first restore drill passed on 2026-12-13 (see [recovery.md](recovery.md)). Compute backup details and a full rebuild test are still open.
+- [ ] Rebuild the edge on a blank machine or spare mini PC from git and the OVH copy, in less than an hour. Only the restore of the files and the database has been tested
+- [ ] Keep the state on the edge minimal, so a fresh Debian, one Ansible run and one database restore are enough
+- [ ] Document the manual recovery path when the edge is dead
+- [ ] Second DNS resolver on compute or on the VPS, handed out by DHCP. The Freebox takes up to four
+- [ ] VPS as a WireGuard fallback, to reach home when the public IP changed
+- [ ] Second edge node for real high availability
 
-- [x] Backup tool: Restic for the first implementation
-- [x] Offsite target for Tier 1 edge state: OVH Object Storage, live
-- [ ] Offsite target for Tier 2 (compute data): undecided, pick once sizes and monthly cost are known
-- [ ] Rclone sync strategy per source (one-way vs bidi)
-- [x] Write `recovery.md` with literal restore steps from cold cloud
-- [x] First restore drill of both edge repositories, files and Authentik dump (2026-12-13). A full rebuild on a blank machine is still untested
-- [ ] Schedule a yearly restore drill
-- [ ] Decide Immich / Nextcloud specific backup (DB dump + data vs app-aware export). Immich comes first
-- [x] Decide what from Server 2 gets backed up initially: `/opt/stacks`, Caddy state, AdGuard work, Authentik DB dump
+## Compute hardware
 
-## 8. Operations
+Measurements and history are in [hardware.md](hardware.md) and [cooling.md](cooling.md).
 
-- [x] Prepare `/root/.ansible/tmp` with mode 0700 before adding package repositories on a fresh install.
-- [x] Update strategy: Renovate (Docker image tags in compose, OpenTofu providers, Ansible collections, GitHub Actions)
-- [ ] No Watchtower. Confirm alternative cadence
-- [x] NUT on the edge reads the UPS over USB and never shuts the edge down
-- [ ] Fix the UPS fault `0x105` (see [ups.md](ups.md))
-- [ ] Graceful shutdown of compute (<30% battery) once the UPS works, with a NUT admin account for beeper and battery tests
-- [ ] CI for this repo. GitHub Actions runs `make syntax` and the offline fan tests on every PR. Linting Ansible and OpenTofu is still open
-- [ ] Tagged releases / rollback strategy for IaC
-- [ ] Automatic OS updates on the edge (unattended-upgrades for the Docker repo, night reboot after the backup) with a notification on every automatic reboot, so an outage can be explained. The compute node updates everything already (see `storage.md`) and needs no reboot since it is off every night
-- [ ] Firmware and OS to review every quarter, recording the version here: XikeStor switch, Freebox OS, iLO and BIOS of the ML350, Shelly plugs. Debian itself is a manual major upgrade
-- [ ] Idempotence: the AdGuard config task reports a change on every run and restarts the container; the Docker apt key also reports drift
-- [ ] Package upgrades on the edge (Docker, kernel, libc) in a planned window with a reboot
-
-## 9. Edge SPOF mitigation
-
-- [ ] Secondary DNS resolver on Server 1 (so DNS survives if edge dies during the day)
-- [ ] Keep edge state minimal by design: compose files + SOPS in git, Authentik DB dump backed up off-box nightly (see `backup.md`). Target: fresh Debian + `bootstrap.md` + one Ansible run + one DB restore < 1 hour
-- [ ] Can the lab be rebuilt on a spare mini-PC in < 1 hour? Test it.
-- [ ] Document the manual recovery path if the edge is dead
-- [ ] VPS as WireGuard rendezvous fallback (reach home even if the public IP changed while away) + secondary DNS candidate
-
-## 10. Polish / smaller items
-
-- [ ] Gluetun kill-switch health check for qBittorrent
-- [ ] Home Assistant logs a Bluetooth permission error every minute (`Missing NET_ADMIN/NET_RAW`): disable the integration or give the container the capabilities
-- [x] ML350 cooling: iLO tuning plus host agent, role `ml350_fans` (see [cooling.md](cooling.md))
-- [x] ML350 cooling: apply timer deployed on the edge
-- [x] Isolate SMART failures per drive in `ml350_fans` and test full fan demand and critical shutdown with another disk in timeout.
-- [ ] Watch the ML350 fan agent during normal use (`journalctl -u ml350-fans-agent`). Aim for the lowest noise that keeps the hardware within its thermal limits.
-- [ ] ML350 cooling: alert through `homelab-notify` when the agent logs `[crit]` or cannot reach the iLO
-- [ ] Fill in `services.md` as services come online (ports, auth, notes)
-- [ ] Fill in all the `TODO` placeholders scattered across `docs/`
-- [ ] Diagram: network topology (one clear PNG/SVG)
-- [ ] Diagram: service dependency graph
-
-## 11. Stretch / future
-
-- [ ] Second edge node for true HA (cheap mini-PC?)
-- [ ] Off-site mirror (friend's place? parents' house?)
-- [ ] Hardware security key (Yubikey) as root-of-trust for secrets
-- [ ] Bare-metal monitoring of the UPS via SNMP NIC (requires buying the card)
-- [ ] Consider k3s / k8s for the "testing" workspace (learning, not production)
-
-## 12. Compute hardware follow-up
-
-Found during the October 2026 validation of the compute node (see `hardware.md`).
-
-- [ ] Memory: one uncorrectable error on P2 DIMM 9 under full CPU load on 2026-10-31, not reproduced since. P2 DIMM 4 failed POST training on 2026-10-26 before the CPU 2 sticks were shuffled. Swap P2 DIMM 9 with a CPU 1 stick and note the positions, so a repeat tells the stick from the slot or CPU
-- [ ] `incusd` was killed 4 s after start on 1 boot out of 18 and Incus came back by itself after 10 minutes. Watch for it after the bootstrap
-- [ ] Throughput from compute to the workstation was 2.3-6.9 Gbit/s while the other way reached 7.3-9.2. Retest against a native Linux host to rule out WSL
-- [ ] Verify the new disk curve at 46-49 °C with a warmer inlet. Check that the fans settle after sustained disk use.
-- [ ] BIOS: switch the embedded SATA controller to AHCI if it is in Smart Array mode, and turn off PXE and option ROMs of the unused LOM ports (see `bootstrap.md`)
+- [ ] Swap P2 DIMM 9 with a CPU 1 stick and note the positions, so a repeat of the memory error tells the stick from the slot or the CPU
+- [ ] Watch for `incusd` being killed right after boot, seen on 1 boot out of 18
+- [ ] Retest the throughput from compute to the workstation against a native Linux host, to rule out WSL
+- [ ] Check the fan policy under load, during recovery, with a warmer inlet and after sustained disk use, and the GPU fallback on the next boot. Aim for the lowest noise within the thermal limits
+- [ ] Turn off PXE and the option ROMs of the unused ML350 network ports at the next visit to the BIOS

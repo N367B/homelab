@@ -1,8 +1,6 @@
 # Homelab Services and Routing Directory
 
-This is the working cheat sheet for internal ports, external domains, and authentication policies. All ports, domains, and auth policies can change during the build.
-
-Many services will be added later. Only the main ones are listed for now.
+Ports, domains and authentication per service. On compute only the Incus UI is in service. The other compute rows are the plan and can change.
 
 ## Exposure Legend
 
@@ -28,8 +26,6 @@ These services run 24/7 on the edge node and handle network ingress, identity, a
 
 ## Media Stack (Server 1 - ML350 Gen9)
 
-These services run on the main compute node and mount the bulk ZFS pool.
-
 | Service Name | Internal Port | Domain | Exposure | Auth Provider | Notes |
 | --- | --- | --- | --- | --- | --- |
 | Jellyfin | 8096 | `media.{{ homelab_domain }}` | Public? | Native + SSO | Hardware transcoding via RTX 3060. Public exposure still being reconsidered (VPN-only is the safer call) |
@@ -40,8 +36,6 @@ These services run on the main compute node and mount the bulk ZFS pool.
 
 ## Family and Documents (Server 1 - ML350 Gen9)
 
-These services handle critical and precious data, mounting the fast and bulk ZFS pools.
-
 | Service Name | Internal Port | Domain | Exposure | Auth Provider | Notes |
 | --- | --- | --- | --- | --- | --- |
 | Nextcloud | 8080 | `cloud.{{ homelab_domain }}` | Public | Native + SSO |
@@ -50,8 +44,6 @@ These services handle critical and precious data, mounting the fast and bulk ZFS
 | Oikos | 3000 | `family.{{ homelab_domain }}` | Public | Authentik | Family planner |
 
 ## AI and Lab (Server 1 - ML350 Gen9)
-
-These services heavily utilize the fast ZFS pool and GPU passthrough.
 
 | Service Name | Internal Port | Domain | Exposure | Auth Provider | Notes |
 | --- | --- | --- | --- | --- | --- |

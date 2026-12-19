@@ -20,11 +20,9 @@ Unbound runs in the `edge/unbound` stack, built from Debian's `unbound` package 
 
 Caddy runs host-networked and reaches the other stacks over loopback: Authentik on `127.0.0.1:9000`, Home Assistant on `:8123`, AdGuard on `127.0.0.1:3000`. It also proxies the Incus web UI on compute (`192.168.7.11:8443`) and checks its self-signed certificate against `edge/caddy/incus-compute.crt`.
 
-Planned next: edge management tooling, then more compute stacks (see `docs/services.md`).
-
 Configs follow each project's official documentation example with minimal changes. When touching a stack, re-check upstream docs first.
 
-Image tags use explicit Renovate-managed versions. Avoid `latest`: Renovate is the version update mechanism.
+Image tags use explicit Renovate-managed versions. Avoid `latest`: Renovate is the version update mechanism. Postgres stays on 16 as long as the Authentik upstream compose file pins it.
 
 ## Deploying
 
@@ -50,7 +48,7 @@ Open **Compute** in the Home Assistant sidebar as an administrator. The dashboar
 
 To add the same controls to Main, add a Tile card for `switch.ml350` with the Toggle feature in the dashboard editor. The switch stays on during boot and shutdown while iLO reports power. It becomes unavailable if the power state is unknown, and then does nothing. The toggle acts immediately and skips the confirmation on the dedicated Compute dashboard. Use `sensor.ml350_power` for the detailed state.
 
-`sensor.ml350_watts` reads the iLO power meter every 60 seconds with a read-only Redfish GET, through the same `power.py` and account. Its attributes hold iLO's average, minimum and maximum over the last `interval_min` minutes. While the server is off iLO keeps answering, so the sensor shows standby draw or 0. If iLO does not answer or the command fails, the sensor is unavailable. `sensor.ml350_energy` integrates it into kWh with a left Riemann sum and can be added under individual devices in the Energy dashboard. That section tracks kWh only, prices belong to the grid source. The Compute dashboard shows both with a 24 hour graph.
+`sensor.ml350_watts` reads the iLO power meter every 60 seconds with a read-only Redfish GET, through the same `power.py` and account. Its attributes hold iLO's average, minimum and maximum over the last `interval_min` minutes. While the server is off iLO keeps answering, so the sensor shows standby draw or 0 when the reading is missing. If iLO does not answer, the command fails, or the reading is missing while the server is not off, the sensor is unavailable. `sensor.ml350_energy` integrates it into kWh with a left Riemann sum and can be added under individual devices in the Energy dashboard. That section tracks kWh only, prices belong to the grid source. The Compute dashboard shows both with a 24 hour graph.
 
 The Compute dashboard is admin-only. Its visibility and confirmation do not restrict direct Home Assistant service calls. Keep Home Assistant accounts trusted. The separate iLO account has the Virtual Power and Reset privilege, which allows more than the On and momentary button actions used here. The momentary press relies on systemd-logind's default `HandlePowerKey=poweroff` on compute, so keep `disable_physical_power_button` false there. The shutdown key on compute accepts only the command `poweroff` from edge and disallows forwarding.
 
