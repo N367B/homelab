@@ -16,7 +16,7 @@ CHASSIS_POWER = "/redfish/v1/Chassis/1/Power/"
 BOOTING = 3
 REFUSED = (b"Permission denied", b"Host key verification failed", b"REMOTE HOST IDENTIFICATION HAS CHANGED",
            b"Connection refused", b"Connection timed out", b"No route to host", b"Network is unreachable")
-ERRORS = (OSError, ValueError, KeyError, TypeError, RuntimeError, http.client.HTTPException)
+ERRORS = (OSError, ValueError, KeyError, TypeError, AttributeError, RuntimeError, http.client.HTTPException)
 
 
 def redfish(action=None, path=SYSTEM):

@@ -79,8 +79,10 @@
                 unique_id: homelab_ml350_watts
                 command: python3 /config/ml350/power.py watts
                 command_timeout: 15
-                scan_interval: 30
-                availability: "{% raw %}{{ value != 'unavailable' }}{% endraw %}"
+                # iLO 4 is slow. Its own 20 minute average covers what a faster poll would add.
+                scan_interval: 60
+                # Anything but a JSON reading (timeout, crash, "unavailable") makes the sensor unavailable.
+                availability: "{% raw %}{{ value_json is defined and value_json is mapping and value_json.watts is number }}{% endraw %}"
                 value_template: "{% raw %}{{ value_json.watts }}{% endraw %}"
                 json_attributes: [average, minimum, maximum, interval_min]
                 unit_of_measurement: W
