@@ -96,6 +96,17 @@ The pool covers one household (about ten devices today) plus guests. Everything 
 | `192.168.7.21` | `shellyplug-2` | Power monitoring / control |
 | `10.99.0.0/24` | `vpn` | WireGuard remote access clients |
 
+## Switch Ports
+
+The SFP+ ports of the XikeStor SKS8300-8X use an explicit media profile. A profile that is set but not saved to the startup-config is lost on a power loss. That happened in the power cut of 2026-12-15. The profiles below were set again and saved.
+
+| Port | Link | Profile |
+| --- | --- | --- |
+| 1 | Fiber | `fiber-auto` |
+| 2 | Compute, 3 m DAC | `dac-300cm` |
+
+`scripts/switch` only manages the management address and default route. The port profiles are set by hand on the switch, so save after every change and check them after a power loss.
+
 ## Open Items
 
 Listed here so they stay visible.
@@ -245,10 +256,11 @@ Longer-term goal:
 
 ## Powering the Compute Node On
 
-Server 1 is powered down at night, but Wake-on-LAN cannot wake it. Its X520 reports `Supports Wake-on: d`, and the LOM ports that support WoL are not cabled. The iLO stays powered and on the LAN instead, so the node is powered on through it.
+Server 1 is meant to be off when unused, but Wake-on-LAN cannot wake it. Its X520 reports `Supports Wake-on: d`, and the LOM ports that support WoL are not cabled. The iLO stays powered and on the LAN instead, so the node is powered on through it.
 
 - By hand, `start /system1` in the iLO SSH CLI, the power button of the iLO web UI, or the front button.
-- Planned, a timer on the edge that powers it on in the morning and asks for a clean shutdown in the evening (`stop /system1` is an ACPI power button press, which systemd turns into a clean poweroff). It needs an iLO account with the Virtual Power and Reset privilege, separate from `fanctl`. See `todo.md`.
+- From Home Assistant, through iLO Redfish with a separate iLO account created by `scripts/ilo-power-account` (see [apps/README.md](../apps/README.md#ml350-power)). Shutdown goes over SSH first, with a momentary iLO power button press as fallback.
+- Planned, a schedule that powers it on in the morning and shuts it down in the evening. See `todo.md`.
 
 ---
 
