@@ -13,6 +13,8 @@ HOST = "192.168.7.11"
 SYSTEM = "/redfish/v1/Systems/1/"
 # Exit code for a shutdown request made during POST. Home Assistant retries it.
 BOOTING = 3
+REFUSED = (b"Permission denied", b"Host key verification failed", b"REMOTE HOST IDENTIFICATION HAS CHANGED",
+           b"Connection refused", b"Connection timed out", b"No route to host", b"Network is unreachable")
 ERRORS = (OSError, ValueError, KeyError, TypeError, RuntimeError, http.client.HTTPException)
 
 
@@ -31,7 +33,7 @@ def redfish(action=None):
     try:
         conn.connect()
         if conn.sock.getpeercert(binary_form=True) != pinned:
-            raise RuntimeError("Unexpected iLO certificate")
+            raise RuntimeError("unexpected certificate")
         if action in ("On", "PushPowerButton"):
             conn.request("POST", SYSTEM + "Actions/ComputerSystem.Reset/",
                          json.dumps({"ResetType": action}), headers)
@@ -39,7 +41,7 @@ def redfish(action=None):
             conn.request("GET", SYSTEM, headers=headers)
         response = conn.getresponse()
         if not 200 <= response.status < 300:
-            raise RuntimeError(f"iLO HTTP {response.status}")
+            raise RuntimeError(f"HTTP {response.status}")
         if action is None:
             return json.load(response)
     finally:
@@ -74,8 +76,11 @@ def ssh_poweroff():
                         "-i", str(HERE / "shutdown_key"), f"noe@{HOST}", "poweroff"],
                        check=True, timeout=12, capture_output=True)
     except subprocess.CalledProcessError as error:
-        # 255 or a timeout can mean the shutdown already cut the session. A press then could land after power off and restart the server, so Home Assistant waits and retries instead.
-        return error.returncode == 255
+        # OpenSSH also exits 255 when it never reached the command. Those cases are safe to follow with a press.
+        if error.returncode != 255 or any(m in (error.stderr or b"") for m in REFUSED):
+            return False
+        # Otherwise the shutdown may have cut the session. A press then could land after power off and restart the server, so Home Assistant waits and retries instead.
+        return True
     except subprocess.TimeoutExpired:
         return True
     except OSError:
@@ -84,7 +89,7 @@ def ssh_poweroff():
 
 
 def press_if_booted():
-    # A momentary press asks the OS for a clean ACPI shutdown, and would wake a powered-off machine. Recheck just before acting. About a second still separates the check from the press.
+    # A momentary press asks the OS for a clean ACPI shutdown, and would wake a powered-off machine. Recheck just before acting. A second or two still separates the check from the press.
     system = redfish()
     if system["PowerState"] == "Off":
         return "off"

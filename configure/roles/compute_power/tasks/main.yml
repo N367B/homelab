@@ -77,6 +77,7 @@
           shell_command:
             ml350_start: python3 /config/ml350/power.py on
             ml350_shutdown: python3 /config/ml350/power.py off
+            ml350_press: python3 /config/ml350/power.py press
           # A labelled section coexists with the UI-managed scripts.yaml include.
           script ml350:
             # Runs in the background so the tap returns at once. Ends only when iLO reports power off, or with a notification saying why not.
@@ -108,7 +109,7 @@
                       data:
                         notification_id: ml350_shutdown
                         title: Arrêt du ML350 impossible
-                        message: "{% raw %}{{ 'Le serveur est resté en démarrage pendant dix minutes.' if request.returncode == 3 else request.stderr }}{% endraw %}"
+                        message: "{% raw %}{{ 'Le serveur est resté en démarrage ou en cours d’arrêt pendant dix minutes.' if request.returncode == 3 else request.stderr }}{% endraw %}"
                     - stop: Request failed
                 - variables:
                     names: {ssh: SSH, button: le bouton, "off": aucune action}
@@ -122,12 +123,18 @@
                 - if: "{% raw %}{{ is_state('sensor.ml350_power', 'off') }}{% endraw %}"
                   then:
                     - stop: Powered off
-                # Still on after ten minutes. Ask once more with the same logic. SSH if Debian answers now, for a press during early boot that the OS dropped. Otherwise the button, for Debian stuck after an SSH request or a server still off the network.
+                # Still on after ten minutes. After SSH, press the button, since SSH may keep failing the same way. After a press, try again with SSH first, for a press that early boot dropped.
                 - variables:
                     request: *no_answer
-                - action: shell_command.ml350_shutdown
-                  response_variable: request
-                  continue_on_error: true
+                - if: "{% raw %}{{ first == 'SSH' }}{% endraw %}"
+                  then:
+                    - action: shell_command.ml350_press
+                      response_variable: request
+                      continue_on_error: true
+                  else:
+                    - action: shell_command.ml350_shutdown
+                      response_variable: request
+                      continue_on_error: true
                 - if: "{% raw %}{{ request.returncode == 0 }}{% endraw %}"
                   then:
                     - action: script.turn_on
@@ -141,7 +148,7 @@
                     - action: persistent_notification.create
                       data:
                         notification_id: ml350_shutdown
-                        title: Le ML350 est toujours allumé
+                        title: "{% raw %}{{ 'Le ML350 est toujours allumé' if states('sensor.ml350_power') in ['powered', 'ready'] else 'État du ML350 inconnu' }}{% endraw %}"
                         message: >-
                           {% raw %}{% if states('sensor.ml350_power') not in ['powered', 'ready'] %}iLO ne répond plus, l’état du serveur est inconnu.
                           {% elif request.returncode != 0 %}Première demande par {{ first }}, la seconde n’a pas abouti. {{ request.stderr }}
