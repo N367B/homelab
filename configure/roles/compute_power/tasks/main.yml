@@ -27,7 +27,7 @@
             import re, sys
             text = open(sys.argv[1]).read()
             text = re.sub(r"(?ms)^# BEGIN ANSIBLE ML350$.*?^# END ANSIBLE ML350$", "", text)
-            if re.search(r"(?m)^(command_line|shell_command|template|lovelace|script ml350)\s*:", text):
+            if re.search(r"(?m)^(command_line|shell_command|template|lovelace|script ml350|sensor ml350)\s*:", text):
                 sys.exit("Merge existing Home Assistant sections before adding ML350 controls")
           - "{{ ha_config }}/configuration.yaml"
       changed_when: false
@@ -74,6 +74,31 @@
                 command: python3 /config/ml350/power.py status
                 command_timeout: 20
                 scan_interval: 60
+            - sensor:
+                name: ML350 Watts
+                unique_id: homelab_ml350_watts
+                command: python3 /config/ml350/power.py watts
+                command_timeout: 15
+                # iLO 4 is slow. Its own 20 minute average covers what a faster poll would add.
+                scan_interval: 60
+                # Anything but a JSON reading (timeout, crash, "unavailable") makes the sensor unavailable.
+                availability: "{% raw %}{{ value_json is defined and value_json is mapping and value_json.watts is number }}{% endraw %}"
+                value_template: "{% raw %}{{ value_json.watts }}{% endraw %}"
+                json_attributes: [average, minimum, maximum, interval_min]
+                unit_of_measurement: W
+                device_class: power
+                state_class: measurement
+          # A labelled section coexists with any sensor section added later.
+          sensor ml350:
+            # Left Riemann sum, since the reading holds until the next poll.
+            - platform: integration
+              name: ML350 Energy
+              unique_id: homelab_ml350_energy
+              source: sensor.ml350_watts
+              method: left
+              unit_prefix: k
+              round: 3
+              max_sub_interval: "00:02:00"
           shell_command:
             ml350_start: python3 /config/ml350/power.py on
             ml350_shutdown: python3 /config/ml350/power.py off
