@@ -13,7 +13,7 @@ sops edit secrets/edge-caddy.sops.env
 Use from each layer:
 
 - Ansible: `community.sops` collection loads `*.sops.yaml` vars at play time
-- OpenTofu: `carlpett/sops` provider, once production Incus definitions exist. The prototype uses no secrets
+- OpenTofu: `carlpett/sops` provider, once a definition needs a secret. None does today
 - Docker Compose: the `compose_stacks` role renders each stack's `.env` from its secret at deploy time (the `.env` is gitignored)
 
 ## Files
@@ -22,6 +22,7 @@ Use from each layer:
 | --- | --- |
 | `edge-caddy.sops.env` | `CF_API_TOKEN` for TLS DNS-01 (scopes: Zone.Zone:Read + Zone.DNS:Edit) |
 | `edge-ddns.sops.env` | `CLOUDFLARE_API_TOKEN` for DDNS (separate token, same scopes, revocable alone) |
+| `compute-immich.sops.env` | `DB_PASSWORD` for the Immich database |
 | `environment.sops.yaml` | Environment-specific values such as domains, ACME email, offsite repo URL, and VPS addresses |
 | `vps-ntfy.sops.yaml` | Password hashes of the ntfy accounts on the VPS and the plaintext password of the read-only `phone` account. The URL, topic and publisher token sit in `notify.sops.yaml`, shared with the alert senders (see `docs/vps.md`) |
 | `edge-adguard.sops.yaml` | `adguard_password_hash` injected into `AdGuardHome.yaml` at deploy |
