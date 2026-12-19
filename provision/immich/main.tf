@@ -34,6 +34,7 @@ resource "incus_instance" "immich" {
 
   config = {
     "security.nesting"     = "true"
+    "boot.autostart"       = "true"
     "limits.cpu"           = "8"
     "limits.memory"        = "16GiB"
     "cloud-init.user-data" = file("${path.module}/cloud-init.yaml")

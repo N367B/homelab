@@ -33,7 +33,7 @@ provision/prototype/connect -chdir=../immich apply -replace=incus_instance.immic
 make deploy LIMIT=immich
 ```
 
-OpenTofu state is local, in `terraform.tfstate` next to each `main.tf`, and gitignored. It holds no secrets. Run OpenTofu from one permanent checkout, because a worktree takes its state with it when it is removed. If the state is lost, delete the container with Incus, import the three volumes and apply again. The last argument is project, pool and volume name.
+OpenTofu state is local, in `terraform.tfstate` next to each `main.tf`, and gitignored. It holds no secrets. Run OpenTofu from one permanent checkout, because a worktree takes its state with it when it is removed. If the volume state is lost, import the three volumes again. The container is not affected. If the instance state is lost, delete the container with Incus, then apply and deploy again. The volumes keep the data. The last argument of the import is project, pool and volume name.
 
 ```sh
 provision/prototype/connect -chdir=../immich/volumes import 'incus_storage_volume.immich["immich-db"]' default/fast/immich-db
