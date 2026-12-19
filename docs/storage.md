@@ -32,14 +32,33 @@ The role `zfs` installs OpenZFS from Debian contrib (DKMS), creates missing pool
 
 - Drives: 2 x 1TB NVMe (WD BLACK SN750 + Samsung PM9A1a)
 - Topology: ZFS mirror, created by the `zfs` role. Extra properties `compression=lz4` and `autotrim=on`
-- Datasets: `fast/incus` is the Incus storage pool, created by Incus itself. The rest is to be defined when compute workloads move onto the node
+- Datasets: `fast/incus` backs the Incus storage pool `fast`, created by Incus itself. Nothing else lives on this pool
 
 ### Pool 2: "bulk" (ZFS RAIDZ2)
 
 - Drives: 6 x 10TB HGST/WD Ultrastar SAS
 - Topology: ZFS RAIDZ2, created by the `zfs` role. Extra property `compression=zstd`
 - Usable Space: ~36TB after RAIDZ2 parity and ZFS overhead (measured on the October 2026 test pool)
-- Datasets: `bulk/media` (`recordsize=1M`). The rest is to be defined from the final media, archive, and backup layout
+- Datasets: `bulk/incus` backs the Incus storage pool `bulk`, created by Incus itself. The pool gives new volumes 1 MiB records (`volume.zfs.blocksize`). Nothing else lives on this pool
+
+### App data on compute
+
+Both pools work the same way. Each one is an Incus storage pool with the same name, and app data always lives in Incus custom volumes. The only choice per volume is the pool.
+
+| Pool | Put there | Examples |
+|---|---|---|
+| `fast` | Instance root disks, databases, caches, anything small and hot | Postgres, thumbnails, ML models |
+| `bulk` | Large files written once and read often | Photo and video originals, media, archives |
+
+- Instances are disposable. Their root disk sits on `fast` and holds nothing worth keeping. Rebuilding an instance must not lose data.
+- Each volume belongs to one app and is named `<app>-<purpose>`, for example `immich-db` and `immich-library`. OpenTofu manages volumes in their own state, apart from the instances, so rebuilding or destroying an app never plans a volume deletion. `prevent_destroy` guards them too, but only while the block stays in the code.
+- Both pools set `volume.security.shifted=true` for new volumes. Files keep plain IDs on disk and Incus maps them with idmapped mounts, so there is no recursive `chown` and the same volume reads the same in any container or VM. The host dataset test in [the compute experiments](../provision/experiments.md) needed manual ID maps. Nested Docker on a shifted volume still has to be checked with the first app.
+- A volume can be attached to several instances when data really is shared, with read-only attachments for readers. Keep data that needs hardlinks in one volume.
+- Snapshots are per volume with Incus `snapshots.schedule`. Use an evening cron time, since Incus does not catch up on a missed schedule and compute is meant to be off at night.
+- Incus mounts a volume only while an instance uses it. Offsite backups therefore read a ZFS snapshot of the volume, mounted read-only on the host, with Restic. The script comes with the first app.
+- Host datasets outside Incus are not used. Ansible creates no dataset on either pool, Incus owns `fast/incus` and `bulk/incus`.
+
+`bulk/media` from the first dataset plan is empty and no longer managed. Remove it by hand with `zfs destroy bulk/media`.
 
 ---
 
@@ -59,5 +78,7 @@ The role `zfs` installs OpenZFS from Debian contrib (DKMS), creates missing pool
 ---
 
 ## File Permissions Strategy (UID/GID)
+
+On compute, Incus maps volume ownership itself (see [App data on compute](#app-data-on-compute)). What follows is about the IDs inside guests and on the edge.
 
 Container UID/GID allocation is still being standardized. Service-owned data should stay predictable across Docker, Incus, and backup restores.
