@@ -139,7 +139,7 @@
                           data:
                             notification_id: ml350_shutdown
                             title: Arrêt du ML350 non envoyé
-                            message: Debian est injoignable ou l’alimentation est inconnue. Vérifiez la console iLO si le démarrage dure plus de dix minutes.
+                            message: Debian est injoignable ou l’alimentation est inconnue. Vérifiez la console iLO si l’état ne change pas après dix minutes.
           lovelace:
             dashboards:
               ml350-power:
