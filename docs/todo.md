@@ -27,11 +27,8 @@ Running list of everything still to decide, design, or build. Ordered roughly fr
 - [ ] Automate the second ESP sync after GRUB and shim updates. For now run `mirror.sh sync` as described in the [compute guide](../bootstrap/README.md)
 - [ ] Turn on `snapper_root` on the edge (the compute node has it from its bootstrap)
 - [x] OS boot layout on Server 1: BTRFS native RAID1 over both SSDs (install on one, convert on first boot). See `storage.md` / `bootstrap.md`
-- [ ] Define ZFS dataset tree for `fast` pool (apps, databases, caches, ...)
-- [ ] Define ZFS dataset tree for `bulk` pool (media, immich, nextcloud, archives, ...)
-- [ ] Pick recordsize / compression / atime per dataset
-- [ ] UID/GID scheme across host + Incus + Docker (avoid permission hell)
-- [ ] Prototype early: one Incus container + one Docker compose app + one bind-mounted ZFS dataset, to validate the idmap/UID story before designing the full dataset tree. The [OpenTofu prototype](../provision/README.md) covers Incus-managed volumes, see [experiments](../provision/experiments.md) for host datasets
+- [x] App data layout: Incus custom volumes on the `fast` or `bulk` Incus pool, one set per app (see [storage.md](storage.md#app-data-on-compute))
+- [x] UID/GID across host and Incus: Incus shifts ownership of custom volumes, so the host needs no scheme. Docker users inside a guest are still per app
 - [ ] Source a USB HDD for Local 2 backups (size? budget?)
 - [ ] Decide ZFS native snapshots tool (Sanoid/Syncoid? zfs-autosnapshot? custom?)
 
@@ -42,7 +39,7 @@ Running list of everything still to decide, design, or build. Ordered roughly fr
 - [ ] Switch management over SSH instead of Telnet (interactive session works, scripted use untested), then close Telnet
 - [ ] Tests for `scripts/net-apply` and `scripts/switch` failure paths (unconfirmed change, netmask drift, failed save, unreadable output)
 - [ ] Manage the switch port profiles in `scripts/switch`. Today they are set by hand (see [network.md](network.md#switch-ports))
-- [ ] The `10.10.0.0/16` route on the edge (Ansible) and, for other LAN clients, on the Freebox. Incus created the compute bridge with NAT configured
+- [x] Lab routes to compute on the edge (Ansible) and on the Freebox, per deployed `/24` (see `network.md`)
 - [x] Lock in final subnet plan (the `10.10.1.0` duplicate is fixed in `network.md`: incus `10.10.20.0/24`, vms `10.10.30.0/24`, apps `10.10.40.0/24`)
 - [ ] VLANs (Core / Homelab / IoT / Mgmt): deferred. The Freebox LAN is flat. They come with a dedicated router (target in `network.md`)
 - [ ] IPv6: the Freebox owns RAs, DNS and the prefix firewall (on). Decide later whether to hand out a delegated `/64` to the compute node
@@ -80,8 +77,8 @@ Running list of everything still to decide, design, or build. Ordered roughly fr
 - [x] Alerting target. Self-hosted ntfy on the PulseHeberg VPS, deployed with the edge and the compute node publishing to it (see [vps.md](vps.md))
 - [ ] Minimum alerts for day 1: disk SMART, ZFS scrub/errors, UPS battery, host down, service down, cert expiry, backup failure
   - Both hosts run smartd and EDAC checks. Compute runs ZED. The edge polls the ML350 iLO event log with `ilo_watch`
-  - Still open: UPS battery, host down, service down, cert expiry, backup failure
-  - Likely cheapest path: smartd + ZED mail/ntfy hooks first, Prometheus/Grafana as a later phase once services exist
+  - Failed systemd units alert too, the edge Restic backup included
+  - Still open: UPS battery, host down, service down, cert expiry, compute backups
 - [ ] Uptime check (external ping of the edge). Run Uptime Kuma or similar on the PulseHeberg VPS so monitoring survives a home outage
 
 ## 7. Backup & recovery
@@ -106,7 +103,7 @@ Restic is now the selected backup engine for the first implementation. Edge back
 - [x] NUT on the edge reads the UPS over USB and never shuts the edge down
 - [ ] Fix the UPS fault `0x105` (see [ups.md](ups.md))
 - [ ] Graceful shutdown of compute (<30% battery) once the UPS works, with a NUT admin account for beeper and battery tests
-- [ ] CI for this repo. GitHub Actions runs `make syntax` and the offline fan tests on every PR. Still open: linting Ansible and OpenTofu
+- [ ] CI for this repo. GitHub Actions runs `make syntax` and the offline fan tests on every PR. Linting Ansible and OpenTofu is still open
 - [ ] Tagged releases / rollback strategy for IaC
 - [ ] Automatic OS updates on the edge (unattended-upgrades for the Docker repo, night reboot after the backup) with a notification on every automatic reboot, so an outage can be explained. The compute node updates everything already (see `storage.md`) and needs no reboot since it is off every night
 - [ ] Firmware and OS to review every quarter, recording the version here: XikeStor switch, Freebox OS, iLO and BIOS of the ML350, Shelly plugs. Debian itself is a manual major upgrade

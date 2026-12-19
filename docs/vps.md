@@ -79,7 +79,7 @@ sops decrypt --extract '["notify_ntfy_token"]' secrets/notify.sops.yaml \
   | curl -K - -d "Test from the workstation" "$url/$topic"
 ```
 
-The edge and the compute node publish through `homelab-notify` once they load `secrets/notify.sops.yaml`, which comes with the alert routing in `docs/alerts.md`.
+The edge and the compute node publish through `homelab-notify` with the settings in `secrets/notify.sops.yaml` (see `docs/alerts.md`).
 
 ## Changing a secret
 

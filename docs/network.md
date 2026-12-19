@@ -166,7 +166,7 @@ Firmware notes for the switch: SSH refuses `exec`, so scripts talk Telnet throug
 | Domain                   | Provider   | Purpose               |
 | ------------------------ | ---------- | --------------------- |
 | `{{ homelab_domain }}`   | Cloudflare | Public homelab domain |
-| `{{ secondary_domain }}` | Porkbun    | Owned, purpose TBD    |
+| `{{ secondary_domain }}` | Porkbun    | ntfy on the VPS       |
 
 Public DNS target:
 

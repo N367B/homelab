@@ -22,7 +22,7 @@ The guiding principles for this lab, in rough order of priority:
 
 The lab is split across two physical nodes, with one small always-on machine and one larger compute/storage box.
 
-- Node 1 (Compute): heavy workloads, hardware-accelerated machine learning, media transcoding, most application services, and bulk storage. The plan is to keep the bare-metal host clean with Incus workspaces before running application containers inside them. Power on and shutdown from Home Assistant through iLO work today ([apps/README.md](apps/README.md#ml350-power)). An automatic overnight schedule is planned.
+- Node 1 (Compute): heavy workloads, hardware-accelerated machine learning, media transcoding, most application services, and bulk storage. The plan is to keep the bare-metal host clean with Incus workspaces before running application containers inside them. Power on and shutdown from Home Assistant work today, with a clean SSH shutdown first and the iLO power button as fallback ([apps/README.md](apps/README.md#ml350-power)). An automatic overnight schedule is planned.
 - Node 2 (Edge): always-on critical services such as ingress, DNS (AdGuard with a local Unbound resolver), identity, VPN, Home Assistant and backup automation. If the compute node is powered down, the edge node remains online.
 
 ## Tech Stack Overview
@@ -58,7 +58,7 @@ Current stack, with some compute-node pieces still planned rather than implement
 
 - In progress / still open:
   - Compute-node application stacks. Immich is chosen as the first one but not started
-  - Metrics, log aggregation and the remaining alerts (host down, service down, UPS, backups)
+  - Metrics, log aggregation and the remaining alerts (host down, service down, UPS, compute backups)
   - Full offsite backup coverage beyond the initial Restic edge backup
 
 ## Repository Structure
