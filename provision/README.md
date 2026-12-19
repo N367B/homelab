@@ -1,8 +1,45 @@
 # OpenTofu for Incus
 
-Ansible manages the host and ZFS pools. It initializes the Incus storage pool, default profile and `incusbr0` once. The prototype only references those existing objects. Import them into OpenTofu state before managing later changes there. Production workloads and their state backend are still planned.
+Ansible manages the host and ZFS pools. It initializes the Incus storage pool, default profile and `incusbr0` once. The configurations here only reference those existing objects. Import them into OpenTofu state before managing later changes there.
 
-The [web UI](../docs/bootstrap.md) uses the HTTPS API on port 8443. The prototype uses the Unix socket over SSH instead.
+The [web UI](../docs/bootstrap.md) uses the HTTPS API on port 8443. OpenTofu uses the Unix socket over SSH instead.
+
+## Immich
+
+Tested in a disposable project with generated images on 19 December 2026. Not deployed yet.
+
+| Where | What it does |
+| --- | --- |
+| [`immich/volumes`](immich/volumes/main.tf) | Creates the volumes `immich-db` and `immich-thumbs` on `fast`, and `immich-library` on `bulk`. They refuse to be destroyed |
+| [`immich`](immich/main.tf) | Creates the container `immich` at `10.10.20.10` and attaches the volumes under `/srv/immich`. Cloud-init adds the admin user and SSH, nothing else |
+| [`apps/compute/immich`](../apps/compute/immich/compose.yaml) | The Compose stack. Ansible installs Docker and deploys it with the same roles as the edge |
+
+Run from the repository root on the admin workstation, with OpenTofu and the SSH alias `compute`. The prototype's [wrapper](prototype/connect) forwards the Incus socket and passes its arguments to `tofu`.
+
+```sh
+tofu -chdir=provision/immich/volumes init
+tofu -chdir=provision/immich init
+provision/prototype/connect -chdir=../immich/volumes apply
+provision/prototype/connect -chdir=../immich apply
+make deploy LIMIT=immich
+```
+
+Then open `http://10.10.20.10:2283` and create the admin account right away. The first visitor gets it.
+
+After a change to the Compose file, such as a Renovate update, run `make deploy LIMIT=immich` again. To rebuild the container and keep the data, replace it and deploy. The machine learning models sit on the root disk and are downloaded again.
+
+```sh
+provision/prototype/connect -chdir=../immich apply -replace=incus_instance.immich
+make deploy LIMIT=immich
+```
+
+OpenTofu state is local, in `terraform.tfstate` next to each `main.tf`, and gitignored. It holds no secrets. Run OpenTofu from one permanent checkout, because a worktree takes its state with it when it is removed. If the state is lost, delete the container with Incus, import the three volumes and apply again. The last argument is project, pool and volume name.
+
+```sh
+provision/prototype/connect -chdir=../immich/volumes import 'incus_storage_volume.immich["immich-db"]' default/fast/immich-db
+```
+
+The database password is in `secrets/compute-immich.sops.env`. Postgres only reads it when it creates an empty database. Changing it later also needs an `ALTER USER` in Postgres.
 
 ## Disposable storage test
 

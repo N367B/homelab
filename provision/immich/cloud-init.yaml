@@ -2,7 +2,6 @@
 # Just enough for Ansible to log in. Everything else comes from configure/.
 packages: [openssh-server, python3, sudo]
 package_update: true
-ssh_pwauth: false
 users:
   - name: noe
     shell: /bin/bash

@@ -57,7 +57,7 @@ Current stack, with some compute-node pieces still planned rather than implement
   - Self-hosted ntfy on the PulseHeberg VPS behind Caddy. Edge and compute send their alerts there ([docs/alerts.md](docs/alerts.md), [docs/vps.md](docs/vps.md))
 
 - In progress / still open:
-  - Compute-node application stacks. Immich is chosen as the first one but not started
+  - Compute-node application stacks. The code for the first one, Immich, is in [provision](provision/README.md#immich) but not deployed yet
   - Metrics, log aggregation and the remaining alerts (host down, service down, UPS, compute backups)
   - Full offsite backup coverage beyond the initial Restic edge backup
 
@@ -73,7 +73,7 @@ Architecture, decisions, runbooks, and open questions
 
 ### provision/
 
-OpenTofu for the disposable Incus storage test on compute
+OpenTofu for Incus on compute. Immich and a disposable storage test
 
 ### configure/
 
