@@ -14,4 +14,4 @@ The key lives on the admin workstation in `~/.config/sops/age/keys.txt`. Proton 
 
 ## Rotation
 
-There is no rotation schedule. Replace a secret when it may have leaked. If the age key itself leaks, changing it is not enough, because the old key still opens every version in the git history. Put the new public key in `.sops.yaml`, run `sops updatekeys` on each file in `secrets/`, then replace the secrets themselves.
+No rotation policy is defined yet (see [todo.md](todo.md)). Replace a secret when it may have leaked. If the age key itself leaks, changing it is not enough, because the old key still opens every version in the git history. Put the new public key in `.sops.yaml`, run `sops updatekeys` on each file in `secrets/`, then replace the secrets themselves.

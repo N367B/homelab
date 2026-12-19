@@ -63,7 +63,7 @@ The Incus bridge keeps NAT on for traffic the containers start, so they reach th
 | `10.10.20.0/24` | Incus |
 | `10.10.30.0/24` | VMs |
 | `10.10.40.0/24` | Apps |
-| `10.10.50.0/24` - `10.10.99.0/24` | Free |
+| `10.10.50.0/24` - `10.10.99.0/24` | Free, first pick for a testing workspace such as k3s |
 | `10.10.100.0/24` and up | Free |
 
 Incus can pick a random `10.x.y.z/24` for its bridge and Docker takes `172.16.0.0/12` ranges. Incus already uses an explicit subnet. Set Docker address pools inside each workspace before starting applications to prevent overlaps.
@@ -73,8 +73,8 @@ Incus can pick a random `10.x.y.z/24` for its bridge and Docker takes `172.16.0.
 | Range | Purpose |
 | --- | --- |
 | `192.168.7.1` | Freebox (gateway) |
-| `192.168.7.2` - `.9` | Network gear: `.2` switch, `.3` compute iLO, `.4` - `.9` access points and other gear |
-| `192.168.7.10` - `.19` | Core servers. `.10` edge, `.11` compute, `.12` - `.19` free |
+| `192.168.7.2` - `.9` | Network gear: `.2` switch, `.3` compute iLO, `.4` UPS network card (when bought), `.5` - `.9` access points and other gear |
+| `192.168.7.10` - `.19` | Core servers. `.10` edge, `.11` compute, `.12` second edge if one is added, `.13` - `.19` free |
 | `192.168.7.20` - `.49` | Fixed smart devices (Shelly plugs, relays) |
 | `192.168.7.50` - `.149` | Reserved for future fixed hosts |
 | `192.168.7.150` - `.250` | DHCP pool, 101 leases: phones, tablets, PCs, console, TV, Freebox Players, guests |
