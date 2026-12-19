@@ -32,14 +32,32 @@ The role `zfs` installs OpenZFS from Debian contrib (DKMS), creates missing pool
 
 - Drives: 2 x 1TB NVMe (WD BLACK SN750 + Samsung PM9A1a)
 - Topology: ZFS mirror, created by the `zfs` role. Extra properties `compression=lz4` and `autotrim=on`
-- Datasets: `fast/incus` is the Incus storage pool, created by Incus itself. The rest is to be defined when compute workloads move onto the node
+- Datasets: `fast/incus` backs the Incus storage pool `fast`, created by Incus itself. Nothing else lives on this pool
 
 ### Pool 2: "bulk" (ZFS RAIDZ2)
 
 - Drives: 6 x 10TB HGST/WD Ultrastar SAS
 - Topology: ZFS RAIDZ2, created by the `zfs` role. Extra property `compression=zstd`
 - Usable Space: ~36TB after RAIDZ2 parity and ZFS overhead (measured on the October 2026 test pool)
-- Datasets: `bulk/media` (`recordsize=1M`). The rest is to be defined from the final media, archive, and backup layout
+- Datasets: `bulk/incus` backs the Incus storage pool `bulk`. Ansible creates it with `recordsize=1M` before Incus takes it over, so every volume on bulk inherits large records. Nothing else lives on this pool
+
+### App data on compute
+
+Both pools work the same way. Each one is an Incus storage pool with the same name, and app data always lives in Incus custom volumes. The only choice per volume is the pool.
+
+| Pool | Put there | Examples |
+|---|---|---|
+| `fast` | Instance root disks, databases, caches, anything small and hot | Postgres, thumbnails, ML models |
+| `bulk` | Large files written once and read often | Photo and video originals, media, archives |
+
+- Instances are disposable. Their root disk sits on `fast` and holds nothing worth keeping. Rebuilding an instance must not lose data.
+- Each volume belongs to one app and is named `<app>-<purpose>`, for example `immich-db` and `immich-library`. OpenTofu creates it next to the instance and protects it with `prevent_destroy`.
+- Incus shifts file ownership into unprivileged containers on its own. No host `chown` and no manual ID maps, unlike the host dataset test in [the compute experiments](../provision/experiments.md).
+- A volume can be attached to several instances when data really is shared, with read-only attachments for readers. Keep data that needs hardlinks in one volume.
+- Snapshots and backups are per volume (`snapshots.schedule` in Incus, Restic for offsite). The exact policy comes with the first app.
+- Host datasets outside Incus are not used. Ansible creates the two pool roots and nothing else.
+
+`bulk/media` from the first dataset plan is empty and no longer managed. Remove it by hand with `zfs destroy bulk/media`.
 
 ---
 

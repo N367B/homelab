@@ -60,6 +60,22 @@
   when: incus_pools.stdout | trim | length == 0
   changed_when: true
 
+- name: List Incus storage pools
+  ansible.builtin.command: incus storage list --format csv --columns n
+  register: incus_pool_names
+  changed_when: false
+  check_mode: false
+
+# Created once and never changed afterwards. Incus refuses a source dataset that is not empty.
+- name: Create extra Incus storage pools
+  ansible.builtin.command:
+    argv: [incus, storage, create, "{{ item.name }}", zfs, "source={{ item.source }}"]
+  loop: "{{ incus_extra_storage_pools }}"
+  loop_control:
+    label: "{{ item.name }}"
+  when: item.name not in incus_pool_names.stdout_lines
+  changed_when: true
+
 - name: Read Incus server settings
   ansible.builtin.command:
     argv: [incus, config, get, "{{ item.key }}"]
