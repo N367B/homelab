@@ -162,10 +162,8 @@
                       data:
                         notification_id: ml350_shutdown
                         title: "{% raw %}{{ 'Le ML350 est toujours allumé' if states('sensor.ml350_power') in ['powered', 'ready'] else 'État du ML350 inconnu' }}{% endraw %}"
-                        message: >-
-                          {% raw %}{% if states('sensor.ml350_power') not in ['powered', 'ready'] %}iLO ne répond plus, l’état du serveur est inconnu.
-                          {% elif request.returncode != 0 %}Première demande par {{ first }}, la seconde n’a pas abouti. {{ request.stderr }}
-                          {% else %}Arrêt demandé par {{ first }} puis par {{ names.get(request.stdout | trim, request.stdout | trim) }}, mais iLO indique encore l’alimentation. Ouvrez la console iLO pour voir où Debian est bloqué.{% endif %}{% endraw %}
+                        # Quoted on one line. Ansible's trim_blocks would eat the newline after a closing raw tag at the end of a line.
+                        message: "{% raw %}{% if states('sensor.ml350_power') not in ['powered', 'ready'] %}iLO ne répond plus, l’état du serveur est inconnu.{% elif request.returncode != 0 %}Première demande par {{ first }}, la seconde n’a pas abouti. {{ request.stderr }}{% else %}Arrêt demandé par {{ first }} puis par {{ names.get(request.stdout | trim, request.stdout | trim) }}, mais iLO indique encore l’alimentation. Ouvrez la console iLO pour voir où Debian est bloqué.{% endif %}{% endraw %}"
             ml350_refresh:
               mode: restart
               sequence:
