@@ -15,9 +15,12 @@ services:
       - .env
     ports:
       - "2283:2283"
+    # Postgres initializes an empty database on the first start. Without these conditions the server starts too early and the deploy fails.
     depends_on:
-      - redis
-      - database
+      redis:
+        condition: service_healthy
+      database:
+        condition: service_healthy
     restart: always
 
   immich-machine-learning:

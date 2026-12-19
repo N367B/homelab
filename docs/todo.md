@@ -5,8 +5,8 @@ Everything still to decide, design or build, from current work to distant goals.
 ## In progress
 
 - [ ] Shut the ML350 down for real from Home Assistant and check that it ends powered off
-- [ ] Test Docker on Incus custom volumes, then deploy a test Immich on the CPU without real photos
-- [ ] Deploy the fixes for truncated database dumps and the false 0 W reading, then check the next nightly backup
+- [ ] Test Immich with a few throwaway photos, from the mobile app and over the VPN, and check that it comes back after a compute reboot
+- [ ] Check the first nightly backup that uses the new database dump script
 
 ## Next
 
