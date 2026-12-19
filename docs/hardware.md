@@ -30,7 +30,7 @@ Validation (test OS, October 2026). The node ran two full days of tests before i
 Memory history:
 
 - 2026-10-26: POST error 207 on P2 DIMM 4, which was then disabled. The CPU 2 sticks were reseated, shuffled and cleaned, and all 8 have worked since.
-- 2026-10-31: one uncorrectable memory error on P2 DIMM 9 (machine check, bank 7) after 2.5 minutes of full CPU load. ASR reset the node. Not reproduced in the hours of tests that followed. The two events hit different slots on CPU 2 and the sticks moved in between, so the stick, the slot and the CPU 2 memory controller are all possible. If it comes back, swap P2 DIMM 9 with a CPU 1 stick and note the positions. A repeat then tells the stick from the slot or the CPU.
+- 2026-10-31: one uncorrectable memory error on P2 DIMM 9 (machine check, bank 7) after 2.5 minutes of full CPU load. ASR reset the node. Not reproduced in the hours of tests that followed. The two events hit different slots on CPU 2 and the sticks moved in between, so the stick, the slot and the CPU 2 memory controller are all possible. Swapping P2 DIMM 9 with a CPU 1 stick is in [todo.md](todo.md), so a repeat tells the stick from the slot or the CPU.
 
 Storage Configuration (Server 1):
 

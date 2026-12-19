@@ -177,7 +177,7 @@ None of these were changed. They are proposals.
 - Nothing checks repository integrity. A weekly `restic check --read-data-subset=5%` on both repositories would catch damaged packs before a restore needs them.
 - A backup that silently stops running sends no alert. `OnFailure` only fires when the unit runs and fails. A daily check on the age of the latest snapshot would cover a stopped timer or a full disk.
 - The offsite run only starts when the local run succeeds, because the unit runs its steps in sequence. A broken local repository therefore also stops the offsite copy.
-- Recovery depends on the age key. Its copies are the admin workstation, Proton Pass and the paper backup. A leftover copy on the edge is due for removal (see [todo.md](todo.md)), so do not count on it.
+- Recovery depends on the age key. Its copies are the admin workstation, Proton Pass and the paper backup. No host holds one.
 - An old, unused Docker volume `adguard_adguard_conf` from June 2026 is still on the edge. It is not backed up and not mounted. Remove it once confirmed unused.
 
 ## What to back up on the other hosts

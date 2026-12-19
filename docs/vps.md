@@ -88,5 +88,5 @@ The edge and the compute node publish through `homelab-notify` with the settings
 
 ## Not implemented
 
-- The external check of the edge is planned (see [todo.md](todo.md)). It can sit behind the same Caddy.
+- The external check of the edge, a WireGuard fallback and a second DNS resolver are planned (see [todo.md](todo.md)). The check can sit behind the same Caddy.
 - The VPS does not run `monitoring_base` and sends no alerts about itself.

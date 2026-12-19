@@ -24,6 +24,8 @@ Everything still to decide, design or build, from current work to distant goals.
 - [ ] Immich on the GPU, with Authentik login
 - [ ] Deploy the other planned apps of [services.md](services.md) one by one and fill in their ports, auth and notes
 - [ ] Set Docker address pools inside the Incus containers
+- [ ] Standardize the user and group IDs of the containers on the edge and inside the guests, so file ownership stays predictable across Docker and restores. Incus already handles the mapping between host and guest
+- [ ] Choose a management UI for the compose stacks, such as Dockge (see [services.md](services.md))
 - [ ] Power schedule for compute. The on and off times and the trigger are missing. The evening backup runs before the shutdown
 - [ ] Clean shutdown of compute below 30 % UPS battery, with compute as a NUT client and a NUT admin account for the beeper and battery tests. Start with a battery test (see [ups.md](ups.md))
 - [ ] Gluetun kill switch health check for qBittorrent
@@ -42,17 +44,22 @@ Everything still to decide, design or build, from current work to distant goals.
 ## Network
 
 - [ ] Dedicated router, then VLANs (Core, Homelab, IoT, Mgmt) and the firewall rules between them (target in [network.md](network.md))
-- [ ] IPv6. Decide whether compute gets a delegated `/64`, and what the edge announces
+- [ ] IPv6. Decide whether compute gets a delegated `/64`, and let the edge send the router advertisements so IPv6 clients get its DNS instead of the one from the Freebox. Check every firewall before publishing a service over IPv6
 - [ ] Manage the switch port profiles in `scripts/switch`. Today they are set by hand (see [network.md](network.md#switch-ports))
 - [ ] Switch admin account, and management over SSH instead of Telnet. An interactive session works but scripted use is untested. Then close Telnet
 - [ ] Tests for the failure paths of `scripts/net-apply` and `scripts/switch` (unconfirmed change, netmask drift, failed save, unreadable output)
 - [ ] Review the Freebox settings (remote API access, WAN ping reply, adblock, Wake-on-LAN, default SSID)
+- [ ] Configure the built-in Wi-Fi of the edge as a network fallback
+- [ ] Check that clients really fall back to the second DNS handed out by DHCP (the Freebox) when the edge is down
+- [ ] Limit the admin services behind Caddy to the VPN instead of the whole LAN
+- [ ] Web UI for the WireGuard peers, if adding them by hand becomes annoying
 - [ ] Measure the throughput of the edge (2.5G) against the 8G line
 - [ ] WireGuard peers for the VPS and other services in `10.99.0.100` to `.199`, recorded in [vpn.md](vpn.md)
 
 ## Identity and secrets
 
-- [ ] Create the family accounts and groups in Authentik and choose the password, passkey and MFA policy
+- [ ] Create the admin and family accounts and groups in Authentik, choose a naming convention, and choose the password, passkey and MFA policy
+- [ ] Keep the exposure policy next to the service definitions, so routing and docs can be checked from one place
 - [ ] Choose per app between native login, OIDC, forward-auth and private access
 - [ ] Jellyfin public or VPN only
 - [ ] Describe how to add a new secret
@@ -84,7 +91,7 @@ Everything still to decide, design or build, from current work to distant goals.
 - [ ] Keep the state on the edge minimal, so a fresh Debian, one Ansible run and one database restore are enough
 - [ ] Document the manual recovery path when the edge is dead
 - [ ] Second DNS resolver on compute or on the VPS, handed out by DHCP. The Freebox takes up to four
-- [ ] VPS as a WireGuard fallback, to reach home when the public IP changed
+- [ ] VPS as a WireGuard fallback, to reach home when the public IP changed. It needs a UDP port in `firewall_open_udp` and forwarding rules
 - [ ] Second edge node for real high availability
 
 ## Compute hardware
@@ -94,5 +101,5 @@ Measurements and history are in [hardware.md](hardware.md) and [cooling.md](cool
 - [ ] Swap P2 DIMM 9 with a CPU 1 stick and note the positions, so a repeat of the memory error tells the stick from the slot or the CPU
 - [ ] Watch for `incusd` being killed right after boot, seen on 1 boot out of 18
 - [ ] Retest the throughput from compute to the workstation against a native Linux host, to rule out WSL
-- [ ] Check the fan policy under load, during recovery, with a warmer inlet and after sustained disk use, and the GPU fallback on the next boot. Aim for the lowest noise within the thermal limits
+- [ ] Check the fan policy and its SSH frequency under load, during recovery, with a warmer inlet and after sustained disk use, and the GPU fallback on the next boot. Aim for the lowest noise within the thermal limits
 - [ ] Turn off PXE and the option ROMs of the unused ML350 network ports at the next visit to the BIOS

@@ -91,8 +91,8 @@ The pool covers one household (about ten devices today) plus guests. Everything 
 | `192.168.7.3` | `compute-ilo` | Server 1 iLO |
 | `192.168.7.10` | `edge` | Server 2 / DNS / ingress / VPN |
 | `192.168.7.11` | `compute` | Server 1 / main baremetal host, routes the `10.10.x.x` subnets |
-| `192.168.7.20` | `shellyplug-1` | Power monitoring / control |
-| `192.168.7.21` | `shellyplug-2` | Power monitoring / control |
+| `192.168.7.20` | `shellyplug-1` | Power monitoring / control. Address set on the plug |
+| `192.168.7.21` | `shellyplug-2` | Power monitoring / control. Address set on the plug |
 | `10.99.0.0/24` | `vpn` | WireGuard remote access clients |
 
 ## Switch Ports

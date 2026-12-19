@@ -57,8 +57,6 @@ Both pools work the same way. Each one is an Incus storage pool with the same na
 - Incus mounts a volume only while an instance uses it. Offsite backups therefore read a ZFS snapshot of the volume, mounted read-only on the host, with Restic. The script comes with the first app.
 - Host datasets outside Incus are not used. Ansible creates no dataset on either pool, Incus owns `fast/incus` and `bulk/incus`.
 
-`bulk/media` from the first dataset plan is empty and no longer managed. Remove it by hand with `zfs destroy bulk/media`.
-
 ---
 
 ## Server 2 (Edge - AM06 Pro)
