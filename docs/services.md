@@ -1,6 +1,6 @@
 # Homelab Services and Routing Directory
 
-Ports, domains and authentication per service. On compute only the Incus UI is in service. The other compute rows are the plan and can change.
+Ports, domains and authentication per service. On compute the Incus UI is in service and Immich is deployed for testing. The other compute rows are the plan and can change.
 
 ## Exposure Legend
 
