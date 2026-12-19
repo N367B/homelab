@@ -1,6 +1,6 @@
 # configure/ Ansible
 
-OS-level configuration for both nodes and the VPS. I run it interactively from the admin workstation. Scheduled `--check` drift detection will run from the edge controller container once monitoring automation is in place.
+OS-level configuration for both nodes and the VPS. I run it interactively from the admin workstation.
 
 ## Usage
 
@@ -51,8 +51,3 @@ Permanent alternative: make `/mnt/c` non-world-writable via `/etc/wsl.conf` (`[a
 | `roles/cloud_vm` | Keeps cloud-init from undoing the hostname and SSH settings. VPS only |
 | `roles/caddy_native` | Caddy from its apt repository with automatic TLS for `caddy_sites`. VPS only |
 | `roles/ntfy_server` | ntfy from its apt repository with declarative accounts for the alerts. VPS only |
-
-## Roadmap
-
-- `baseline`: second ESP sync and GRUB on both SSDs of the compute node
-- Power schedule of the compute node through the iLO, driven by the edge

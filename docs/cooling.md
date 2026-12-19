@@ -4,7 +4,7 @@ The compute node keeps its stock fans and heatsinks. Cooling is tuned through th
 
 ## How it works
 
-The iLO already runs a PID loop per sensor and drives the fans from the fastest one. Two things go wrong with the stock tuning on this machine.
+The iLO already runs a PID loop per sensor and drives the fans from the fastest one. Three things go wrong with the stock tuning on this machine.
 
 - The CPU loops regulate the PECI margin to the throttle point (103 °C on the E5-2690 v4) with a setpoint of -6.00. The iLO lets the dies reach about 97 °C before it speeds the fans up. That is what happened when CPU 1 reached 96 °C in a stress test with the fans at 18-27 %.
 - The iLO cannot see the GPU, the NVMe drives, the disks behind the LSI HBA or the X520 NIC. None of them report through OCSD.
@@ -20,7 +20,7 @@ The edge runs `ml350-fans apply` every 5 minutes from a systemd timer. It pushes
 
 ## Agent policy
 
-These changes have offline tests. The measurements below predate this policy. Check the journal and temperatures after deployment, especially with a warmer inlet.
+This policy is deployed. The measurements below predate it.
 
 - A missing CPU, GPU or NVMe requests 50/255 after 30 s, or immediately if there is no previous reading. A missing disk requests 80 immediately. Each SMART read has a 5 s timeout and a failure only affects that drive. The agent tracks devices seen since startup by their paths or GPU index.
 - A lost reading can keep its last higher demand for up to 5 minutes. After that the fallback applies even if the device has not recovered. A fresh hot reading from any device always wins. The normal delay before lowering the floor still applies.
@@ -63,19 +63,11 @@ Inlet at 21-22 °C. Rows marked quiet use the lowered floors, measured after 30 
 
 The GPU mostly cools itself. At 168 W it sits at 76 °C with the chassis fans at 19 %, and at about 70 °C with them at 63 %. Its own fan still has headroom. Its target is 83 °C and it slows down at 95 °C. Raising the PID 56 setpoint to 45 °C only lowered fan 1 from about 28 % to 24 % once the loop caught up, with the GPU a few degrees warmer, so it stays stock.
 
-Failure tests run on the test OS, each one passed:
-
-- Full combined load with compute to iLO traffic dropped by nftables for 5 minutes: CPU held at 74-77 °C by the iLO alone. The agent logged the failures and pushed again as soon as the iLO was reachable.
-- `kill -9` of the agent: systemd restarted it within 5 s.
-- iLO blocked from the compute node for 200 s: the agent retried once a minute and put everything back as soon as the iLO answered.
-- Host reboot: the iLO went back to stock within 15 s, and the agent pushed the tuning again once it started, about 3.5 minutes later, during POST and boot when there is no load.
-- iLO reset with the agent running: under full CPU load two minutes later, fan 2 regulated between 26 and 32 %, which matches the tuned loop. The stock loop would have stayed at 19 % until about 97 °C.
-- Agent run with a lowered GPU curve during a GPU burn: the floor followed the GPU temperature from 74 to 160 on all four fans.
-- iLO reset with the quiet settings: the fans went back to the stock 47-51, and the agent put every setting back as soon as it started.
+Failure tests on the test OS all passed. They covered `kill -9` of the agent, the iLO cut off from compute for 5 minutes under full load, a host reboot and iLO resets. The iLO alone held the CPUs at 74-77 °C. After a host reboot the stock tuning stays for about 3.5 minutes, until the agent starts.
 
 ## Thresholds
 
-Defaults are in `configure/roles/ml350_fans/defaults/main.yml`. The curves start above the temperatures measured under full load, so the agent stays quiet in normal use.
+Defaults are in `configure/roles/ml350_fans/defaults/main.yml`. The curves start above the temperatures measured under full load. On 2026-12-19 the hottest disk still reached 49 °C at idle, which raises the floor to 40 until it cools by a degree (see [todo.md](todo.md)).
 
 | Part | Floor starts | Full speed | Power off after 2 min | Reference |
 | --- | --- | --- | --- | --- |
@@ -108,10 +100,9 @@ Deploy with `make deploy LIMIT=compute EXTRA="--tags fans"` (agent) and `make de
 ## Limits
 
 - Neither controller resets an unresponsive iLO. A network outage can look the same and a reset clears the active tuning. While SSH is down the agent can still request a clean host shutdown if fresh readings confirm a critical temperature. If the iLO itself hangs, fan response is unknown.
-- If the agent cannot update its state in `/run`, it logs a warning and keeps checking temperatures with the timers in memory. Restarting it then risks losing recent timer changes. The first upgrade from the old shared timer starts new per-device timers.
+- If the agent cannot update its state in `/run`, it logs a warning and keeps checking temperatures with the timers in memory. Restarting it then risks losing recent timer changes.
 - A kernel I/O stall can keep `smartctl` stuck even after the timeout. The watchdog requests a restart after 180 s without a heartbeat. Repeated stalls can interrupt host monitoring.
 - A device that returns under a new path can leave the old path marked missing. Check that all expected devices are present and healthy before running `sudo systemctl restart ml350-fans-agent` on compute to rebuild the list.
-
 - The LSI HBA (40 mm fan on the heatsink) and the X520 NIC have no readable temperature. They rely on the PCI zone loops of the iLO, which keep their setpoints with the quiet settings.
 - If the iLO resets while both the edge and the compute agent are down, the stock tuning stays until one of them is back. The CPUs then run up to about 97 °C, which is still inside Intel limits, and throttle by themselves above that. Both controllers normally reapply the CPU settings every 5 minutes when SSH is available.
 - If the agent dies while the host keeps working, the last floor and the quiet settings stay in place until the next host reboot or iLO reset. Nothing then watches the disks, the NVMe drives or the GPU. The iLO tuning still protects the CPUs and memory, and the iLO goes back to its louder stock floors at the next reset.

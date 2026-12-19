@@ -62,8 +62,6 @@ Current workflow:
 
 > The client `Address` and the peer's `AllowedIPs` on the edge node must be the same `/32`. WireGuard drops every packet whose source address falls outside the peer's `AllowedIPs`, so a mismatch produces a healthy-looking handshake with zero usable traffic. `sudo wg show` on the edge node will report a recent handshake and a transfer counter stuck at a few hundred bytes.
 
-This stays simple and Git-backed for now. A self-service peer UI can be added later if manual onboarding becomes annoying.
-
 ## Creating Client Keys
 
 Linux/WSL:
@@ -74,22 +72,7 @@ chmod 600 client-private.key
 cat client-public.key
 ```
 
-Windows with the official WireGuard app:
-
-- Open WireGuard.
-- Click `Add Tunnel`.
-- Choose `Add empty tunnel`.
-- The app generates the private/public keypair.
-- Copy only the public key into `wireguard_peers`.
-- Fill the rest of the tunnel config after the peer is deployed.
-
-iOS/Android with the official WireGuard app:
-
-- Add a new tunnel.
-- Create from scratch.
-- The app generates the private/public keypair.
-- Copy only the public key into `wireguard_peers`.
-- Fill the rest of the config or import a generated QR/config later.
+On Windows, iOS and Android, add an empty tunnel in the official WireGuard app. It generates the keypair. Copy only the public key into `wireguard_peers`, and fill in the rest of the tunnel once the peer is deployed.
 
 ## Client Config Shape
 
@@ -142,6 +125,4 @@ Peers are masqueraded, so LAN hosts see VPN traffic as coming from `192.168.7.10
 ## Notes
 
 - The Freebox forwards `51820/udp` to `192.168.7.10` for external VPN access.
-- AdGuard can be used as DNS over the tunnel via `192.168.7.10`.
 - `AllowedIPs = 192.168.7.0/24, 10.10.0.0/16, 10.99.0.1/32` covers the main LAN, the routed homelab subnets (see `network.md`) and the edge end of the tunnel, not a broad `10.0.0.0/8`. At home those ranges are the local LAN, so the tunnel would send local traffic out to the public IP and back in through hairpin NAT. Leave the tunnel down on the home network: AdGuard split-horizon already resolves service names to the internal ingress.
-- Admin/internal services can later require VPN source ranges instead of broad LAN access.

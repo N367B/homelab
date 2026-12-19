@@ -88,9 +88,5 @@ The edge and the compute node publish through `homelab-notify` with the settings
 
 ## Not implemented
 
-These planned uses must fit next to ntfy. None of them exists yet.
-
-- External uptime check of the edge, for example Uptime Kuma behind the same Caddy
-- WireGuard rendezvous fallback, which needs a UDP port in `firewall_open_udp` and forwarding rules
-- Secondary DNS. systemd-resolved only binds 127.0.0.53 and 127.0.0.54, so a public resolver can still take port 53
-- The VPS does not run `monitoring_base` and sends no alerts about itself
+- The external check of the edge is planned (see [todo.md](todo.md)). It can sit behind the same Caddy.
+- The VPS does not run `monitoring_base` and sends no alerts about itself.

@@ -11,7 +11,6 @@
 - Why native RAID1 instead of mdadm: BTRFS checksums every block. With native RAID1 it knows about both copies, so a failed checksum is healed automatically from the good disk and `btrfs scrub` repairs proactively. On top of mdadm it could only detect corruption, not repair it. Also one less layer to manage.
 - Known tradeoff: if a disk dies completely, boot requires adding `rootflags=degraded` once at the GRUB prompt via iLO console. Accepted and documented in `bootstrap.md`.
 - Two-device RAID1 degraded handling is a known sharp edge: while degraded, new writes can land as `single`-profile chunks, and the array should be returned to full RAID1 promptly rather than left running degraded across reboots. Recovery path: boot `degraded`, `btrfs replace` the dead disk, then confirm `btrfs filesystem usage /` shows no `single` chunks. Avoid repeated degraded reboots.
-- Install path: the Debian installer sets up BTRFS on the first SSD only. The second device is added and converted to RAID1 on first boot with `btrfs device add` + `btrfs balance -dconvert=raid1 -mconvert=raid1`. The conversion must leave Data, Metadata, and System all at RAID1 with zero `single` chunks remaining. `bootstrap.md` verifies this with `btrfs filesystem usage /`.
 - Subvolumes: root stays on the `@rootfs` subvolume made by the installer. Snapper adds `/.snapshots` below it. The host holds no data of its own (pools are on ZFS, config is in git), so there is no separate `@home`, `@var` or `@log`.
 - Snapshots: `snapper` config `root` with the Debian apt hook, so every apt run gets a pre and post snapshot. No timeline snapshots. Up to 20 numbered snapshots are kept. There is no grub-btrfs boot menu. Rolling back means booting a snapshot from the GRUB prompt or restoring files from `/.snapshots`.
 - Scrub: monthly `btrfs scrub` through a systemd timer managed by Ansible. This is what actually triggers self-healing
@@ -74,11 +73,3 @@ Both pools work the same way. Each one is an Incus storage pool with the same na
 - Swap: zram
 - Mount Point: `/`
 - Purpose: Host OS Debian 13, baremetal Docker containers (Caddy, Authentik, AdGuard, ...)
-
----
-
-## File Permissions Strategy (UID/GID)
-
-On compute, Incus maps volume ownership itself (see [App data on compute](#app-data-on-compute)). What follows is about the IDs inside guests and on the edge.
-
-Container UID/GID allocation is still being standardized. Service-owned data should stay predictable across Docker, Incus, and backup restores.

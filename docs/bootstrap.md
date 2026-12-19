@@ -16,7 +16,7 @@ Set in the RBSU (F9 at POST):
 
 - Boot mode UEFI, no legacy boot.
 - Secure Boot off. ZFS and the NVIDIA driver are DKMS modules that are not signed, and a Secure Boot kernel refuses to load them. It is off today.
-- The embedded SATA controller in AHCI mode. The November BIOS screen showed AHCI even though the POST still logged `1785-Slot 0 Drive Array Not Configured`. Check the setting directly.
+- The embedded SATA controller in AHCI mode. Linux confirms it, even though the POST may log `1785-Slot 0 Drive Array Not Configured`.
 - PXE and option ROMs off on the four unused LOM ports (`eno1`-`eno4`). This shortens POST, which takes about 3.5 minutes from power on to SSH today.
 - Power on after a power loss: restore the last power state.
 - ASR (Automatic Server Recovery) stays enabled. It rebooted the node after the October 2026 memory error instead of leaving it hung.
@@ -26,7 +26,7 @@ iLO:
 - Static IP `192.168.7.3`, strong password (stored in Proton Pass).
 - iLO account `fanctl` with its SSH key, used by the cooling role and the IML watcher on the edge. It survives an OS reinstall but not an iLO factory reset (see `cooling.md`).
 
-Wake-on-LAN does not work on this node. The X520 reports `Supports Wake-on: d` and the LOM ports that support it are not cabled. The node is powered on through the iLO (`start /system1` in its SSH CLI, or the power button of the web UI) or with the front button.
+Wake-on-LAN does not work on this node. See [network.md](network.md#powering-the-compute-node-on) for the ways to power it on.
 
 ### 2. Know the disks
 
@@ -112,7 +112,7 @@ sudo apt install -y python3 python3-apt
 
 Reboot if the upgrade installed a new kernel. DKMS builds ZFS and the NVIDIA driver for the installed kernels, and the first Ansible run loads ZFS in the running one.
 
-`python3` (module interpreter) and `python3-apt` (the `apt` module) are what Ansible needs. Everything else, including the extra Debian components, ZFS, the NVIDIA driver and Incus, comes from Ansible. On the admin workstation, install `sops` from <https://github.com/getsops/sops/releases>.
+`python3` (module interpreter) and `python3-apt` (the `apt` module) are what Ansible needs. Everything else, including the extra Debian components, ZFS, the NVIDIA driver and Incus, comes from Ansible. The admin workstation needs the tools listed in [workstation.md](workstation.md).
 
 #### Static IP
 
@@ -151,7 +151,7 @@ sudo efibootmgr --create --disk /dev/disk/by-id/ata-SAMSUNG_MZ7LM240HMHQ-00005_<
 sudo efibootmgr -v                     # two debian entries, one per SSD
 ```
 
-A GRUB package update only rewrites the first ESP. Repeat the copy after one until the baseline role keeps both in sync (see `todo.md`).
+A GRUB or shim update only rewrites the first ESP. Run `mirror.sh sync` after one, as described in the [compute guide](../bootstrap/README.md#mirror-and-hand-off-to-ansible).
 
 ### 5. Manual key injection (from admin workstation)
 
@@ -232,19 +232,8 @@ ssh edge 'docker restart caddy'
   - `nvme0n1p1` 1 GiB ESP (FAT32)
   - `nvme0n1p2` rest, single BTRFS partition mounted at `/` (the installer puts it in the `@rootfs` subvolume)
 - Software selection: same as Server 1 (minimal + SSH server)
-- Console fallback: HDMI + USB keyboard. Built-in WiFi is configured as a network fallback (config TBD).
+- Console fallback: HDMI + USB keyboard. The built-in Wi-Fi is not configured
 
 ### 2. First boot + key injection
 
 Same as Server 1 steps 4 and 5, but skip the RAID1 conversion and the second ESP because this node has a single drive. The LAN interface is `enp4s0` and the address `192.168.7.10`.
-
----
-
-## Decisions
-
-- Admin username: `noe` on both nodes, key-only SSH, passwordless sudo
-- Hostnames: `compute` (Server 1) and `edge` (Server 2), matching the DNS names in `network.md`
-
-## Open items
-
-- Exact wifi-fallback config on Server 2

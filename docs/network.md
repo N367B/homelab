@@ -1,11 +1,10 @@
 # Network Plan
 
-The lab runs on one flat LAN, `192.168.7.0/24`, served by the Freebox. Compute hosts the Incus bridge at `10.10.20.1/24` with outbound NAT. Direct access from the LAN to the lab subnets still needs routes via compute. WireGuard clients use `10.99.0.0/24`.
+The lab runs on one flat LAN, `192.168.7.0/24`, served by the Freebox. Compute hosts the Incus bridge at `10.10.20.1/24` with outbound NAT. Static routes on the Freebox and the edge give the LAN direct access to it. WireGuard clients use `10.99.0.0/24`.
 
-The earlier design used `10.0.0.0/8` split into one `/16` per purpose. It is kept in the history section at the bottom as the target for the day a dedicated router joins the lab.
+The earlier design used `10.0.0.0/8` split into one `/16` per purpose. It is kept at the bottom as the target for the day a dedicated router joins the lab, which is also when VLANs come.
 
 Public addresses are not tracked here. They change over time and do not need to live in the repo.
-
 
 ---
 
@@ -43,14 +42,14 @@ The `192.168.7.0/24` block was chosen for its rarity. The usual home blocks (`19
 | `10.10.40.0/24` | Apps | Docker endpoints and routed service IPs, routed by compute | Locked, not deployed |
 | `10.99.0.0/16` | Edge zone | Owned by the edge node. The VPN is its first `/24`, the rest is kept for networks the edge may host later (guest VPN, DMZ) | Reserved |
 | `10.99.0.0/24` | VPN | WireGuard remote access clients, inside the edge zone | Locked |
-| `10.0.0.0/16` | Infrastructure of the `/8` plan | Free here, matches the history section | Reserved |
+| `10.0.0.0/16` | Infrastructure of the `/8` plan | Free here, matches the target design | Reserved |
 
 How to read the ranges: the second octet names the purpose (`0` infrastructure, `10` lab, `20` IoT, `99` edge and VPN), and `10.32.0.0/12` is the DHCP space of the `/8` plan. Today all of them live in `192.168.7.0/24`. The infrastructure keeps the last octets of the `/8` plan (`.1` gateway, `.2` switch, `.3` iLO, `.10` edge), so moving it is a prefix change. The IoT devices and the DHCP clients get new addresses in their ranges. Each purpose has one owner: the Freebox for the LAN, the compute node for the lab, the edge node for its zone.
 
 The deployed Incus subnet (`10.10.20.0/24`) is reached through two static routes via compute (`192.168.7.11`). Only deployed subnets are routed so traffic to unused `10.10.x.x` ranges cannot bounce back to the Freebox in a loop. Add another `/24` entry when VMs (`10.10.30.0/24`) or apps (`10.10.40.0/24`) go live on compute.
 
 - On the Freebox, `10.10.20.0/24` via `192.168.7.11` lets LAN clients reach `10.10.20.1` (verified from the workstation via ICMP redirect).
-- On the edge node, `10.10.20.0/24` via `192.168.7.11` is declared in `configure/group_vars/edge_nodes.yml` and managed by the Ansible `network` role so Caddy and WireGuard clients talk to containers directly on the LAN without looping through the Freebox. It still needs to be deployed on the live edge node.
+- On the edge node, `10.10.20.0/24` via `192.168.7.11` is declared in `configure/group_vars/edge_nodes.yml` and managed by the Ansible `network` role so Caddy and WireGuard clients talk to containers directly on the LAN without looping through the Freebox.
 
 Traffic to `10.10.20.0/24` succeeds while compute is powered on. While compute is off, the static route stays in the edge routing table so packets fail locally instead of going to the Freebox.
 
@@ -107,23 +106,6 @@ The SFP+ ports of the XikeStor SKS8300-8X use an explicit media profile. A profi
 
 `scripts/switch` only manages the management address and default route. The port profiles are set by hand on the switch, so save after every change and check them after a power loss.
 
-## Open Items
-
-Listed here so they stay visible.
-
-- [x] Static route for `10.10.20.0/24` via compute on the Freebox (verified from the workstation to `10.10.20.1` via ICMP redirect)
-- [ ] Deploy and validate the Ansible-managed `10.10.20.0/24` route on the live edge node (and test against a real container once one runs on `incusbr0`)
-- [ ] Home Assistant Shelly integrations still point at the former `10.20.1.10` and `.11`: reconfigure them once the plugs are back on the Wi-Fi
-- [ ] Shelly plugs: fixed address on the device or a Freebox static lease. Freebox leases live outside git, so record them in this file
-- [x] Freebox IPv6 prefix firewall: on. Inbound ports open one by one when a service needs them. The edge firewall also limits SSH and DNS to the LAN, the lab subnets, the VPN and IPv6 link-local
-- [ ] Freebox settings to review: remote API access, WAN ping reply, adblock, Wake-on-LAN, default SSID
-- [ ] Throughput of the edge node (2.5G) against the 8G line (see Public Entrypoint)
-- [ ] Switch hardening: admin account and telnet
-- [ ] Set Docker address pools inside the Incus containers
-- [ ] Secondary DNS on the compute node: add `192.168.7.11` to the DHCP DNS list (the Freebox takes up to 4)
-- [ ] Peers for the VPS (WireGuard rendezvous) and other services in `10.99.0.100` - `.199`, recorded in `vpn.md`
-- [ ] Fallback DNS handed out by DHCP (see DHCP and Local DNS)
-
 ## Edge Network Configuration
 
 The Ansible role `network` owns the LAN configuration of the edge. `/etc/network/interfaces` holds the loopback and an include, and `/etc/network/interfaces.d/lan` holds the interface, the address, the gateway, the DNS servers and any extra IPv4 static routes declared in `lan_routes`. Address and gateway changes are written to disk only, and `scripts/net-apply/apply.sh` moves a running node to them with an automatic revert that also puts the previous file back.
@@ -159,7 +141,7 @@ Console fallback: write the stanza of `/etc/network/interfaces.d/lan` by hand, k
 
 Switch: set the address, netmask and gateway in `configure/group_vars/switch.yml`, then `SWITCH_HOST='fe80::<eui64-of-its-mac>%eth0' make switch-check` and `make switch`. The credentials come from `SWITCH_USER` and `SWITCH_PASS`. The script compares the running and the startup configuration, removes extra default routes, saves, and reads the startup-config back.
 
-Firmware notes for the switch: SSH refuses `exec`, so scripts talk Telnet through an interactive session. `config` enters configuration mode from `Switch#`. A `?` at the end of a line is executed, not shown as help. `write` asks for `y`. A wrong login locks the console for two minutes and SSH allows one connection at a time, so the script logs in once per run. `ip address ... secondary` is not supported.
+Firmware notes for the switch: SSH refuses `exec`, so scripts talk Telnet through an interactive session and Telnet stays open on the LAN. `config` enters configuration mode from `Switch#`. A `?` at the end of a line is executed, not shown as help. `write` asks for `y`. A wrong login locks the console for two minutes and SSH allows one connection at a time, so the script logs in once per run. `ip address ... secondary` is not supported.
 
 ## DNS and Domains
 
@@ -175,15 +157,7 @@ Public DNS target:
 
 Cloudflare must stay DNS-only. No Cloudflare proxying.
 
-Public records should point to the home connection. Because the public IP may be dynamic, DDNS is required.
-
-DDNS target:
-
-- Runs as a Docker Compose service on the edge node (`apps/edge/ddns`).
-- Current pick: `favonia/cloudflare-ddns` (pinned), updates the `{{ homelab_domain }}` apex A record.
-- Cloudflare API token stored through SOPS.
-
-Internal DNS should use the same service names where possible. For example, `photos.{{ homelab_domain }}` should resolve internally to the LAN ingress address instead of forcing local clients out through public DNS and hairpin NAT.
+DDNS runs on the edge as the `apps/edge/ddns` stack, because the public IP may change.
 
 ## DHCP and Local DNS
 
@@ -202,57 +176,15 @@ The Freebox serves DHCP, so every phone and TV keeps its lease when the edge nod
 
 ## Public Entrypoint
 
-Public traffic enters through the edge node first.
+Public traffic enters through the edge node at `192.168.7.10`. [routing.md](routing.md) has the forwarded ports, the split-horizon DNS and the rules for non-HTTP traffic. [services.md](services.md) has the exposure of each service.
 
-- Public `80/tcp`, `443/tcp`, and `443/udp` forward from the Freebox to `192.168.7.10`. UDP 443 enables HTTP/3. Clients fall back to HTTP/2 over TCP when unavailable.
-- Non-HTTP public ports also enter through the edge node first when practical.
-
-Entrypoint address:
-
-- `192.168.7.10`: edge node
-
-Note: the edge node has a 2.5G NIC while the main network is 10G and the internet connection is up to 8G. The single-entrypoint model is still preferred because it is simpler and safer. Revisit only if throughput becomes a real limit.
-
-## Public vs Internal Services
-
-Some services are expected to be publicly reachable, for example:
-
-| Service   | Example domain                  | Initial exposure |
-| --------- | ------------------------------- | ---------------- |
-| Jellyfin  | `jellyfin.{{ homelab_domain }}` | Public candidate |
-| Immich    | `photos.{{ homelab_domain }}`   | Public candidate |
-| Nextcloud | `cloud.{{ homelab_domain }}`    | Public candidate |
-
-Admin and infrastructure tools (AdGuard, Dockge, the *arr stack, qBittorrent, Ollama API, ...) are internal-only / VPN-only. Their domains resolve to the edge via AdGuard split-horizon. The public wildcard record resolves them too, and Caddy answers 403 to sources outside the private ranges. See `services.md` for the per-service exposure table.
-
-Final exposure policy should eventually live close to the service definitions, so routing and documentation can be checked from one place.
-
-Raw application ports are not user-facing, even on the LAN. LAN clients should use service domains through Caddy. On the edge node, Caddy uses host networking and local services are reached over loopback. On compute, host firewalls should allow backend ports only from the edge node IP.
-
-## Non-HTTP Traffic
-
-For game servers or proprietary protocols, forward the public port to the edge node first, then forward/NAT to the service host if needed. Direct forwarding to compute is an exception, not the default.
-
-## Split-Horizon DNS
-
-Target behavior:
-
-- External clients resolve public services to the home public address.
-- Internal LAN or VPN clients resolve the same names to the internal ingress address.
-- Internal-only services resolve only inside AdGuard Home.
-
-This avoids relying on hairpin NAT and keeps local traffic local.
+The edge node has a 2.5G NIC while the internet connection is up to 8G. The single entrypoint is still preferred because it is simpler and safer. Revisit only if throughput becomes a real limit.
 
 ## IPv6 Notes
 
-IPv6 service exposure is deferred.
+The Freebox owns the router advertisements and the prefix firewall, which is on. Inbound ports open one by one when a service needs them. The edge firewall also limits SSH and DNS to the LAN, the lab subnets, the VPN and IPv6 link-local.
 
-Before enabling public `AAAA` records for services, firewall behavior must be verified on the edge node, the ISP box, and the hosts themselves. IPv6 does not rely on NAT for safety.
-
-Longer-term goal:
-
-- Stop relying on Freebox IPv6 Router Advertisements if they prevent custom DNS control.
-- Have the edge node provide controlled IPv6 RA with custom DNS.
+DDNS publishes no `AAAA` record for the home domain. Before adding one, check the firewall on the Freebox, the edge and the host itself, since IPv6 does not rely on NAT for safety.
 
 ## Powering the Compute Node On
 
@@ -264,12 +196,12 @@ Server 1 is meant to be off when unused, but Wake-on-LAN cannot wake it. Its X52
 
 ---
 
-## History and Target
+## Target
 
 <details>
   <summary>Target design: routed /8 plan, for a dedicated router</summary>
 
-This is the plan the lab used with the Livebox, and the layout to return to once a router that handles VLANs and inter-VLAN routing sits behind the Freebox. The whole lab lived in `10.0.0.0/8`, one `/16` per purpose.
+This is the layout to return to once a router that handles VLANs and inter-VLAN routing sits behind the Freebox. The whole lab lives in `10.0.0.0/8`, one `/16` per purpose.
 
 | Range | Name | Purpose |
 | --- | --- | --- |
@@ -278,19 +210,7 @@ This is the plan the lab used with the Livebox, and the layout to return to once
 | `10.20.0.0/16` | IoT | Shelly plugs, relays, smart devices |
 | `10.32.0.0/12` | DHCP clients | Normal clients, Wi-Fi devices, temporary machines |
 
-| IP / Range | Name | Role |
-| --- | --- | --- |
-| `10.0.0.1` | `gateway` | Livebox / default gateway |
-| `10.0.0.2` | `switch` | Main switch management |
-| `10.0.0.3` | `compute-ilo` | Server 1 iLO |
-| `10.0.0.10` | `edge` | Server 2 / DNS / ingress |
-| `10.10.10.10` | `compute` | Server 1 / main baremetal host |
-| `10.10.20.0/24` | `incus` | Incus system containers |
-| `10.10.30.0/24` | `vms` | Virtual machines |
-| `10.10.40.0/24` | `apps` | Docker application endpoints / routed service IPs |
-| `10.20.1.10` | `shellyplug-1` | Power monitoring / control |
-| `10.20.1.11` | `shellyplug-2` | Power monitoring / control |
-| `10.99.0.0/24` | `vpn` | WireGuard remote access clients |
+The `/24` subnets of the lab and the VPN stay as they are today.
 
 Ways to get back to it, each adds one device to the path:
 
@@ -300,32 +220,5 @@ Ways to get back to it, each adds one device to the path:
 The Freebox hands out 8 IPv6 `/64` prefixes with a configurable next hop, which is the way to give a downstream router or the compute node routed IPv6.
 
 Freebox bridge mode would hand the public IP to one device and make it the router for the household. The edge node would then carry the whole connection.
-
-</details>
-
-<details>
-  <summary>Previous networks</summary>
-
-Orange Livebox with `10.0.0.0/8` (see the target design above), preceded by `192.168.1.0/24`.
-
-Local subnet: `192.168.1.0/24`
-
-| Range                              | Purpose                            |
-| ---------------------------------- | ---------------------------------- |
-| `192.168.1.0` to `192.168.1.20`    | Core infrastructure and management |
-| `192.168.1.11` to `192.168.1.99`   | DHCP pool                          |
-| `192.168.1.100` to `192.168.1.199` | Reserved homelab static range      |
-| `192.168.1.200` to `192.168.1.255` | Reserved miscellaneous             |
-
-Old allocations:
-
-| IP              | Role         |
-| --------------- | ------------ |
-| `192.168.1.1`   | Gateway      |
-| `192.168.1.7`   | iLO          |
-| `192.168.1.100` | Baremetal IP |
-| `192.168.1.251` | ShellyPlug 1 |
-| `192.168.1.252` | ShellyPlug 2 |
-| `192.168.1.254` | Switch       |
 
 </details>
