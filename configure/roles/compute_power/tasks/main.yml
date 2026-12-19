@@ -85,13 +85,22 @@
                 - action: homeassistant.update_entity
                   target:
                     entity_id: sensor.ml350_power
-                - condition: state
-                  entity_id: sensor.ml350_power
-                  state: powered
-                  for: "00:10:00"
-                - action: shell_command.ml350_short_press
-                  response_variable: press
-                  continue_on_error: true
+                - if:
+                    - condition: state
+                      entity_id: sensor.ml350_power
+                      state: powered
+                      for: "00:10:00"
+                  then:
+                    - action: shell_command.ml350_short_press
+                      response_variable: press
+                      continue_on_error: true
+                  else:
+                    - action: persistent_notification.create
+                      data:
+                        notification_id: ml350_shutdown
+                        title: ML350
+                        message: Appui non envoyé. Le serveur doit être sous tension sans SSH depuis dix minutes.
+                    - stop: Recovery condition no longer met
                 - action: persistent_notification.create
                   data:
                     notification_id: ml350_shutdown
