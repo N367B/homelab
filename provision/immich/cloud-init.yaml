@@ -1,0 +1,11 @@
+#cloud-config
+# Just enough for Ansible to log in. Everything else comes from configure/.
+packages: [openssh-server, python3, sudo]
+package_update: true
+users:
+  - name: noe
+    shell: /bin/bash
+    sudo: ALL=(ALL) NOPASSWD:ALL
+    ssh_authorized_keys:
+      - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEkuYBYtb+I4Smu5BKJOS0rHLkzzZRl+XJ6RCM+W1ULj noe@homelab
+      - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAkAJwjNzEzBbmgFFUaYGZyahRaWh0593LuADF5po6gN noe@omnibook

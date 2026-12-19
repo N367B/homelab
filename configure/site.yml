@@ -4,8 +4,9 @@
 # Drift detection (scheduled from the edge controller container):
 #   ansible-playbook site.yml --check --diff
 
+# App guests are disposable containers and get none of the host setup.
 - name: Baseline for all nodes
-  hosts: all
+  hosts: all:!app_guests
   become: true
   roles:
     - baseline
@@ -68,6 +69,14 @@
     - { role: incus_host, tags: [incus] }
     - { role: compute_power, tags: [compute_power] }
     - { role: ml350_fans, ml350_fans_mode: agent, tags: [fans] }
+
+# Created by OpenTofu first, see provision/README.md.
+- name: App guests — Docker and their compose stack
+  hosts: app_guests
+  become: true
+  roles:
+    - docker_host
+    - compose_stacks
 
 # First run with `make bootstrap LIMIT=vps`, see docs/vps.md.
 - name: VPS — public ntfy server

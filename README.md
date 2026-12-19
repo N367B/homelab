@@ -70,7 +70,7 @@ Architecture, decisions, runbooks, and open questions
 
 ### provision/
 
-OpenTofu for the disposable Incus storage test on compute
+OpenTofu for Incus on compute. Immich and a disposable storage test
 
 ### configure/
 

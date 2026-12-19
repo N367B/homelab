@@ -10,6 +10,7 @@ One directory per stack, grouped by node. Secrets are never stored here in plain
 | `edge/authentik` | edge | Identity provider with OIDC, backed by postgresql + server + worker. Blueprints rendered by Ansible define the provider objects |
 | `edge/homeassistant` | edge | Home Assistant core, host-networked for local integrations |
 | `edge/unbound` | edge | Recursive DNS resolver with DNSSEC on `127.0.0.1:5335`, used by AdGuard as its upstream |
+| `compute/immich` | Incus container `immich` on compute | Photos. The container and its volumes come from OpenTofu, see [provision](../provision/README.md#immich). Not deployed yet |
 
 AdGuard sends cache misses to Unbound on `127.0.0.1:5335` on edge. Unbound resolves names recursively, validates DNSSEC and can serve cached answers for up to an hour after expiry if refreshing takes longer than 1.8 seconds. Recursive queries to authoritative servers use plain DNS.
 
@@ -25,7 +26,7 @@ Image tags use explicit Renovate-managed versions. Avoid `latest`: Renovate is t
 
 ## Deploying
 
-Stacks are deployed by the `compose_stacks` Ansible role, driven by the `compose_stacks` list in `configure/group_vars/`, not by hand. For each stack it copies the files to `/opt/stacks/<name>/`, renders `.env` from the SOPS secret, decrypts on the controller so the age key never reaches the node, and runs `docker compose up`. A deploy is just:
+Stacks are deployed by the `compose_stacks` Ansible role, driven by the `compose_stacks` list in `configure/group_vars/` or `configure/host_vars/`, not by hand. For each stack it copies the files to `/opt/stacks/<name>/`, renders `.env` from the SOPS secret, decrypts on the controller so the age key never reaches the node, and runs `docker compose up`. A deploy is just:
 
 ```sh
 cd configure && ansible-playbook site.yml --limit edge

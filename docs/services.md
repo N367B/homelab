@@ -40,7 +40,7 @@ These services run 24/7 on the edge node and handle network ingress, identity, a
 | --- | --- | --- | --- | --- | --- |
 | Nextcloud | 8080 | `cloud.{{ homelab_domain }}` | Public | Native + SSO |
 | Paperless-ngx | 8000 | `docs.{{ homelab_domain }}` | Public | Authentik |
-| Immich | 2283 | `photos.{{ homelab_domain }}` | Public | Native + SSO | Machine learning on RTX 3060. First compute app |
+| Immich | 2283 | `photos.{{ homelab_domain }}` | Public | Native + SSO | Code in [provision](../provision/README.md#immich), tested but not deployed yet. LAN only and CPU only for now. The domain, SSO and machine learning on the RTX 3060 come later |
 | Oikos | 3000 | `family.{{ homelab_domain }}` | Public | Authentik | Family planner |
 
 ## AI and Lab (Server 1 - ML350 Gen9)
