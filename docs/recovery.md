@@ -26,7 +26,7 @@ The nightly run makes two snapshots in each repository.
 | `edge-files` | `/opt/stacks` (compose files, rendered env files, app config such as Home Assistant), the Caddy data and config volumes (ACME account and certificates), the AdGuard work volume |
 | `authentik-db` | `authentik.dump`, a `pg_dump --format custom` of the Authentik database |
 
-Paths are stored as absolute paths, so a restore into `--target /x` puts `/opt/stacks` under `/x/opt/stacks`.
+Paths are stored as absolute paths, so a restore into `--target /x` puts `/opt/stacks` under `/x/opt/stacks`. Dump jobs run through Restic `--stdin-from-command`, so a failing dump leaves no snapshot and fails the unit.
 
 ## Restore on the edge itself
 
@@ -175,7 +175,6 @@ Both copies restore and the Authentik dump loads. What has not been tested is a 
 None of these were changed. They are proposals.
 
 - Nothing checks repository integrity. A weekly `restic check --read-data-subset=5%` on both repositories would catch damaged packs before a restore needs them.
-- A dump that fails half way still becomes a snapshot. The runner pipes `pg_dump` into `restic backup --stdin`, so a failing `pg_dump` leaves a truncated `authentik.dump` in the repository. The unit then fails and sends an alert, but the bad snapshot stays and counts in the retention. Restic 0.18 on the edge supports `--stdin-from-command`, which discards the snapshot when the command fails.
 - A backup that silently stops running sends no alert. `OnFailure` only fires when the unit runs and fails. A daily check on the age of the latest snapshot would cover a stopped timer or a full disk.
 - The offsite run only starts when the local run succeeds, because the unit runs its steps in sequence. A broken local repository therefore also stops the offsite copy.
 - Recovery depends on the age key. Its copies are the admin workstation, Proton Pass and the paper backup. A leftover copy on the edge is due for removal (see [todo.md](todo.md)), so do not count on it.
