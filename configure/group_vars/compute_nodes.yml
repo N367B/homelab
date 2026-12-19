@@ -57,14 +57,18 @@ zfs_pools:
 # A quarter of the 256 GB. The rest goes to containers, the GPU workloads and zram.
 zfs_arc_max_gib: 64
 
-# App data lives in Incus custom volumes, see docs/storage.md. Incus creates fast/incus itself.
-# bulk/incus is made here first so every volume on bulk inherits 1M records, which suit photos and media.
-zfs_datasets:
-  - { name: bulk/incus, properties: { recordsize: 1M } }
+# App data lives in Incus custom volumes, see docs/storage.md. Incus creates fast/incus and bulk/incus itself.
+zfs_datasets: []
 
 # Second Incus pool next to the default one on fast. Volumes pick fast or bulk by pool name.
 incus_extra_storage_pools:
   - { name: bulk, source: bulk/incus }
+
+# Defaults for new volumes. Shifted volumes keep plain IDs on disk and Incus maps them with idmapped mounts,
+# so no recursive chown and the same volume works in any container or VM. Bulk gets 1 MiB records for large files.
+incus_storage_pool_config:
+  fast: { volume.security.shifted: "true" }
+  bulk: { volume.security.shifted: "true", volume.zfs.blocksize: 1MiB }
 
 # Both NVMe drives get the NVMe temperature limits in smartd.
 smartd_nvme_devices: [/dev/nvme0, /dev/nvme1]

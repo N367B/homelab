@@ -30,7 +30,7 @@ Running list of everything still to decide, design, or build. Ordered roughly fr
 - [x] App data layout: Incus custom volumes on the `fast` or `bulk` Incus pool, one set per app (see [storage.md](storage.md#app-data-on-compute))
 - [x] UID/GID across host and Incus: Incus shifts ownership of custom volumes, so the host needs no scheme. Docker users inside a guest are still per app
 - [ ] Source a USB HDD for Local 2 backups (size? budget?)
-- [ ] Decide ZFS native snapshots tool (Sanoid/Syncoid? zfs-autosnapshot? custom?)
+- [x] Snapshots: Incus `snapshots.schedule` per volume, not a separate ZFS tool, since Incus owns the datasets (see [storage.md](storage.md#app-data-on-compute))
 
 ## 3. Network
 
