@@ -1,6 +1,6 @@
 # Identity and Access
 
-Status: Authentik chosen.
+Status: Authentik deployed on the edge.
 
 ## Decisions
 
@@ -17,7 +17,7 @@ Status: Authentik chosen.
 
 Authentik is the central identity provider for services that need SSO.
 
-Auth is chosen per service. Forward-auth is not used yet, its Caddy snippet is commented out in the Caddyfile.
+Auth is chosen per service. Forward-auth is not used yet. Its Caddy snippet is commented out in the Caddyfile.
 
 | Auth mode | Use when |
 | --- | --- |

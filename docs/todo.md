@@ -6,8 +6,7 @@ Ordered by what comes next. Delete an item when it is done, git keeps the histor
 
 - [ ] Shut the ML350 down for real from Home Assistant and check that it ends powered off
 - [ ] Test Docker on Incus custom volumes, then deploy a test Immich on the CPU without real photos
-- [ ] Make a failed database dump fail its Restic snapshot too, then check the next nightly run
-- [ ] Finish the small fixes: false 0 W reading, age key left on the edge, empty `bulk/media` dataset, edge reboot
+- [ ] Deploy the fixes for truncated database dumps and the false 0 W reading, then check the next nightly backup
 
 ## Next
 

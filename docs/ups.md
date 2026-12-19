@@ -4,7 +4,7 @@ HPE T1500 G5 INTL Tower UPS, P/N Q1F52A, S/N 3C88171030, firmware 01.04.0006. It
 
 ## Current state
 
-The UPS works with a permanent alarm, and the alarm is accepted (decided on 2026-12-19). Repairing it is not planned.
+The UPS passes mains power with a permanent alarm, and the alarm is accepted (decided on 2026-12-19). Repairing it is not planned. Running on battery is unproven.
 
 - NUT reports `ALARM OL` with the outputs on, the battery at 100 % and a load of about 10 %. The alarm has been active since 18 October 2026.
 - The display shows `AVR tempera. fault` with code `0x105`. No public document defines it for this model. The service manual of the Eaton Callisto 5PX G2, on the same platform, lists it as "AVR Too Hot". The room is cool and the fault also appears with no load, so a temperature sensor or the control board is more likely than real heat.

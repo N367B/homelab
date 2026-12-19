@@ -22,7 +22,6 @@ These services run 24/7 on the edge node and handle network ingress, identity, a
 | AdGuard Home | 3000 | `dns.{{ homelab_domain }}` | Internal | Native | Internal DNS. Caddy accepts private source ranges only. Authentik forward-auth is planned (commented in the Caddyfile) |
 | Unbound | 5335 (loopback) | - | - | - | Recursive resolver with DNSSEC, AdGuard's upstream. Compose stack `edge/unbound` |
 | Home Assistant | 8123 | `home.{{ homelab_domain }}` | Public | Native | Host-networked. Also controls ML350 power (see `apps/README.md`) |
-| Dockge (Edge) | 5001 | `edge.{{ homelab_domain }}` | Internal | Authentik | Planned, not deployed. Manages Server 2 stacks |
 
 ## Media Stack (Server 1 - ML350 Gen9)
 

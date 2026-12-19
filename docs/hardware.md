@@ -35,7 +35,7 @@ Memory history:
 Storage Configuration (Server 1):
 
 - HDD: 6 x 10TB HGST/WD Ultrastar SAS 12G, 4Kn (HUH721010AL42C0)
-  - Health/Stats: 50k to 58k hours. SMART status Good, some corrected ECC, but 0 uncorrected, 0 non‑medium, 0 grown defects. Idle at 44-47 °C with the quiet fan settings
+  - Health/Stats: 50k to 58k hours. SMART status Good, some corrected ECC, but 0 uncorrected, 0 non‑medium, 0 grown defects. Idle at 44-49 °C with the quiet fan settings
   - Modifications: PWDIS mitigation applied (Kapton tape on SATA power pins 1–3, unnecessary now)
 - SATA SSDs: 2 x 240GB Samsung PM863A Sata III 2.5" (MZ-7LM240N)
   - Health/Stats: 56.7k and 61.7k hours. SMART 95% Good, no errors. Drive A: 54TB writes | Drive B: 3TB writes
@@ -71,7 +71,7 @@ Storage Configuration (Server 1):
 - Model: HPE T1500 G5 INTL Tower UPS (brand new batteries)
 - Capacity: 1550VA / 1100W
 - Connectivity: Connected via USB to the Mini PC / Server (No NIC installed)
-- Status: works with a permanent alarm (code `0x105`) that is accepted. See [ups.md](ups.md)
+- Status: passes mains power with a permanent alarm (code `0x105`) that is accepted. Running on battery is unproven. See [ups.md](ups.md)
 
 ---
 

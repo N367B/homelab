@@ -1,6 +1,6 @@
 # Routing and TLS
 
-Status: Caddy chosen.
+Status: Caddy deployed on the edge.
 
 ## Decisions
 
