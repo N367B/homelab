@@ -30,7 +30,7 @@ Validation (test OS, October 2026). The node ran two full days of tests before i
 Memory history:
 
 - 2026-10-26: POST error 207 on P2 DIMM 4, which was then disabled. The CPU 2 sticks were reseated, shuffled and cleaned, and all 8 have worked since.
-- 2026-10-31: one uncorrectable memory error on P2 DIMM 9 (machine check, bank 7) after 2.5 minutes of full CPU load. ASR reset the node. Not reproduced in the hours of tests that followed. The two events hit different slots on CPU 2 and the sticks moved in between, so the stick, the slot and the CPU 2 memory controller are all possible. Follow-up in `todo.md`.
+- 2026-10-31: one uncorrectable memory error on P2 DIMM 9 (machine check, bank 7) after 2.5 minutes of full CPU load. ASR reset the node. Not reproduced in the hours of tests that followed. The two events hit different slots on CPU 2 and the sticks moved in between, so the stick, the slot and the CPU 2 memory controller are all possible. If it comes back, swap P2 DIMM 9 with a CPU 1 stick and note the positions. A repeat then tells the stick from the slot or the CPU.
 
 Storage Configuration (Server 1):
 
@@ -63,7 +63,6 @@ Storage Configuration (Server 1):
   - Billing: 30.00 EUR annually
   - Renewal Date: 2027-05-22
   - Use: self-hosted ntfy for the homelab alerts, managed by Ansible and deployed, see [vps.md](vps.md)
-  - Planned use: external uptime monitoring of the edge (e.g. Uptime Kuma), WireGuard rendezvous fallback when the home IP changes, secondary DNS candidate
 - Infomaniak Web Hosting (Student)
   - Capabilities: Apache/PHP, MariaDB, Node.js, WordPress, and other managed web hosting options
 
@@ -72,7 +71,7 @@ Storage Configuration (Server 1):
 - Model: HPE T1500 G5 INTL Tower UPS (brand new batteries)
 - Capacity: 1550VA / 1100W
 - Connectivity: Connected via USB to the Mini PC / Server (No NIC installed)
-- Status: faulty (`AVR tempera. fault`, code `0x105`), not usable as a backup yet. See [ups.md](ups.md)
+- Status: works with a permanent alarm (code `0x105`) that is accepted. See [ups.md](ups.md)
 
 ---
 
@@ -83,7 +82,6 @@ Storage Configuration (Server 1):
 - ISP & Speed: Free (Freebox Ultra) Symmetrical Fiber Optics (8 Gbps Down / 8 Gbps Up)
 - 10G Switch (XikeStor SKS8300-8X), L2 only. The Freebox is the only router
 - Client Connectivity: All primary devices have 10G NICs
-- Hardware is generally budget Chinese networking gear, but runs reliably for now
 
 ### Smart Home & Automation
 
@@ -134,5 +132,3 @@ Storage Configuration (Server 1):
 - Headphones/IEMs: 7Hz Salnotes Zero 2 IEM (plus other occasional pairs)
 
 </details>
-
-Additional cables, adapters, and unlisted accessories are present in the lab ecosystem.

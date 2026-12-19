@@ -30,7 +30,7 @@ The lab is split across two physical nodes, with one small always-on machine and
 Current stack, with some compute-node pieces still planned rather than implemented.
 
 - Infrastructure Automation:
-  - Ansible: OS-level configuration. Interactive runs from the admin workstation. Scheduled `--check` drift detection will run from a small controller container on the edge node
+  - Ansible: OS-level configuration, run from the admin workstation
   - OpenTofu: Incus system containers on the compute node
   - Renovate: automated dependency PRs (Docker image tags in compose, OpenTofu providers, Ansible collections, GitHub Actions)
 
@@ -51,15 +51,12 @@ Current stack, with some compute-node pieces still planned rather than implement
   - Authentik: identity provider, OIDC, and forward-auth for services that need proxy-side auth
 
 - Remote Access:
-  - WireGuard on the edge node (PulseHeberg VPS as rendezvous fallback)
+  - WireGuard on the edge node
 
 - Alerts:
   - Self-hosted ntfy on the PulseHeberg VPS behind Caddy. Edge and compute send their alerts there ([docs/alerts.md](docs/alerts.md), [docs/vps.md](docs/vps.md))
 
-- In progress / still open:
-  - Compute-node application stacks. Immich is chosen as the first one but not started
-  - Metrics, log aggregation and the remaining alerts (host down, service down, UPS, compute backups)
-  - Full offsite backup coverage beyond the initial Restic edge backup
+What is still open is in [docs/todo.md](docs/todo.md).
 
 ## Repository Structure
 

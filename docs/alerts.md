@@ -20,7 +20,7 @@ The destination is the self-hosted ntfy on the VPS (see [vps.md](vps.md)). `secr
 Not covered yet:
 
 - The ML350 fan agent logs `[crit]` and iLO errors to its own journal only.
-- The UPS (NUT) has no notify command. Its fault is still open (see `ups.md`).
+- The UPS (NUT) has no notify command. Its alarm is always on and accepted (see [ups.md](ups.md)).
 - A host that is down cannot report itself. That needs an outside check, for example from the VPS.
 
 To alert on another failing unit, add it to `notify_on_failure_units` for its host group.

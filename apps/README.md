@@ -19,11 +19,9 @@ Unbound runs in the `edge/unbound` stack, built from Debian's `unbound` package 
 
 Caddy runs host-networked and reaches the other stacks over loopback: Authentik on `127.0.0.1:9000`, Home Assistant on `:8123`, AdGuard on `127.0.0.1:3000`. It also proxies the Incus web UI on compute (`192.168.7.11:8443`) and checks its self-signed certificate against `edge/caddy/incus-compute.crt`.
 
-Planned next: edge management tooling, then the compute stacks (see `docs/services.md`).
-
 Configs follow each project's official documentation example with minimal changes. When touching a stack, re-check upstream docs first.
 
-Image tags use explicit Renovate-managed versions. Avoid `latest`: Renovate is the version update mechanism.
+Image tags use explicit Renovate-managed versions. Avoid `latest`: Renovate is the version update mechanism. Postgres stays on 16 as long as the Authentik upstream compose file pins it.
 
 ## Deploying
 
