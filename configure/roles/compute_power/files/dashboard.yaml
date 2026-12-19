@@ -16,8 +16,9 @@ views:
                 - type: toggle
           - type: conditional
             conditions:
-              - entity: sensor.ml350_power
-                state: ready
+              - condition: state
+                entity: sensor.ml350_power
+                state: [ready, powered]
             card:
               type: tile
               entity: switch.ml350
@@ -38,6 +39,8 @@ views:
                 state_not: "off"
               - entity: sensor.ml350_power
                 state_not: ready
+              - entity: sensor.ml350_power
+                state_not: powered
             card:
               type: tile
               entity: switch.ml350
@@ -50,7 +53,7 @@ views:
             content: |
               {% set state = states('sensor.ml350_power') %}
               {% if state == 'powered' %}
-              **Sous tension.** SSH ne répond pas. Un démarrage ou un arrêt peut être en cours. Le démarrage prend environ 4 minutes. L’arrêt propre sera disponible quand Debian répondra.
+              **Sous tension.** SSH ne répond pas. Un démarrage ou un arrêt peut être en cours. Le démarrage prend environ 4 minutes. Une demande d’arrêt revérifie SSH. Si le serveur reste injoignable après dix minutes, consultez la [console iLO](https://192.168.7.3/).
               {% elif state == 'ready' %}
               **Debian répond en SSH.** Touchez la tuile pour demander un arrêt propre.
               {% elif state == 'off' %}
