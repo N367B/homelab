@@ -1,0 +1,6 @@
+---
+compose_stacks:
+  - name: immich
+    path: compute/immich
+    secret: compute-immich.sops.env
+    wait: true
