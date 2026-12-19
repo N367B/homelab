@@ -77,8 +77,32 @@
           shell_command:
             ml350_start: python3 /config/ml350/power.py on
             ml350_shutdown: python3 /config/ml350/power.py off
+            ml350_short_press: python3 /config/ml350/power.py short-press
           # A labelled section coexists with the UI-managed scripts.yaml include.
           script ml350:
+            ml350_recovery:
+              sequence:
+                - action: homeassistant.update_entity
+                  target:
+                    entity_id: sensor.ml350_power
+                - condition: state
+                  entity_id: sensor.ml350_power
+                  state: powered
+                  for: "00:10:00"
+                - action: shell_command.ml350_short_press
+                  response_variable: press
+                  continue_on_error: true
+                - action: persistent_notification.create
+                  data:
+                    notification_id: ml350_shutdown
+                    title: ML350
+                    message: >-
+                      {% raw %}{{ 'Appui court envoyé. Vérifiez que le serveur passe sur éteint.'
+                        if press is defined and press.returncode == 0
+                        else 'Appui court non confirmé. Consultez la console iLO.' }}{% endraw %}
+                - action: script.turn_on
+                  target:
+                    entity_id: script.ml350_refresh
             ml350_refresh:
               mode: restart
               sequence:
@@ -90,6 +114,11 @@
                         target:
                           entity_id: sensor.ml350_power
           template:
+            - binary_sensor:
+                - name: ML350 Recovery Available
+                  unique_id: homelab_ml350_recovery_available
+                  state: "{% raw %}{{ is_state('sensor.ml350_power', 'powered') }}{% endraw %}"
+                  delay_on: "00:10:00"
             - switch:
                 - name: ML350
                   unique_id: homelab_ml350_switch

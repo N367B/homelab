@@ -61,3 +61,16 @@ views:
               {% else %}
               **État inconnu.** Vérifiez la connexion à iLO.
               {% endif %}
+          - type: conditional
+            conditions:
+              - entity: binary_sensor.ml350_recovery_available
+                state: "on"
+            card:
+              type: button
+              name: Demander un arrêt par appui court iLO
+              icon: mdi:power-standby
+              tap_action:
+                action: perform-action
+                perform_action: script.ml350_recovery
+                confirmation:
+                  text: Demander un arrêt par appui court sur le bouton physique du ML350 ?
