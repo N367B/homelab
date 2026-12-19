@@ -61,3 +61,21 @@ views:
               {% else %}
               **État inconnu.** Vérifiez la connexion à iLO.
               {% endif %}
+      - type: vertical-stack
+        cards:
+          - type: grid
+            columns: 2
+            square: false
+            cards:
+              - type: tile
+                entity: sensor.ml350_watts
+                name: Consommation
+              - type: tile
+                entity: sensor.ml350_energy
+                name: Énergie cumulée
+          - type: history-graph
+            title: Puissance sur 24 heures
+            hours_to_show: 24
+            entities:
+              - entity: sensor.ml350_watts
+                name: ML350

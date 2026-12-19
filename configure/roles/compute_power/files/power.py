@@ -11,6 +11,7 @@ import sys
 HERE = Path(__file__).resolve().parent
 HOST = "192.168.7.11"
 SYSTEM = "/redfish/v1/Systems/1/"
+CHASSIS_POWER = "/redfish/v1/Chassis/1/Power/"
 # Exit code for a shutdown request made during POST. Home Assistant retries it.
 BOOTING = 3
 REFUSED = (b"Permission denied", b"Host key verification failed", b"REMOTE HOST IDENTIFICATION HAS CHANGED",
@@ -18,7 +19,7 @@ REFUSED = (b"Permission denied", b"Host key verification failed", b"REMOTE HOST 
 ERRORS = (OSError, ValueError, KeyError, TypeError, RuntimeError, http.client.HTTPException)
 
 
-def redfish(action=None):
+def redfish(action=None, path=SYSTEM):
     if action not in (None, "On", "PushPowerButton"):
         raise ValueError(f"Unsupported iLO action {action}")
     context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
@@ -38,7 +39,7 @@ def redfish(action=None):
             conn.request("POST", SYSTEM + "Actions/ComputerSystem.Reset/",
                          json.dumps({"ResetType": action}), headers)
         else:
-            conn.request("GET", SYSTEM, headers=headers)
+            conn.request("GET", path, headers=headers)
         response = conn.getresponse()
         if not 200 <= response.status < 300:
             raise RuntimeError(f"HTTP {response.status}")
@@ -46,6 +47,18 @@ def redfish(action=None):
             return json.load(response)
     finally:
         conn.close()
+
+
+def watts():
+    """Read-only power meter reading for Home Assistant, with iLO's min, average and max over its interval."""
+    data = redfish(path=CHASSIS_POWER)
+    metrics = data.get("PowerMetrics") or {}
+    # iLO keeps answering on standby power. A missing reading then counts as zero rather than unknown.
+    return json.dumps({"watts": data.get("PowerConsumedWatts") or 0,
+                       "average": metrics.get("AverageConsumedWatts"),
+                       "minimum": metrics.get("MinConsumedWatts"),
+                       "maximum": metrics.get("MaxConsumedWatts"),
+                       "interval_min": metrics.get("IntervalInMin")})
 
 
 def ssh_answers():
@@ -119,13 +132,13 @@ def main(action):
     elif action == "on":
         if redfish()["PowerState"] == "Off":
             redfish("On")
-    elif action == "status":
+    elif action in ("status", "watts"):
         try:
-            print(status())
+            print(status() if action == "status" else watts())
         except ERRORS:
             print("unavailable")
     else:
-        raise SystemExit("Expected status, on, off or press")
+        raise SystemExit("Expected status, watts, on, off or press")
 
 
 if __name__ == "__main__":
