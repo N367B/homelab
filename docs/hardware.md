@@ -6,7 +6,7 @@
 
 ### Server 1: HP ProLiant ML350 Gen9
 
-- Role: Main Server (Shut down during the night)
+- Role: Main Server (meant to be off when unused, overnight schedule planned)
 - CPUs: 2 x Intel Xeon E5-2690 v4
 - RAM: 256GB (8 x 32GB) DDR4 ECC at 2400MHz
   - max 2600MHz, but limited by CPU support
@@ -62,7 +62,7 @@ Storage Configuration (Server 1):
   - Capabilities: snapshots and arbitrary OS/software installs
   - Billing: 30.00 EUR annually
   - Renewal Date: 2027-05-22
-  - Use: self-hosted ntfy for the homelab alerts, managed by Ansible. Written but not deployed yet, see [vps.md](vps.md)
+  - Use: self-hosted ntfy for the homelab alerts, managed by Ansible and deployed, see [vps.md](vps.md)
   - Planned use: external uptime monitoring of the edge (e.g. Uptime Kuma), WireGuard rendezvous fallback when the home IP changes, secondary DNS candidate
 - Infomaniak Web Hosting (Student)
   - Capabilities: Apache/PHP, MariaDB, Node.js, WordPress, and other managed web hosting options

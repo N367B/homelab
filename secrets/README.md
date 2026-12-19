@@ -7,20 +7,19 @@ All files here are SOPS-encrypted with age. See `/.sops.yaml`. Nothing in this d
 Add or edit a secret (creates the file encrypted if it does not exist):
 
 ```sh
-sops edit secrets/edge.sops.yaml
+sops edit secrets/edge-caddy.sops.env
 ```
 
 Use from each layer:
 
 - Ansible: `community.sops` collection loads `*.sops.yaml` vars at play time
-- OpenTofu: `carlpett/sops` provider
-- Docker Compose: render an env file at deploy time, e.g. `sops decrypt secrets/edge-caddy.sops.env > apps/edge/caddy/.env` (the `.env` is gitignored)
+- OpenTofu: `carlpett/sops` provider, once production Incus definitions exist. The prototype uses no secrets
+- Docker Compose: the `compose_stacks` role renders each stack's `.env` from its secret at deploy time (the `.env` is gitignored)
 
-## Planned scopes
+## Files
 
 | File | Contents |
 | --- | --- |
-| `edge.sops.yaml` | Ansible vars for the edge node |
 | `edge-caddy.sops.env` | `CF_API_TOKEN` for TLS DNS-01 (scopes: Zone.Zone:Read + Zone.DNS:Edit) |
 | `edge-ddns.sops.env` | `CLOUDFLARE_API_TOKEN` for DDNS (separate token, same scopes, revocable alone) |
 | `environment.sops.yaml` | Environment-specific values such as domains, ACME email, offsite repo URL, and VPS addresses |
@@ -30,5 +29,5 @@ Use from each layer:
 | `edge-backup.sops.yaml` | Restic password for the local edge backup repository, plus OVH S3 key/password for offsite edge backup |
 | `edge-wireguard.sops.yaml` | WireGuard server private key for the edge node |
 | `ilo-fans.sops.yaml` | SSH private key and password of the unprivileged iLO account `fanctl`, used by the `ml350_fans` role on the edge and the compute node (see `docs/cooling.md`) |
+| `ilo-power.sops.yaml` | Password of the iLO account that `compute_power` uses for Redfish power control from Home Assistant, and the SSH private key Home Assistant uses to ask compute to shut down (see `apps/README.md`) |
 | `notify.sops.yaml` | `notify_ntfy_url`, `notify_ntfy_topic` and the publisher `notify_ntfy_token` of the ntfy server on the VPS. Loaded for every node when present, and by the VPS to declare the token (see `docs/alerts.md`) |
-| `backup.sops.yaml` | future shared/offsite backup credentials, once provider is chosen |

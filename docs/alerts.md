@@ -4,7 +4,7 @@ Every alert goes through one script, `/usr/local/sbin/homelab-notify <priority> 
 
 ## Status
 
-The destination is the self-hosted ntfy on the VPS (see [vps.md](vps.md)). `secrets/notify.sops.yaml` with its URL, topic and publisher token comes with the VPS setup. Nothing is deployed yet, so today every alert stays in the journal. Once both are merged, any Ansible run of a node turns ntfy on, so deploy the VPS first. Otherwise each alert retries a server that does not answer yet and logs a delivery failure.
+The destination is the self-hosted ntfy on the VPS (see [vps.md](vps.md)). `secrets/notify.sops.yaml` holds its URL, topic and publisher token. Both nodes are deployed with it and publish to ntfy. On a rebuild, deploy the VPS before the nodes. Otherwise each alert retries a server that does not answer yet and logs a delivery failure.
 
 ## Sources
 

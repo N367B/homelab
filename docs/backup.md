@@ -60,7 +60,7 @@ Definition: Massive datasets that can be reacquired from the internet
 
 ## Backup Window vs. Night Shutdown
 
-Server 1 powers down at night, so "nightly" backups cannot literally run overnight on it.
+Server 1 is meant to power down at night (schedule planned), so "nightly" backups cannot literally run overnight on it.
 
 - Server 1 backup window: in the evening, as the last scheduled job before the nightly shutdown.
 - Fallback: if the evening run was missed, the edge node can power Server 1 on through its iLO (WoL does not work on its NIC, see `network.md`), run the backup, then shut it back down.
