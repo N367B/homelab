@@ -53,7 +53,7 @@ views:
             content: |
               {% set state = states('sensor.ml350_power') %}
               {% if state == 'powered' %}
-              **Sous tension, SSH ne répond pas.** Démarrage ou arrêt en cours, ou Debian injoignable sur le réseau. Toucher la tuile éteint quand même proprement, par le bouton d’alimentation via iLO.
+              **Sous tension, SSH ne répond pas.** Démarrage ou arrêt en cours, ou Debian injoignable sur le réseau. Toucher la tuile éteint quand même proprement, par le bouton d’alimentation via iLO. Si un arrêt est déjà en cours, attendez qu’il se termine.
               {% elif state == 'ready' %}
               **Debian répond en SSH.** Touchez la tuile pour un arrêt propre.
               {% elif state == 'off' %}

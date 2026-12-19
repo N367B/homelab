@@ -109,8 +109,15 @@
                       data:
                         notification_id: ml350_shutdown
                         title: Arrêt du ML350 impossible
-                        message: "{% raw %}{{ 'Le serveur est resté en démarrage ou en cours d’arrêt pendant dix minutes.' if request.returncode == 3 else request.stderr }}{% endraw %}"
+                        message: "{% raw %}{{ 'Le serveur est resté en démarrage ou en cours d’arrêt pendant dix minutes.' if request.returncode == 3 else (request.stderr | trim or 'Erreur inconnue.') }}{% endraw %}"
                     - stop: Request failed
+                # iLO already reports power off.
+                - if: "{% raw %}{{ request.stdout | trim == 'off' }}{% endraw %}"
+                  then:
+                    - action: homeassistant.update_entity
+                      target:
+                        entity_id: sensor.ml350_power
+                    - stop: Already off
                 - variables:
                     names: {ssh: SSH, button: le bouton, "off": aucune action}
                     first: "{% raw %}{{ names.get(request.stdout | trim, request.stdout | trim) }}{% endraw %}"
@@ -135,6 +142,12 @@
                     - action: shell_command.ml350_shutdown
                       response_variable: request
                       continue_on_error: true
+                - if: "{% raw %}{{ request.returncode == 0 and request.stdout | trim == 'off' }}{% endraw %}"
+                  then:
+                    - action: homeassistant.update_entity
+                      target:
+                        entity_id: sensor.ml350_power
+                    - stop: Already off
                 - if: "{% raw %}{{ request.returncode == 0 }}{% endraw %}"
                   then:
                     - action: script.turn_on
@@ -171,18 +184,21 @@
                   availability: "{% raw %}{{ states('sensor.ml350_power') in ['off', 'powered', 'ready'] }}{% endraw %}"
                   state: "{% raw %}{{ states('sensor.ml350_power') in ['powered', 'ready'] }}{% endraw %}"
                   turn_on:
-                    - condition: state
-                      entity_id: sensor.ml350_power
-                      state: "off"
-                    # A pending shutdown must not act on the freshly started server.
+                    # Turning on means keep it running. A pending shutdown must not act on it, and must not act on a freshly started server.
                     - action: script.turn_off
                       target:
                         entity_id: script.ml350_shutdown
+                    - condition: state
+                      entity_id: sensor.ml350_power
+                      state: "off"
                     - action: shell_command.ml350_start
                     - action: script.turn_on
                       target:
                         entity_id: script.ml350_refresh
                   turn_off:
+                    - condition: state
+                      entity_id: sensor.ml350_power
+                      state: [powered, ready]
                     - action: script.turn_on
                       target:
                         entity_id: script.ml350_shutdown
