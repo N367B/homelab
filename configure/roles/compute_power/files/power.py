@@ -11,6 +11,9 @@ import sys
 HERE = Path(__file__).resolve().parent
 HOST = "192.168.7.11"
 SYSTEM = "/redfish/v1/Systems/1/"
+# Exit code for a shutdown request made during POST. Home Assistant retries it.
+BOOTING = 3
+ERRORS = (OSError, ValueError, KeyError, RuntimeError, http.client.HTTPException)
 
 
 def redfish(action=None):
@@ -41,6 +44,14 @@ def redfish(action=None):
         conn.close()
 
 
+def ssh_answers():
+    try:
+        with socket.create_connection((HOST, 22), timeout=2) as sock:
+            return sock.recv(4) == b"SSH-"
+    except OSError:
+        return False
+
+
 def status():
     state = redfish()["PowerState"]
     if state == "Off":
@@ -49,41 +60,60 @@ def status():
         return "powered"
     if state != "On":
         return "unknown"
+    return "ready" if ssh_answers() else "powered"
+
+
+def ssh_poweroff():
+    # The server forces systemctl poweroff and refuses all forwarding.
     try:
-        with socket.create_connection((HOST, 22), timeout=2) as sock:
-            if sock.recv(4) == b"SSH-":
-                return "ready"
-    except OSError:
-        pass
-    return "powered"
-
-
-def main(action):
-    if action == "off":
-        # The server forces systemctl poweroff and refuses all forwarding.
         subprocess.run(["ssh", "-nT", "-oBatchMode=yes", "-oIdentitiesOnly=yes",
                         "-oConnectTimeout=5", "-oStrictHostKeyChecking=yes",
                         f"-oUserKnownHostsFile={HERE / 'known_hosts'}",
                         "-i", str(HERE / "shutdown_key"), f"noe@{HOST}", "poweroff"],
-                       check=True, timeout=12)
+                       check=True, timeout=12, capture_output=True)
+        return True
+    except (subprocess.SubprocessError, OSError):
+        return False
+
+
+def press_if_booted():
+    # A momentary press asks the OS for a clean ACPI shutdown, and would wake a powered-off machine. Recheck just before acting.
+    system = redfish()
+    if system["PowerState"] == "Off":
+        return "off"
+    if system["PowerState"] != "On" or system["Oem"]["Hp"]["PostState"] != "FinishedPost":
+        print("Le serveur démarre ou s’éteint déjà", file=sys.stderr)
+        raise SystemExit(BOOTING)
+    redfish("PushPowerButton")
+    return "button"
+
+
+def shutdown():
+    """Clean shutdown over SSH, or the power button when SSH does not answer. Never a forced power off."""
+    if redfish()["PowerState"] == "Off":
+        return "off"
+    if ssh_answers() and ssh_poweroff():
+        return "ssh"
+    return press_if_booted()
+
+
+def main(action):
+    if action in ("off", "press"):
+        try:
+            print(shutdown() if action == "off" else press_if_booted())
+        except ERRORS as error:
+            print(f"iLO : {error}", file=sys.stderr)
+            raise SystemExit(1)
     elif action == "on":
         if redfish()["PowerState"] == "Off":
             redfish("On")
-    elif action == "short-press":
-        # A momentary press could wake a powered-off machine. Recheck just before acting.
-        if status() != "powered":
-            raise SystemExit("SSH available or server not powered")
-        system = redfish()
-        if system["PowerState"] != "On" or system["Oem"]["Hp"]["PostState"] != "FinishedPost":
-            raise SystemExit("Server off or POST incomplete")
-        redfish("PushPowerButton")
     elif action == "status":
         try:
             print(status())
-        except (OSError, ValueError, KeyError, RuntimeError, http.client.HTTPException):
+        except ERRORS:
             print("unavailable")
     else:
-        raise SystemExit("Expected status, on, off or short-press")
+        raise SystemExit("Expected status, on, off or press")
 
 
 if __name__ == "__main__":

@@ -53,24 +53,11 @@ views:
             content: |
               {% set state = states('sensor.ml350_power') %}
               {% if state == 'powered' %}
-              **Sous tension.** SSH ne répond pas. Un démarrage ou un arrêt peut être en cours. Le démarrage prend environ 4 minutes. Une demande d’arrêt revérifie SSH. Si le serveur reste injoignable après dix minutes, consultez la [console iLO](https://192.168.7.3/).
+              **Sous tension, SSH ne répond pas.** Démarrage ou arrêt en cours, ou Debian injoignable sur le réseau. Toucher la tuile éteint quand même proprement, par le bouton d’alimentation via iLO.
               {% elif state == 'ready' %}
-              **Debian répond en SSH.** Touchez la tuile pour demander un arrêt propre.
+              **Debian répond en SSH.** Touchez la tuile pour un arrêt propre.
               {% elif state == 'off' %}
               **Éteint.** Utilisez l’interrupteur pour démarrer le serveur.
               {% else %}
               **État inconnu.** Vérifiez la connexion à iLO.
               {% endif %}
-          - type: conditional
-            conditions:
-              - entity: binary_sensor.ml350_recovery_available
-                state: "on"
-            card:
-              type: button
-              name: Demander un arrêt par appui court iLO
-              icon: mdi:power-standby
-              tap_action:
-                action: perform-action
-                perform_action: script.ml350_recovery
-                confirmation:
-                  text: Demander un arrêt par appui court sur le bouton physique du ML350 ?
