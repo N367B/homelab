@@ -1,6 +1,6 @@
 # Secrets Management
 
-> Status: SOPS + age is implemented for current edge-node secrets. Rotation policy still needs to be formalized.
+> Status: SOPS + age is implemented for the edge, compute and VPS secrets, decrypted on the admin workstation at deploy time. Rotation policy still needs to be formalized.
 
 ## What counts as a secret here
 
@@ -37,7 +37,6 @@ Roughly anything that should never land in git in plaintext:
 
 ## Open questions
 
-- Bootstrap chicken-and-egg: how does the very first Ansible run on a fresh node get the age private key? Likely: `scp` from the admin workstation as part of `bootstrap.md`, then Ansible takes over.
 - Rotation policy: cadence and the one-shot re-encryption workflow when the master key is rotated.
 - Day-to-day workflow: edit encrypted files with `sops edit` directly or through the repository `Makefile`.
 

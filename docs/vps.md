@@ -4,7 +4,7 @@ The PulseHeberg VPS (see [hardware.md](hardware.md)) runs Debian 13 and is manag
 
 ## Status
 
-The configuration is in the repo but has not been deployed. The VPS is still a fresh image with only the root account, and cloud-init still allows password login. The DNS record below does not exist yet.
+Deployed. ntfy answers at `ntfy.{{ secondary_domain }}` and the edge and the compute node publish their alerts to it. The steps under First deployment are kept for a rebuild of the VPS.
 
 ## What runs there
 
@@ -79,7 +79,7 @@ sops decrypt --extract '["notify_ntfy_token"]' secrets/notify.sops.yaml \
   | curl -K - -d "Test from the workstation" "$url/$topic"
 ```
 
-The edge and the compute node publish through `homelab-notify` once they load `secrets/notify.sops.yaml`, which comes with the alert routing in `docs/alerts.md`.
+The edge and the compute node publish through `homelab-notify` with the settings in `secrets/notify.sops.yaml` (see `docs/alerts.md`).
 
 ## Changing a secret
 

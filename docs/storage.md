@@ -17,7 +17,7 @@
 - Scrub: monthly `btrfs scrub` through a systemd timer managed by Ansible. This is what actually triggers self-healing
 - Swap: zram (compressed RAM swap), no on-disk swap
 - Purpose: Host OS Debian 13, Incus binaries
-- Updates: unattended-upgrades installs everything on this node, kernel, ZFS, the NVIDIA driver and Incus from Zabbly included, with a snapper snapshot before and after each run. The node is off every night, so a new kernel is in use from the next morning. A kernel update rebuilds the ZFS and NVIDIA modules with DKMS. If a build fails, `homelab-boot-check` alerts 3 minutes after boot on missing pools or a missing GPU, and the previous kernel stays under Advanced options in GRUB.
+- Updates: unattended-upgrades installs everything on this node, kernel, ZFS, the NVIDIA driver and Incus from Zabbly included, with a snapper snapshot before and after each run. A new kernel is in use from the next boot. A kernel update rebuilds the ZFS and NVIDIA modules with DKMS. If a build fails, `homelab-boot-check` alerts 3 minutes after boot on missing pools or a missing GPU, and the previous kernel stays under Advanced options in GRUB.
 
 ### ZFS on the compute node
 
