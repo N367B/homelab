@@ -52,9 +52,14 @@ def redfish(action=None, path=SYSTEM):
 def watts():
     """Read-only power meter reading for Home Assistant, with iLO's min, average and max over its interval."""
     data = redfish(path=CHASSIS_POWER)
+    reading = data.get("PowerConsumedWatts")
+    if reading is None:
+        # iLO keeps answering on standby power, where a missing reading means zero. A missing reading while powered on must stay unavailable.
+        if redfish().get("PowerState") != "Off":
+            return "unavailable"
+        reading = 0
     metrics = data.get("PowerMetrics") or {}
-    # iLO keeps answering on standby power. A missing reading then counts as zero rather than unknown.
-    return json.dumps({"watts": data.get("PowerConsumedWatts") or 0,
+    return json.dumps({"watts": reading,
                        "average": metrics.get("AverageConsumedWatts"),
                        "minimum": metrics.get("MinConsumedWatts"),
                        "maximum": metrics.get("MaxConsumedWatts"),

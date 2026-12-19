@@ -73,7 +73,7 @@ Restic is the current backup engine. Backup definitions should stay service-orie
 For each service, define:
 
 - File paths to back up, such as config directories, uploaded data, and small persistent volumes.
-- Logical database dump jobs, such as `pg_dump`, backed up through Restic stdin.
+- Logical database dump jobs, such as `pg_dump`, backed up through Restic `--stdin-from-command` so a failing dump leaves no snapshot.
 - Backup tier for each path: Tier 1, Tier 2, or Tier 3.
 - Restore notes once the service becomes important.
 
@@ -104,7 +104,7 @@ Included edge state:
 - `/opt/stacks` with deployed compose files, rendered env files, and bind-mounted app config such as Home Assistant
 - Caddy Docker volumes with ACME account and certificate state
 - AdGuard work volume
-- Authentik logical PostgreSQL dump, stored in Restic as `authentik.dump`
+- Authentik logical PostgreSQL dump, run through Restic `--stdin-from-command` and stored as `authentik.dump`. A failing dump creates no snapshot and fails the unit.
 
 The edge backup role is driven from variables. Add new file backup sets or database dump jobs in `configure/group_vars/edge_nodes.yml`:
 
