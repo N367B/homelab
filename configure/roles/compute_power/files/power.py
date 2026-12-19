@@ -13,10 +13,12 @@ HOST = "192.168.7.11"
 SYSTEM = "/redfish/v1/Systems/1/"
 # Exit code for a shutdown request made during POST. Home Assistant retries it.
 BOOTING = 3
-ERRORS = (OSError, ValueError, KeyError, RuntimeError, http.client.HTTPException)
+ERRORS = (OSError, ValueError, KeyError, TypeError, RuntimeError, http.client.HTTPException)
 
 
 def redfish(action=None):
+    if action not in (None, "On", "PushPowerButton"):
+        raise ValueError(f"Unsupported iLO action {action}")
     context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
     context.check_hostname = False
     context.verify_mode = ssl.CERT_NONE  # Check the exact leaf before sending credentials.
@@ -64,20 +66,25 @@ def status():
 
 
 def ssh_poweroff():
-    # The server forces systemctl poweroff and refuses all forwarding.
+    """True unless compute clearly refused. The server forces systemctl poweroff and refuses all forwarding."""
     try:
         subprocess.run(["ssh", "-nT", "-oBatchMode=yes", "-oIdentitiesOnly=yes",
                         "-oConnectTimeout=5", "-oStrictHostKeyChecking=yes",
                         f"-oUserKnownHostsFile={HERE / 'known_hosts'}",
                         "-i", str(HERE / "shutdown_key"), f"noe@{HOST}", "poweroff"],
                        check=True, timeout=12, capture_output=True)
+    except subprocess.CalledProcessError as error:
+        # 255 or a timeout can mean the shutdown already cut the session. A press then could land after power off and restart the server, so Home Assistant waits and retries instead.
+        return error.returncode == 255
+    except subprocess.TimeoutExpired:
         return True
-    except (subprocess.SubprocessError, OSError):
+    except OSError:
         return False
+    return True
 
 
 def press_if_booted():
-    # A momentary press asks the OS for a clean ACPI shutdown, and would wake a powered-off machine. Recheck just before acting.
+    # A momentary press asks the OS for a clean ACPI shutdown, and would wake a powered-off machine. Recheck just before acting. About a second still separates the check from the press.
     system = redfish()
     if system["PowerState"] == "Off":
         return "off"

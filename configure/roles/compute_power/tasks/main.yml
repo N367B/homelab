@@ -77,7 +77,6 @@
           shell_command:
             ml350_start: python3 /config/ml350/power.py on
             ml350_shutdown: python3 /config/ml350/power.py off
-            ml350_press: python3 /config/ml350/power.py press
           # A labelled section coexists with the UI-managed scripts.yaml include.
           script ml350:
             # Runs in the background so the tap returns at once. Ends only when iLO reports power off, or with a notification saying why not.
@@ -88,26 +87,32 @@
                 - action: persistent_notification.dismiss
                   data:
                     notification_id: ml350_shutdown
+                # Declared here so each reset below updates the same variable, and an action error leaves -1 instead of the previous answer.
+                - variables:
+                    request: &no_answer {returncode: -1, stdout: "", stderr: "Home Assistant n’a pas obtenu de réponse."}
                 # SSH when it answers, otherwise a power button press. During POST, retry every 30 seconds for up to 10 minutes.
                 - repeat:
                     sequence:
+                      - variables:
+                          request: *no_answer
                       - action: shell_command.ml350_shutdown
                         response_variable: request
                         continue_on_error: true
-                      - if: "{% raw %}{{ request is defined and request.returncode == 3 }}{% endraw %}"
+                      - if: "{% raw %}{{ request.returncode == 3 and repeat.index < 20 }}{% endraw %}"
                         then:
                           - delay: 30
-                    until: "{% raw %}{{ request is not defined or request.returncode != 3 or repeat.index >= 20 }}{% endraw %}"
-                - if: "{% raw %}{{ request is not defined or request.returncode != 0 }}{% endraw %}"
+                    until: "{% raw %}{{ request.returncode != 3 or repeat.index >= 20 }}{% endraw %}"
+                - if: "{% raw %}{{ request.returncode != 0 }}{% endraw %}"
                   then:
                     - action: persistent_notification.create
                       data:
                         notification_id: ml350_shutdown
                         title: Arrêt du ML350 impossible
-                        message: "{% raw %}iLO n’a pas pu être joint ou le serveur est resté en démarrage. {{ request.stderr | default('') if request is defined else '' }}{% endraw %}"
+                        message: "{% raw %}{{ 'Le serveur est resté en démarrage pendant dix minutes.' if request.returncode == 3 else request.stderr }}{% endraw %}"
                     - stop: Request failed
                 - variables:
-                    method: "{% raw %}{{ request.stdout | trim }}{% endraw %}"
+                    names: {ssh: SSH, button: le bouton, "off": aucune action}
+                    first: "{% raw %}{{ names.get(request.stdout | trim, request.stdout | trim) }}{% endraw %}"
                 - action: script.turn_on
                   target:
                     entity_id: script.ml350_refresh
@@ -117,11 +122,17 @@
                 - if: "{% raw %}{{ is_state('sensor.ml350_power', 'off') }}{% endraw %}"
                   then:
                     - stop: Powered off
-                # SSH accepted the request but power is still on. Press the button once, as a person would.
-                - if: "{% raw %}{{ method == 'ssh' }}{% endraw %}"
+                # Still on after ten minutes. Ask once more with the same logic. SSH if Debian answers now, for a press during early boot that the OS dropped. Otherwise the button, for Debian stuck after an SSH request or a server still off the network.
+                - variables:
+                    request: *no_answer
+                - action: shell_command.ml350_shutdown
+                  response_variable: request
+                  continue_on_error: true
+                - if: "{% raw %}{{ request.returncode == 0 }}{% endraw %}"
                   then:
-                    - action: shell_command.ml350_press
-                      continue_on_error: true
+                    - action: script.turn_on
+                      target:
+                        entity_id: script.ml350_refresh
                     - wait_template: "{% raw %}{{ is_state('sensor.ml350_power', 'off') }}{% endraw %}"
                       timeout: "00:05:00"
                       continue_on_timeout: true
@@ -131,7 +142,10 @@
                       data:
                         notification_id: ml350_shutdown
                         title: Le ML350 est toujours allumé
-                        message: "{% raw %}Arrêt demandé par {{ 'SSH puis bouton' if method == 'ssh' else 'bouton' }}, mais iLO indique encore l’alimentation. Ouvrez la console iLO pour voir où Debian est bloqué.{% endraw %}"
+                        message: >-
+                          {% raw %}{% if states('sensor.ml350_power') not in ['powered', 'ready'] %}iLO ne répond plus, l’état du serveur est inconnu.
+                          {% elif request.returncode != 0 %}Première demande par {{ first }}, la seconde n’a pas abouti. {{ request.stderr }}
+                          {% else %}Arrêt demandé par {{ first }} puis par {{ names.get(request.stdout | trim, request.stdout | trim) }}, mais iLO indique encore l’alimentation. Ouvrez la console iLO pour voir où Debian est bloqué.{% endif %}{% endraw %}
             ml350_refresh:
               mode: restart
               sequence:
@@ -153,6 +167,10 @@
                     - condition: state
                       entity_id: sensor.ml350_power
                       state: "off"
+                    # A pending shutdown must not act on the freshly started server.
+                    - action: script.turn_off
+                      target:
+                        entity_id: script.ml350_shutdown
                     - action: shell_command.ml350_start
                     - action: script.turn_on
                       target:
