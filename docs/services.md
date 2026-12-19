@@ -57,7 +57,7 @@ These services heavily utilize the fast ZFS pool and GPU passthrough.
 | --- | --- | --- | --- | --- | --- |
 | Ollama | 11434 | `api.{{ homelab_domain }}` | Internal | - | Local LLM backend. Forward-auth breaks API clients anyway, so reach it over VPN |
 | LobeHub | 3210 | `chat.{{ homelab_domain }}` | Public | Authentik | Web UI for Ollama |
-| Incus UI | 8443 | `incus.{{ homelab_domain }}` | Internal | Authentik (OIDC) | Incus web UI and API. Authentik admins only, since every OIDC user is an Incus admin. Written, not deployed |
+| Incus UI | 8443 | `incus.{{ homelab_domain }}` | Internal | Authentik (OIDC) | Incus web UI and API. Authentik admins only, since every OIDC user is an Incus admin. Deployed |
 | Dockge (Main) | 5001 | `compute.{{ homelab_domain }}` | Internal | Authentik | Manages Server 1 stacks |
 
 ## VPS (PulseHeberg)
