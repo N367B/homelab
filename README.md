@@ -4,7 +4,7 @@
 
 This repo tracks my dual-node home datacenter. It covers operating system state, edge services, application stacks, secrets, and the notes I need to rebuild or operate the lab.
 
-> Edge runs the core services. Compute has booted with mirrored Btrfs, both ZFS pools, NVIDIA and Incus 7.0 LTS. Immich runs there in an Incus container for testing, without real photos ([provision](provision/README.md#immich)). The other apps are still planned.
+> Edge runs the core services, the VPS runs ntfy for alerts ([docs/vps.md](docs/vps.md)), and compute runs Incus 7.0 LTS on mirrored Btrfs with both ZFS pools and an NVIDIA GPU. Compute currently hosts the remote devbox ([docs/devbox.md](docs/devbox.md)) and Immich for testing without real photos ([provision](provision/README.md#immich)). The other apps are still planned.
 
 ## Philosophy & Goals
 
@@ -40,7 +40,7 @@ Current stack, with some compute-node pieces still planned rather than implement
 
 - Storage Subsystem:
   - ZFS: data pools, with RAIDZ2 for bulk and a mirror for fast storage
-  - BTRFS: OS root on the installer's `@rootfs` subvolume, with snapper apt snapshots on the compute node (native BTRFS RAID1 on Server 1 for checksum self-healing)
+  - BTRFS: OS root on the installer's `@rootfs` subvolume, with snapper apt snapshots on both nodes (native BTRFS RAID1 on Server 1 for checksum self-healing)
   - Base OS: Debian 13 (Trixie) on both nodes
 
 - Secrets Management:
@@ -70,7 +70,7 @@ Architecture, decisions, runbooks, and open questions
 
 ### provision/
 
-OpenTofu for Incus on compute. Immich and a disposable storage test
+OpenTofu for Incus on compute. Immich, devbox and a disposable storage test
 
 ### configure/
 

@@ -2,7 +2,7 @@
 
 Start here for the firmware and disk checks on compute or for a manual installation on either node. The [compute preseed](../bootstrap/README.md) covers the automated path through the first boot.
 
-Both nodes run Debian 13 Trixie on a BTRFS root. The root stays on the `@rootfs` subvolume the Debian installer creates, and snapper takes a snapshot before and after each apt run where `snapper_root` is enabled (compute today). The hosts are rebuilt from this repo, so there is no wider subvolume layout and no grub-btrfs boot menu.
+Both nodes run Debian 13 Trixie on a BTRFS root. The root stays on the `@rootfs` subvolume the Debian installer creates, and snapper takes a snapshot before and after each apt run where `snapper_root` is enabled (both edge and compute today). The hosts are rebuilt from this repo, so there is no wider subvolume layout and no grub-btrfs boot menu.
 
 ---
 

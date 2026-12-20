@@ -74,7 +74,7 @@ chmod +x ~/bin/sync-ssh
 # Every state is committed to the local git repo in ~/.ssh, so any
 # overwrite is recoverable with: cd ~/.ssh && git log / git checkout
 set -e
-WIN=/mnt/c/Users/Bodin/.ssh
+WIN=/mnt/c/Users/<WindowsUser>/.ssh
 WSL="$HOME/.ssh"
 EXCLUDES=(--exclude 'known_hosts*' --exclude '.git*' --exclude '.overwritten' --exclude 'agent.*' --exclude '*.sock' --exclude 'control-*')
 
