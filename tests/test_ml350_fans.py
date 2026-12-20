@@ -153,7 +153,7 @@ class FanTests(unittest.TestCase):
         self.sample(66)
         self.temps["disk"]["a"] = 44
         self.assertFalse(self.sample(121)[-1])
-        self.assertEqual(self.sample(131)[0], 16)
+        self.assertEqual(self.sample(131)[0], 20)
 
     def test_distinct_critical_devices_do_not_share_a_timer(self):
         self.temps["disk"] = {"a": 60, "b": 41}
@@ -187,7 +187,7 @@ class FanTests(unittest.TestCase):
         self.assertFalse(self.sensors.critical)
 
     def test_disk_curve(self):
-        for t, expected in enumerate([16, 16, 40, 64, 112, 160, 160, 160, 255], 47):
+        for t, expected in enumerate([16, 16, 18, 20, 22, 24, 26, 28, 30, 32, 96, 160, 160, 160, 255], 41):
             self.temps["disk"] = {"a": t}
             self.assertEqual(self.sample(t * 60)[0], expected)
 
@@ -201,7 +201,110 @@ class FanTests(unittest.TestCase):
         for t in range(0, 600, 10):
             self.temps["disk"] = {"a": 48 + (t // 60) % 2}
             self.update(t, self.sample(t)[0])
-        self.assertEqual(self.pushes(), [(20, 16), (4, 40), (20, 40)])
+        self.assertEqual(self.pushes(), [(20, 28), (20, 28)])
+
+    def replay(self, hours, heat=lambda t: 0, curve=None, read=lambda t, temp: temp, start=20.0):
+        """Run the agent logic against a disk model fitted to the SMART and journal history of December 2026.
+
+        At 21 C inlet a disk settles 30 C above it with the fans at 16, with time constants of 40 and 6 minutes.
+        With the old curve this gives the recorded cycle of about 6 minutes at 40 and 9 minutes at 16.
+        heat is the extra rise in C that a load would add with the fans at 16.
+        """
+        if curve:
+            self.cfg["sensors"]["disk"]["curve"] = curve
+        self.sensors = self.fans["Sensors"](self.cfg, {})
+        self.controller = self.fans["Controller"](self.cfg)
+        temp, cooling, changes, peak = start, 1.0, [], 0
+        for t in range(0, int(hours * 3600), 10):
+            self.temps["disk"] = {"a": read(t, int(temp))}
+            before = self.controller.applied
+            floor, *_, shutdown = self.sample(t)
+            self.update(t, floor)
+            self.assertFalse(shutdown)
+            if self.controller.applied != before:
+                changes.append((t, self.controller.applied))
+            cooling += ((self.controller.applied / 16) ** -0.2 - cooling) / 36
+            temp += (21 + (30 + heat(t)) * cooling - temp) / 240
+            peak = max(peak, temp)
+        return changes, peak, temp
+
+    def test_idle_floor_settles_where_the_old_curve_kept_flipping(self):
+        changes, _, _ = self.replay(12, curve=[[48, 16], [50, 64], [52, 160]])
+        late = [floor for t, floor in changes if t > 6 * 3600]
+        self.assertGreater(len(late), 30)
+        self.assertEqual(set(late), {16, 40})
+
+        self.cfg["sensors"]["disk"]["curve"] = [[42, 16], [50, 32], [52, 160]]
+        changes, peak, _ = self.replay(12)
+        self.assertEqual([c for c in changes if c[0] > 3 * 3600], [])
+        self.assertLess(changes[-1][1], 32)
+        self.assertLess(peak, 50)
+
+    def test_slow_and_fast_disk_heating_then_return_to_idle(self):
+        hour = 3600
+        for name, heat, floor, limit in [
+            ("slow", lambda t: max(0, min(12, (t / hour - 6) * 3)) if t < 14 * hour else 0, 96, 52),
+            ("fast", lambda t: 20 if 6 * hour <= t < 14 * hour else 0, 160, 54),
+            ("extreme", lambda t: 30 if 6 * hour <= t < 14 * hour else 0, 255, 57),
+        ]:
+            with self.subTest(name):
+                changes, peak, _ = self.replay(24, heat)
+                self.assertGreaterEqual(max(f for t, f in changes if 6 * hour < t < 14 * hour), floor)
+                self.assertLess(peak, limit)
+                self.assertEqual([c for c in changes if c[0] > 20 * hour], [])
+                self.assertLess(changes[-1][1], 32)
+
+    def test_disk_lost_at_idle_then_back(self):
+        changes, _, _ = self.replay(12, read=lambda t, temp: None if 6 * 3600 <= t < 7 * 3600 else temp)
+        self.assertIn((6 * 3600, 80), changes)
+        self.assertEqual([f for t, f in changes if 6 * 3600 < t < 7 * 3600], [])
+        self.assertLess(changes[-1][1], 32)
+
+    def run_agent(self, start, stop, step=10):
+        self.clock.monotonic.return_value = start
+
+        def advance(_):
+            self.clock.monotonic.return_value += step
+            if self.clock.monotonic.return_value > stop:
+                raise StopIteration
+
+        self.clock.sleep.side_effect = advance
+        with self.assertRaises(StopIteration):
+            self.fans["cmd_agent"](self.cfg, None)
+
+    def alerts(self):
+        return [tuple(call.args[0][1:3]) for call in self.commands.Popen.call_args_list]
+
+    def test_critical_alert_is_sent_once_per_incident(self):
+        self.fans["READERS"]["cpu"] = lambda: {"0": 100 if self.clock.monotonic.return_value % 20 == 0 else 99}
+        self.run_agent(0, 3590)
+        self.assertEqual(self.alerts(), [("urgent", "ML350 cpu critical")])
+        self.commands.run.assert_not_called()
+
+    def test_critical_alert_is_not_repeated_after_restart_and_announces_shutdown(self):
+        self.temps["disk"] = {"a": 60}
+        self.run_agent(0, 60)
+        self.run_agent(70, 200)
+        self.assertEqual(self.alerts(), [("urgent", "ML350 disk critical"), ("urgent", "ML350 powering off")])
+
+    def test_ilo_alert_waits_for_a_lasting_outage_and_reports_recovery(self):
+        def ssh(cfg, commands):
+            now = self.clock.monotonic.return_value
+            if 300 <= now < 600 or 3000 <= now < 20000:
+                raise RuntimeError("unreachable")
+
+        self.ssh.side_effect = ssh
+        self.run_agent(0, 2900)
+        self.assertEqual(self.alerts(), [])
+        self.run_agent(2910, 21000)
+        self.assertEqual(self.alerts(), [("high", "ML350 fan control lost"), ("default", "ML350 fan control back")])
+
+    def test_alert_failure_does_not_stop_cooling(self):
+        self.commands.Popen.side_effect = FileNotFoundError()
+        self.temps["disk"] = {"a": 60}
+        self.run_agent(0, 120)
+        self.assertEqual(self.pushes()[0], (20, 255))
+        self.commands.run.assert_called_with(["systemctl", "poweroff"], check=False)
 
     def test_silent_ilo_reset_with_unchanged_demand(self):
         for now in (0, 10, 290, 300):

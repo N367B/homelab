@@ -7,13 +7,12 @@ Everything still to decide, design or build, from current work to distant goals.
 - [ ] Shut the ML350 down for real from Home Assistant and check that it ends powered off
 - [ ] Test Immich with a few throwaway photos, from the mobile app and over the VPN, and check that it comes back after a compute reboot
 - [ ] Check the first nightly backup that uses the new database dump script
+- [ ] Deploy the new disk curve and alerts of the ML350 fan agent, then check over a few hours at idle that the floor stays still (see [cooling.md](cooling.md#thresholds))
 
 ## Next
 
-- [ ] Stop the fan floor from flipping at idle. On 2026-12-19 the hottest disk moved between 48 and 49 °C and the floor between 16 and 40 about every 16 minutes. Adjust the disk curve in `ml350_fans`
 - [ ] Check the edge from the VPS (Uptime Kuma or similar), its public services and their certificates included, and alert through ntfy. Nothing reports a dead edge today
 - [ ] Alert when the latest Restic snapshot is too old, and run `restic check` every week (see [recovery.md](recovery.md))
-- [ ] Send the `[crit]` lines and iLO failures of the ML350 fan agent through `homelab-notify`
 - [ ] Update the edge automatically like compute. It needs the Docker repository in `unattended_upgrades_extra_origins`, `snapper_root`, and a reboot after the nightly backup with a notification. Until then Docker packages wait for a manual upgrade
 - [ ] Move AdGuard to v1.0.2 with its approval box in [Renovate issue #1](https://github.com/N367B/homelab/issues/1). Leave the Postgres box alone (see [apps/README.md](../apps/README.md))
 - [ ] Stop the AdGuard restart on every deploy. AdGuard rewrites its config when it starts, so the Ansible template always sees a change. The Docker and Zabbly apt keys also report drift

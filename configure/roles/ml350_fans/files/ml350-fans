@@ -331,6 +331,58 @@ def sd_notify(msg: str) -> None:
         s.sendall(msg.encode())
 
 
+# --- alerts -------------------------------------------------------------------
+
+
+def notify(prio: str, title: str, msg: str) -> None:
+    # Not waited for. A slow ntfy server must not delay the fans.
+    try:
+        subprocess.Popen(["/usr/local/sbin/homelab-notify", prio, title, msg], stdin=subprocess.DEVNULL)
+    except OSError as exc:
+        log(f"[warn] cannot send alert: {exc}")
+
+
+class Alerts:
+    """One alert per incident. The journal keeps every line."""
+
+    def __init__(self, cfg: dict, critical: dict):
+        self.cfg = cfg
+        # Alarms that survived an agent restart were already sent.
+        self.sent = {name: time.monotonic() for name in critical}
+        self.powering_off = False
+        self.ilo_since = None
+        self.ilo_sent = False
+
+    def temperatures(self, critical: dict, shutdown: list) -> None:
+        now = time.monotonic()
+        a = self.cfg["agent"]
+        for name in critical:
+            # A part hovering around its limit starts a new alarm each time it crosses it.
+            if name not in self.sent or now - self.sent[name] >= 3600:
+                self.sent[name] = now
+                limit = self.cfg["sensors"][name]["critical"]
+                then = f" The host powers off if it lasts {a['critical_seconds']} s." if a.get("poweroff_enabled") else ""
+                notify("urgent", f"ML350 {name} critical", f"{name} reached {limit} C.{then}")
+        if shutdown and a.get("poweroff_enabled") and not self.powering_off:
+            self.powering_off = True
+            notify("urgent", "ML350 powering off", f"Critical temperature on {', '.join(shutdown)}.")
+
+    def ilo(self, failures: int) -> None:
+        now = time.monotonic()
+        if failures:
+            if self.ilo_since is None:
+                self.ilo_since = now
+            if not self.ilo_sent and now - self.ilo_since >= self.cfg["agent"]["ilo_alert_after"]:
+                self.ilo_sent = True
+                notify("high", "ML350 fan control lost",
+                       f"The iLO has not accepted the fan settings for {(now - self.ilo_since) / 60:.0f} min. "
+                       "See journalctl -u ml350-fans-agent.")
+        else:
+            if self.ilo_sent:
+                notify("default", "ML350 fan control back", "The iLO accepts the fan settings again.")
+            self.ilo_since, self.ilo_sent = None, False
+
+
 # --- commands ------------------------------------------------------------------
 
 
@@ -416,6 +468,7 @@ def cmd_agent(cfg: dict, args) -> int:
     a = cfg["agent"]
     sensors = Sensors(cfg, load_critical())
     controller = Controller(cfg)
+    alerts = Alerts(cfg, sensors.critical)
     saved_alarm = bool(sensors.critical)
     sd_notify("READY=1")
     log(f"[agent] started, interval {a['interval']}s, reassert every {a['reassert']}s")
@@ -438,10 +491,12 @@ def cmd_agent(cfg: dict, args) -> int:
         except OSError as exc:
             log(f"[warn] cannot update critical state: {exc}")
 
+        alerts.temperatures(sensors.critical, shutdown)
         if shutdown and a.get("poweroff_enabled"):
             log("[crit] powering off to protect the hardware")
             subprocess.run(["systemctl", "poweroff"], check=False)
         controller.update(wanted, why, readings, missing)
+        alerts.ilo(controller.failures)
         sd_notify("WATCHDOG=1")
         time.sleep(max(1.0, a["interval"] - (time.monotonic() - started)))
 

@@ -15,11 +15,11 @@ The destination is the self-hosted ntfy on the VPS (see [vps.md](vps.md)). `secr
 | SMART health, attributes, self-tests and temperature | both | high | smartd calls `homelab-smartd-notify` |
 | EDAC memory error counters | both | high | `homelab-edac-check`, every 10 minutes |
 | iLO IML entries (memory, MCE, resets seen by the iLO) | edge, for the ML350 | urgent for Critical, high for Caution | `ilo-iml-watch`, every 10 minutes |
+| ML350 fan agent: critical temperature, power off, no successful push to the iLO for 10 minutes | compute | urgent for temperatures, high for the iLO, default for its recovery | `ml350-fans agent` (see [cooling.md](cooling.md#agent-policy)) |
 | A failed timer job: EDAC check, edge Restic backup, IML watch | per `notify_on_failure_units` | high | systemd `OnFailure=homelab-notify-failure@<unit>` |
 
 Not covered yet:
 
-- The ML350 fan agent logs `[crit]` and iLO errors to its own journal only.
 - The UPS (NUT) has no notify command. Its alarm is always on and accepted (see [ups.md](ups.md)).
 - A host that is down cannot report itself. That needs an outside check, for example from the VPS.
 
