@@ -81,7 +81,9 @@ compose_stacks:
       - { src: immich-blueprint.yaml.j2, dest: blueprints/immich.yaml }
       - { src: wg-easy-blueprint.yaml.j2, dest: blueprints/wg-easy.yaml }
       - { src: login-flow-blueprint.yaml.j2, dest: blueprints/login-flow.yaml }
-    # The worker starts as root then drops to uid 1000 (authentik), so root-owned 0600 files cannot be read.
+    # Docker would create missing bind mounts as root on a fresh install.
+    writable_dirs: [data, certs]
+    # The worker reads the private blueprints as uid 1000.
     config_owner: "1000"
     restart_on_config_change: false
   - name: homeassistant

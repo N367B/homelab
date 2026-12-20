@@ -45,7 +45,6 @@ services:
     command: worker
     restart: unless-stopped
     shm_size: 512mb
-    user: root
     env_file: [.env]
     environment:
       AUTHENTIK_POSTGRESQL__HOST: postgresql
@@ -54,7 +53,6 @@ services:
       AUTHENTIK_POSTGRESQL__PASSWORD: ${PG_PASS}
       AUTHENTIK_SECRET_KEY: ${AUTHENTIK_SECRET_KEY:?secret key required}
     volumes:
-      - /var/run/docker.sock:/var/run/docker.sock
       - ./data:/data
       - ./certs:/certs
       - ./custom-templates:/templates
