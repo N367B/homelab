@@ -12,6 +12,11 @@ Working page for the review started in December 2026. It keeps the decisions and
 | 2026-12-20 | Custom code is fine when the problem needs it, as long as it stays simple and easy to maintain | Writing it is cheap today. Keeping it understandable is the real cost |
 | 2026-12-20 | The lab must run for months without attention | Time comes in bursts, with long evenings and then three months of nothing |
 | 2026-12-20 | No fixed budget. Upgrades are decided one by one | Power cost is secondary, see below |
+| 2026-12-20 | Most apps run on compute. A few small ones that should always answer may go to the edge | The edge is always on and nearly idle, with 28 GB of memory free, but it also carries DNS and remote access |
+| 2026-12-20 | On compute, one shared container for most apps, one for media, one for Immich, one for tests, and others only when an app needs it | Fewer files per app. The details wait for the list of apps |
+| 2026-12-20 | One level of care for the whole repository, with no formal zones | Critical parts already get more attention |
+| 2026-12-20 | Agents keep broad freedom, and trying the state of the art with them is part of the fun | The lab holds very little personal data today, so the worst case is mostly rebuilding it. To look at again when real photos or documents arrive |
+| 2026-12-20 | The small fixes from the repository review are approved | They matter for a lab left alone for months |
 
 Compute drew 147 W on average over the 9 hours it was on from 19 to 20 December 2026. At an assumed 0.20 € per kWh that is about 0.70 € a day or 21 € a month when it never stops, and about 7 € a month at 8 hours a day.
 
@@ -23,25 +28,36 @@ Compute drew 147 W on average over the 9 hours it was on from 19 to 20 December 
 - Admin pages stay private. Public exposure is a deliberate choice per app.
 - No real photos in Immich before its backup works.
 
-## Subjects
+## Timeline
 
-Discussed in this order, since each one feeds the next.
+The order matters more than the dates. One subject at a time is open for a decision, while the next ones are being prepared. "Prepared" means options with a recommendation, never a change on the servers.
 
-| # | Subject | Expected result | State |
-| --- | --- | --- | --- |
-| 1 | Purpose. For whom, for what, and what is refused | A few rules that settle later choices | Settled, see above |
-| 2 | Review of the code, the docs and past choices. Simplicity, upkeep, consistency, room to grow | A list of what to keep, simplify or remove | Done, results below wait for a decision |
-| 3 | Work with AI agents. `AGENTS.md`, the devbox, reviews, who may deploy | One light workflow, with more care only for risky changes | To do |
-| 4 | Data and backup | Where each kind of data lives, what may be lost, and a budget | To do |
-| 5 | Apps. Sort the GitHub stars and the list in [services.md](services.md) | Yes, maybe or no for each, and a standard way to add one | To do |
-| 6 | Security | The real risks, and the ones accepted on purpose | To do |
-| 7 | Monitoring, development and comfort | Only what is missed in daily use | To do |
+| # | Subject | Question to answer | State | Needed from Noé |
+| --- | --- | --- | --- | --- |
+| 1 | Purpose | What is the lab for, and for whom | Decided on 2026-12-20 | |
+| 2 | Repository review | Is the base simple and healthy | Reviewed on 2026-12-20, approved fixes in progress | Merge the fixes |
+| 3 | Long term | What could the lab become in one to three years, and what is missing or wrong in the current shape | Being prepared | Reaction to the options |
+| 4 | Agents and development | How agents work here, what `AGENTS.md` must say, what the devbox is for, who deploys | Being prepared | Level of freedom |
+| 5 | Apps | What is worth installing among the GitHub stars and [services.md](services.md), and where it runs | After 3 | Wishes and daily needs |
+| 6 | Data | What would hurt to lose, where it lives and how it is saved | After 5, since the apps decide the data | What cannot be replaced |
+| 7 | Security | What changes once personal data arrives | With 6 | Accepted risks |
+| 8 | Monitoring and comfort | What is missing in daily use | After a few weeks with real apps | What gets annoying |
+| 9 | Move | What to redo with another router or provider | When a date is known | The date |
+
+### Done so far
+
+| When | What |
+| --- | --- |
+| October 2026 | Network on `192.168.7.0/24`, compute hardware tested |
+| 2026-12-13 | Compute on its final system, alerts through ntfy on the VPS |
+| 2026-12-19 | Storage pools, quiet fans, Immich for testing |
+| 2026-12-20 | HTTPS, GPU and single login for Immich, wg-easy VPN, dashboard, automatic edge updates, backup checks, devbox for agents |
 
 ## Result of the repository review
 
-Two reviewers read the whole repository separately in December 2026. Both keep the architecture as it is, with the edge, Caddy, Restic, SOPS, ntfy on the VPS, Incus with Docker inside and the fan and power code of the ML350. Nothing below is decided or done yet.
+Two reviewers read the whole repository separately in December 2026. Both keep the architecture as it is, with the edge, Caddy, Restic, SOPS, ntfy on the VPS, Incus with Docker inside and the fan and power code of the ML350.
 
-Proposed fixes, all small.
+Approved fixes, all small.
 
 - Run the local and the OVH backup of the edge separately. Today a failed local backup also stops the offsite copy.
 - Update Debian and Docker automatically inside the app containers, like on the devbox.
@@ -49,16 +65,13 @@ Proposed fixes, all small.
 - Run all the offline tests in CI and validate OpenTofu and Compose files there.
 - Remove leftovers, such as the old `unbound` and `wireguard` roles (the second one after a week of wg-easy), the unused Docker network `edge` and stale lines in the docs.
 
-Choices to make.
+Still open.
 
-- Small apps together in one Incus container, with a dedicated one only for Immich, the GPU or risky experiments. A new app then takes a few files instead of 9 to 15.
-- OpenTofu. One reviewer keeps it, the other would replace it with a short Ansible role because its two local state files per container can be lost. With few containers it matters less.
-- Authentik. Both call it heavy for one user but do not ask to remove it. The choice is whether new apps use it by default.
-- The addresses of the home network are in about twenty files outside the docs. Either read them from the inventory or keep the same subnet after a move, with a checklist in both cases.
+- OpenTofu keeps its state in local files on one PC. A bucket on the OVH S3 storage already in use would fix that, separate from the backups and encrypted by OpenTofu. Locking has to be checked with OVH first.
+- Both reviewers call Authentik heavy for one user but do not ask to remove it. Use it for an app only when the app supports it natively.
 
 ## Open questions
 
 - With Google Photos kept as the original, may real photos go into Immich before its backup works?
 - Compute can be off for weeks. Backups, updates and alerts must catch up when it starts and stay quiet while it is off. The review found gaps in the disk self-tests, the snapshot cleanup, the updates inside app containers and the missing compute backup.
-- A move is likely. The lab depends on the Freebox for its subnet, port forwarding and second DNS. What has to change with another router, provider or a shared public address?
 - Dedicated router, VLANs and IPv6 have been in the TODO for a long time. Keep them for after the move, or drop them?
