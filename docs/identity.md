@@ -34,34 +34,20 @@ Authentik objects for a service live in a blueprint next to the stack, `apps/edg
 
 ## Immich SSO
 
-The Caddy route and the Authentik provider are deployed. OAuth still has to be turned on in the Immich admin settings.
+The Caddy route and the Authentik provider are deployed. The Immich side is configured in Git and waits for `make deploy LIMIT=immich`.
 
 The edge pieces live in Git and deploy through Ansible. `apps/edge/caddy/Caddyfile.j2` proxies `photos.{{ homelab_domain }}` to `10.10.20.10:2283` with `import private_only` while there is no backup. `apps/edge/authentik/immich-blueprint.yaml.j2` defines the `Immich` confidential OAuth2 provider (`client_id` set to `immich`, `RS256` signing key, `openid email profile` scopes, web and `app.immich:///oauth-callback` redirect URIs, and back-channel logout) and its Authentik application. `IMMICH_OAUTH_CLIENT_SECRET` is stored encrypted in `secrets/edge-authentik.sops.env` and injected into the worker environment.
 
-On the Immich side, OAuth is configured in the Immich admin settings UI rather than a config file. Immich v4.0.0 only locks the individual properties defined in a config file instead of the whole settings page, so locking is no longer a blocker, but the admin UI is still simpler here. It matches the upstream Immich and Authentik guides, avoids touching the Immich compose stack or duplicating the client secret and domain across hosts, and stores the settings in Postgres on the persistent `immich-db` volume.
+On the Immich side, `apps/compute/immich/compose.yaml` turns OAuth on with `IMMICH_CONFIG_*` variables. Ansible renders the issuer URL and the client secret into `oauth.env`, and reads the secret from the same SOPS file as Authentik. These settings show as locked in the Immich admin page. All the others keep their defaults and can still be changed there. Leave password login enabled, so the local admin account works when Authentik or the edge is down.
 
-Deploy the edge first and check that Authentik serves the OIDC metadata before enabling OAuth in Immich.
+Authentik must serve the client before Immich uses it, so on a rebuild deploy the edge first.
 
 ```sh
 make deploy LIMIT=edge
-curl -fsS https://auth.<domain>/application/o/immich/.well-known/openid-configuration >/dev/null
-# Immich itself must reach Authentik too
+make deploy LIMIT=immich
+# Immich must reach Authentik
 ssh compute "incus exec immich -- docker exec immich-immich-server-1 curl -fsS -o /dev/null https://auth.<domain>/application/o/immich/.well-known/openid-configuration"
 ```
-
-Then configure OAuth in the Immich web UI at `https://photos.<domain>` as the local admin.
-
-1. Read the client secret from SOPS on the admin workstation without saving it to disk.
-
-   ```sh
-   sops decrypt --extract '["IMMICH_OAUTH_CLIENT_SECRET"]' secrets/edge-authentik.sops.env
-   ```
-
-2. Open `Administration` > `Settings` > `OAuth Authentication` and enable OAuth.
-3. Set `Issuer URL` to `https://auth.<domain>/application/o/immich/`.
-4. Set `Client ID` to `immich` and paste the `Client Secret` from step 1.
-5. Keep the remaining OAuth fields at their defaults (`Scope` `openid email profile`, `Signing Algorithm` `RS256`, `Token Endpoint Auth Method` `client_secret_post`, `Auto Register` enabled, `Auto Launch` disabled) and save.
-6. Keep `Password Authentication` enabled under `Administration` > `Settings` > `Password Authentication` so the local admin account remains usable when Authentik or the edge is down.
 
 Immich v4.0.0 links an existing local account automatically on the first OAuth login when the trimmed lowercase `email` claim matches an unlinked local user, and it does not check `email_verified`. When the local Immich admin uses the same email as the Authentik account, signing in with Authentik on the login page links that admin account without creating a duplicate. If the two emails differ, sign in with the local admin password first, open `Account Settings` > `OAuth`, and click `Link to OAuth` so Immich attaches the OIDC subject to the existing admin account.
 

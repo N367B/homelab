@@ -6,4 +6,6 @@ compose_stacks:
   - name: immich
     path: compute/immich
     secret: compute-immich.sops.env
+    config_template: oauth.env.j2
+    config_dest: oauth.env
     wait: true
