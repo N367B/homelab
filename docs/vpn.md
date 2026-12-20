@@ -92,8 +92,8 @@ The two old peers (`phone` and `omnibook`) cannot be moved. wg-easy needs their 
 Do this from home, since the old VPN no longer answers.
 
 1. Done on 2026-12-20. `make deploy LIMIT=edge` stopped `wg-quick@wg0` to free the port and started the stack.
-2. Open the web UI and add the phone and the PC. Turn the old tunnel off in their WireGuard apps but keep it for now.
-3. Turn Wi-Fi off on the phone, turn the new tunnel on and open `http://10.10.20.10:2283` (compute must be on), then `https://wg.{{ homelab_domain }}`. Check the handshake in the web UI. Test the PC the same way from a phone hotspot.
+2. Open the web UI and add the PC. The phone is done. Turn the old tunnel off in the WireGuard app but keep it for now.
+3. Connect the PC to a phone hotspot, turn the new tunnel on and open `http://10.10.20.10:2283` (compute must be on), then `https://wg.{{ homelab_domain }}`. Check the handshake in the web UI.
 4. Delete the old tunnels once both devices work.
 
 To go back, the old config is still in `/etc/wireguard` on the edge and the old profiles still match it.

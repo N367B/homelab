@@ -4,9 +4,9 @@ Everything still to decide, design or build, from current work to distant goals.
 
 ## In progress
 
-- [ ] Test Immich with a few throwaway photos over the VPN, and the login with Authentik in the mobile app
+- [ ] Test Immich with a few throwaway photos from the mobile app and over the VPN, and the login with Authentik in the app
 - [ ] Check that Immich really encodes a video on the GPU, with `nvidia-smi` on compute
-- [ ] Add the PC in wg-easy. The phone works over 5G (steps in [vpn.md](vpn.md#add-a-device))
+- [ ] Add the PC in wg-easy and test it at home and away. The phone works over 5G and still has to be tried at home with the tunnel on (steps in [vpn.md](vpn.md#add-a-device))
 - [ ] Delete the old `AAAA` record of the apex in Cloudflare
 - [ ] Once wg-easy has worked for a week, remove the `wireguard` role, `secrets/edge-wireguard.sops.yaml`, and `/etc/wireguard` with the `wg-quick@wg0` drop-in on the edge
 - [ ] Check the first automatic update of the edge, with its snapper snapshots, the Docker packages and the order after the nightly backup
