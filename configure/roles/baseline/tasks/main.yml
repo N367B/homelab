@@ -179,10 +179,62 @@
           "{{ origin }}";
       {% endfor %}
       };
+      {% if unattended_upgrades_single_step | bool %}
+      Unattended-Upgrade::MinimalSteps "false";
+      {% endif %}
     owner: root
     group: root
     mode: "0644"
   when: unattended_upgrades_extra_origins | length > 0
+
+# Optional schedule override for apt-daily-upgrade.timer, for example to place upgrades after a nightly backup.
+# Persistent=false avoids daytime surprise upgrades and reboots after a power outage.
+- name: Create apt-daily-upgrade timer drop-in directory
+  ansible.builtin.file:
+    path: /etc/systemd/system/apt-daily-upgrade.timer.d
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  when: unattended_upgrades_calendar | length > 0
+
+- name: Schedule apt-daily-upgrade timer
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/apt-daily-upgrade.timer.d/homelab.conf
+    content: |
+      [Timer]
+      OnCalendar=
+      OnCalendar={{ unattended_upgrades_calendar }}
+      RandomizedDelaySec=15m
+      Persistent=false
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart apt-daily-upgrade timer
+  when: unattended_upgrades_calendar | length > 0
+  # The directory is only created for real, so check mode cannot write into it on a fresh host.
+  ignore_errors: "{{ ansible_check_mode }}"
+
+- name: Create apt-daily-upgrade service drop-in directory
+  ansible.builtin.file:
+    path: /etc/systemd/system/apt-daily-upgrade.service.d
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  when: unattended_upgrades_after_units | length > 0 or unattended_upgrades_auto_reboot | bool
+
+- name: Configure apt-daily-upgrade ordering and conditional reboot
+  ansible.builtin.template:
+    src: apt-daily-upgrade-homelab.conf.j2
+    dest: /etc/systemd/system/apt-daily-upgrade.service.d/homelab.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Reload systemd
+  when: unattended_upgrades_after_units | length > 0 or unattended_upgrades_auto_reboot | bool
+  # The directory is only created for real, so check mode cannot write into it on a fresh host.
+  ignore_errors: "{{ ansible_check_mode }}"
 
 - name: Configure zram swap (half of RAM, zstd)
   ansible.builtin.copy:

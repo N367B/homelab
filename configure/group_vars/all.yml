@@ -52,6 +52,14 @@ sshd_removed_dropins: []
 debian_extra_components: []
 # Origins-Pattern entries added to the Debian defaults of unattended-upgrades.
 unattended_upgrades_extra_origins: []
+# One apt run per night instead of many small ones, so there is one pair of snapper snapshots and the cleanup cannot drop the first one.
+unattended_upgrades_single_step: false
+# Optional OnCalendar override for apt-daily-upgrade.timer, for example to place upgrades after a nightly backup.
+unattended_upgrades_calendar: ""
+# Units that apt-daily-upgrade.service waits for before starting.
+unattended_upgrades_after_units: []
+# Reboot after apt-daily-upgrade finishes when /var/run/reboot-required exists, notifying through homelab-notify.
+unattended_upgrades_auto_reboot: false
 # Snapper config for / with snapshots around each apt run. Needs a BTRFS root.
 snapper_root: false
 

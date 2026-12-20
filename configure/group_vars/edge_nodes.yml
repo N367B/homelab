@@ -24,6 +24,17 @@ lan_routes:
 dns_nameservers: [192.168.7.1, 1.1.1.1]
 disable_physical_power_button: true
 
+# Debian packages and Docker Engine update by themselves, with a snapper snapshot before and after each apt run.
+# A Docker upgrade restarts every container on this node. Upgrades and any needed reboot run after the 03:30 Restic backup.
+unattended_upgrades_extra_origins:
+  - "origin=Docker,site=download.docker.com"
+snapper_root: true
+unattended_upgrades_single_step: true
+unattended_upgrades_calendar: "*-*-* 04:15:00"
+unattended_upgrades_after_units:
+  - homelab-edge-restic.service
+unattended_upgrades_auto_reboot: true
+
 # Shared external Docker networks are created before stacks deploy, so bridged services like Caddy and Authentik can resolve each other by name.
 compose_networks:
   - edge

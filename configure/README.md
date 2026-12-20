@@ -33,7 +33,7 @@ Permanent alternative: make `/mnt/c` non-world-writable via `/etc/wsl.conf` (`[a
 | `bootstrap.yml` | First run on every new host (`make bootstrap LIMIT=<host>`, then `make deploy`). Sets up the admin user with passwordless sudo and keys, logging in as root on the VPS |
 | `inventory/hosts.yml` | The two nodes (`edge`, `compute`) and the VPS (`vps`, address decrypted from SOPS) |
 | `group_vars/` | Shared vars + per-group firewall ports |
-| `roles/baseline` | Hostname, packages, SSH hardening, nftables, zram, scrub timer, unattended-upgrades, snapper on `/` where enabled |
+| `roles/baseline` | Hostname, packages, SSH hardening, nftables, zram, scrub timer, unattended-upgrades (with an optional schedule and automatic reboot), snapper on `/` where enabled |
 | `roles/network` | Static LAN address and optional IPv4 static routes (`lan_routes`) in `/etc/network/interfaces.d/lan` |
 | `roles/docker_host` | Docker engine + compose plugin from the official repo. Edge and the app containers on compute |
 | `roles/docker_gpu` | NVIDIA CDI tools, so Docker inside an Incus container can use the GPU. Only for guests with `docker_gpu: true` |

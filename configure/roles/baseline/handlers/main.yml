@@ -23,6 +23,12 @@
   ansible.builtin.systemd_service:
     daemon_reload: true
 
+- name: Restart apt-daily-upgrade timer
+  ansible.builtin.systemd_service:
+    name: apt-daily-upgrade.timer
+    state: restarted
+    daemon_reload: true
+
 - name: Restart resolved
   ansible.builtin.systemd_service:
     name: systemd-resolved

@@ -67,7 +67,8 @@ Both pools work the same way. Each one is an Incus storage pool with the same na
 - Layout:
   - `nvme0n1p1` 1 GiB ESP (FAT32)
   - `nvme0n1p2` rest BTRFS, root on the installer's `@rootfs` subvolume (no RAID, single drive)
-- Snapshots: `snapper` is installed but has no config yet. Enabling `snapper_root` gives the same apt snapshots as Server 1
+- Snapshots: `snapper_root` is enabled in `configure/group_vars/edge_nodes.yml` (configured in git, not deployed yet). Once deployed, snapper takes a pre and post snapshot of `@rootfs` around each nightly upgrade, with no timeline snapshots and up to 20 numbered snapshots kept. Because `/var/lib/docker`, `/var/lib/containerd`, `/opt/stacks` and `/var/backups/restic/edge` live inside `@rootfs`, rolling back `@rootfs` also rewinds container state to that snapshot.
 - Swap: zram
 - Mount Point: `/`
 - Purpose: Host OS Debian 13, baremetal Docker containers (Caddy, Authentik, AdGuard, ...)
+- Updates: configured in git, not deployed yet. Unattended-upgrades installs Debian updates and the Docker Engine packages from `download.docker.com` (`origin=Docker,site=download.docker.com`), with a snapper snapshot before and after each run. A Docker upgrade restarts every container on this node. `apt-daily-upgrade.timer` is moved to `04:15` (with up to 15 minutes random delay and `Persistent=false`) and `apt-daily-upgrade.service` is ordered after `homelab-edge-restic.service`, so the nightly `03:30` backup finishes first even when it runs long. When `/var/run/reboot-required` is present after the run, the edge sends a notification and reboots. If packages are left half configured it sends an alert instead and does not reboot.
