@@ -1,0 +1,55 @@
+---
+# NVIDIA GPU for Docker inside an Incus container. Incus provides the driver libraries (nvidia.runtime in provision/), so no driver is installed here.
+# The base package has the CDI tools only. The full toolkit adds the legacy hook, which cannot set device rules in an unprivileged container.
+- name: Add NVIDIA container toolkit signing key
+  ansible.builtin.get_url:
+    url: https://nvidia.github.io/libnvidia-container/gpgkey
+    dest: /etc/apt/keyrings/nvidia-container-toolkit.asc
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Add NVIDIA container toolkit repository
+  ansible.builtin.deb822_repository:
+    name: nvidia-container-toolkit
+    types: deb
+    uris: https://nvidia.github.io/libnvidia-container/stable/deb/amd64
+    suites: /
+    architectures: amd64
+    signed_by: /etc/apt/keyrings/nvidia-container-toolkit.asc
+
+- name: Create the CDI refresh override directory
+  ansible.builtin.file:
+    path: /etc/systemd/system/nvidia-cdi-refresh.service.d
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+# The packaged service describes the mounted driver to Docker at each boot, before Docker starts.
+# It skips itself when /lib/modules has no NVIDIA module, which is always the case in a container.
+- name: Let the CDI refresh run without kernel modules
+  ansible.builtin.copy:
+    content: |
+      [Service]
+      ExecCondition=
+    dest: /etc/systemd/system/nvidia-cdi-refresh.service.d/incus.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify:
+    - Refresh the CDI specification
+    - Restart Docker
+
+- name: Install the NVIDIA CDI tools
+  ansible.builtin.apt:
+    name: nvidia-container-toolkit-base
+    state: present
+    update_cache: true
+  notify:
+    - Refresh the CDI specification
+    - Restart Docker
+
+# The compose stacks deployed next need the GPU.
+- name: Apply the GPU changes now
+  ansible.builtin.meta: flush_handlers

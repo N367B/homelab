@@ -18,7 +18,7 @@ We attached the same RTX 3060 by PCI address as an Incus physical GPU device in 
 
 One process encoded synthetic 720p video with H.264 NVENC while the other scaled a second stream to 640×360 with CUDA. Both ran for ten seconds and exited successfully. The host reported both FFmpeg processes concurrently. This proves concurrent access on this driver. It does not establish sustained capacity, VRAM isolation, model inference performance or support for any specific application.
 
-Before a persistent deployment, automate matching userspace libraries to the host driver and retest after upgrades. Keep GPU access opt-in. Workloads sharing this card compete for memory and compute time.
+On 20 December 2026 we repeated this with the Immich v4.0.0 images and `nvidia.runtime`, which replaces the copied libraries with mounts from the host. Immich encoded and decoded video on the card, and its image model took 7 ms per picture on CUDA instead of 115 ms on eight CPU threads. See [GPU](README.md#gpu) for the setup. A real driver upgrade is still untested, so check the GPU after the first one. Keep GPU access opt-in. Workloads sharing this card compete for memory and compute time.
 
 ## Reachability and cleanup
 

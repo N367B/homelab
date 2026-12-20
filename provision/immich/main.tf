@@ -38,6 +38,20 @@ resource "incus_instance" "immich" {
     "limits.cpu"           = "8"
     "limits.memory"        = "16GiB"
     "cloud-init.user-data" = file("${path.module}/cloud-init.yaml")
+
+    # Incus mounts the NVIDIA libraries of the host at each start, so they follow the host driver. NVENC needs video.
+    "nvidia.runtime"             = "true"
+    "nvidia.driver.capabilities" = "compute,utility,video"
+  }
+
+  # Shared, other containers can attach the same card. The vendor filter leaves out the iLO display adapter.
+  device {
+    name = "gpu"
+    type = "gpu"
+    properties = {
+      gputype  = "physical"
+      vendorid = "10de"
+    }
   }
 
   # Replaces the NIC of the default profile to pin the address that Ansible and the LAN use.

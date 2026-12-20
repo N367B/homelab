@@ -77,6 +77,7 @@
   become: true
   roles:
     - docker_host
+    - { role: docker_gpu, when: docker_gpu | default(false) }
     - compose_stacks
 
 # First run with `make bootstrap LIMIT=vps`, see docs/vps.md.

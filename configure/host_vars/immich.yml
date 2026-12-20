@@ -1,4 +1,7 @@
 ---
+# Needs the GPU device and nvidia.runtime from provision/immich.
+docker_gpu: true
+
 compose_stacks:
   - name: immich
     path: compute/immich

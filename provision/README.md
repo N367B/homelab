@@ -33,6 +33,41 @@ provision/prototype/connect -chdir=../immich apply -replace=incus_instance.immic
 make deploy LIMIT=immich
 ```
 
+### GPU
+
+This part is tested in a disposable project but not deployed yet. The live container still runs on the CPU.
+
+Immich uses the RTX 3060 for machine learning and for video transcoding. The card stays shared. Another container gets it with the same `gpu` device and `nvidia.*` settings as in [`main.tf`](immich/main.tf), and `docker_gpu: true` in its host vars.
+
+- Incus mounts the NVIDIA libraries of the host into the container each time it starts (`nvidia.runtime`). Nothing from the driver is installed in the container.
+- The [`docker_gpu`](../configure/roles/docker_gpu/tasks/main.yml) role installs the NVIDIA CDI tools. At each boot of the container they describe the mounted driver to Docker, before Docker starts. Nothing updates them by itself yet. Run `sudo apt update && sudo apt upgrade` in the container, which updates Docker too.
+- The Compose stack uses the `-cuda` image and the official `hwaccel.ml.yml` and `hwaccel.transcoding.yml`. Replace both files with those of the new release before a major update.
+
+To deploy it, apply, restart the container and run Ansible. The change is made in place and leaves the volumes alone. The restart is required because the libraries are only mounted at start.
+
+```sh
+provision/prototype/connect -chdir=../immich plan
+provision/prototype/connect -chdir=../immich apply
+ssh compute incus restart immich
+make deploy LIMIT=immich
+```
+
+The plan must show one change in place and nothing to add or destroy. Immich was away twice for about 15 seconds in the test.
+
+Then open **Administration > Settings > Video Transcoding Settings > Hardware Acceleration**, set **Acceleration API** to **NVENC (requires NVIDIA GPU)**, leave **Hardware decoding** on and save. Machine learning needs no setting. Check with `ssh compute nvidia-smi` during a job. It lists `python` for machine learning and `ffmpeg` for transcoding. The machine learning log says that TensorRT-RTX is unavailable, because that library needs a newer driver than 550. Immich then uses CUDA, which is fine.
+
+To go back to the CPU, set **Acceleration API** to **Disabled** and revert the change in git. Stop the container before the apply, because Incus cannot take the card away from a running one. The apply starts it again.
+
+```sh
+ssh compute incus stop immich
+provision/prototype/connect -chdir=../immich apply
+make deploy LIMIT=immich
+```
+
+After a driver update, reboot compute before restarting the container. A running container should keep its old libraries, even across a restart of Docker. Restarting the container itself mounts the new ones, which do not match the kernel module until the reboot, and it may not start. If the GPU is missing after a boot, Immich does not start at all. `homelab-boot-check` reports that case.
+
+### State and password
+
 OpenTofu state is local, in `terraform.tfstate` next to each `main.tf`, and gitignored. It holds no secrets. Run OpenTofu from one permanent checkout, because a worktree takes its state with it when it is removed. If the volume state is lost, import the three volumes again. The container is not affected. If the instance state is lost, delete the container with Incus, then apply and deploy again. The volumes keep the data. The last argument of the import is project, pool and volume name.
 
 ```sh
