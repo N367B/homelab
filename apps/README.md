@@ -24,6 +24,8 @@ Caddy runs host-networked and reaches the other stacks over loopback: Authentik 
 
 Configs follow each project's official documentation example with minimal changes. When touching a stack, re-check upstream docs first.
 
+After deployment the Authentik worker runs as UID 1000 without the Docker socket. There are no Docker-managed outposts. Ansible gives UID 1000 ownership of `data`, `certs` and the private blueprint files. The worker reads the blueprints through a read-only mount. Revisit socket access before enabling managed Docker outposts.
+
 Image tags use explicit Renovate-managed versions. Avoid `latest`: Renovate is the version update mechanism. Postgres stays on 16 as long as the Authentik upstream compose file pins it.
 
 ## Deploying

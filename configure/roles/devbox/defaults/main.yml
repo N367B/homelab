@@ -26,7 +26,6 @@ devbox_packages:
   - ripgrep
   - rsync
   - tmux
-  - unattended-upgrades
   - unzip
 
 devbox_user_clis:

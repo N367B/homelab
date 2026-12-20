@@ -122,6 +122,8 @@ edge_restic_stdin_jobs:
     command: docker exec authentik-postgresql-1 pg_dump --username authentik --dbname authentik --format custom
 ```
 
+After deployment the same service runs the local and OVH backups in sequence. Each repository is pruned only after its own backup succeeds. A local failure still allows the OVH run. Either failure triggers the existing service alert after both runs finish. The automatic upgrade waits for the whole service.
+
 Useful commands on `edge`:
 
 ```sh

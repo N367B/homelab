@@ -83,6 +83,7 @@
       tags: [always]
   roles:
     - docker_host
+    - guest_updates
     - { role: docker_gpu, when: docker_gpu | default(false) }
     - compose_stacks
 
@@ -92,6 +93,7 @@
   become: true
   roles:
     - docker_host
+    - { role: guest_updates, tags: [devbox] }
     - { role: devbox, tags: [devbox] }
 
 # First run with `make bootstrap LIMIT=vps`, see docs/vps.md.

@@ -7,6 +7,15 @@
     group: "{{ admin_user }}"
     mode: "0755"
 
+- name: "{{ stack.name }}: writable bind mounts"
+  ansible.builtin.file:
+    path: "/opt/stacks/{{ stack.name }}/{{ item }}"
+    state: directory
+    owner: "{{ stack.config_owner }}"
+    group: "{{ stack.config_owner }}"
+    mode: "0755"
+  loop: "{{ stack.writable_dirs | default([]) }}"
+
 - name: "{{ stack.name }}: copy stack files"
   ansible.builtin.copy:
     src: "{{ playbook_dir }}/../apps/{{ stack.path }}/"

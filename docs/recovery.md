@@ -111,7 +111,7 @@ for f in /opt/stacks/*/compose.yaml; do docker compose -f "$f" down; done
 ```sh
 . /root/.config/restic/edge-ovh.env
 export RESTIC_PASSWORD_FILE=/root/.config/restic/edge-ovh-password
-export RESTIC_REPOSITORY=$(grep -o 's3:[^ ]*' /etc/systemd/system/homelab-edge-restic.service | head -1)
+export RESTIC_REPOSITORY=$(grep -ho 's3:[^ ]*' /usr/local/sbin/homelab-edge-restic-backup /etc/systemd/system/homelab-edge-restic.service | tr -d "'" | head -1)
 restic snapshots --tag edge                # pick the last pair taken before the loss
 d=$(mktemp -d /tmp/restore.XXXX)
 restic restore <edge-files-id> --target "$d" --verify
