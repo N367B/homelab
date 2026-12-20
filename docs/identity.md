@@ -38,7 +38,7 @@ The Caddy route and the Authentik provider are deployed. The Immich side is conf
 
 The edge pieces live in Git and deploy through Ansible. `apps/edge/caddy/Caddyfile.j2` proxies `photos.{{ homelab_domain }}` to `10.10.20.10:2283` with `import private_only` while there is no backup. `apps/edge/authentik/immich-blueprint.yaml.j2` defines the `Immich` confidential OAuth2 provider (`client_id` set to `immich`, `RS256` signing key, `openid email profile` scopes, web and `app.immich:///oauth-callback` redirect URIs, and back-channel logout) and its Authentik application. `IMMICH_OAUTH_CLIENT_SECRET` is stored encrypted in `secrets/edge-authentik.sops.env` and injected into the worker environment.
 
-On the Immich side, `apps/compute/immich/compose.yaml` turns OAuth on with `IMMICH_CONFIG_*` variables. Ansible renders the issuer URL and the client secret into `oauth.env`, and reads the secret from the same SOPS file as Authentik. These settings show as locked in the Immich admin page. All the others keep their defaults and can still be changed there. Leave password login enabled, so the local admin account works when Authentik or the edge is down.
+On the Immich side, `apps/compute/immich/compose.yaml` turns OAuth on with `IMMICH_CONFIG_*` variables. Ansible renders the issuer URL and the client secret into `oauth.env`, and reads the secret from the same SOPS file as Authentik. These settings show as locked in the Immich admin page. Other settings keep their current values and can still be changed there. Leave password login enabled, so the local admin account works when Authentik or the edge is down.
 
 Authentik must serve the client before Immich uses it, so on a rebuild deploy the edge first.
 
