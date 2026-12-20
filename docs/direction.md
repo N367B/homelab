@@ -4,7 +4,7 @@ This page keeps track of the review started in December 2026. The goal is to dec
 
 Each subject has points to discuss. A decision is written here when it is taken, and its work goes to the actions. A subject can stay partly open when a point is long or depends on another one, and several can move at the same time.
 
-Current subject is 1, the purpose.
+Current subject is 2, the architecture.
 
 ## Points to discuss
 
@@ -19,7 +19,7 @@ States are open, decided, later (with what it waits for) and dropped.
 | Money and time | Decided, no fixed budget |
 | Main direction for the next year. A quiet lab, a service shared with others, or a workshop for infrastructure and AI | Decided, a workshop on top of a small quiet base |
 | What this direction changes in practice | Decided, see below |
-| Which old goals are still wanted, and which become a distant "maybe one day" | Open |
+| Which old goals are still wanted, and which become a distant "maybe one day" | Decided, sorted in [todo.md](todo.md#maybe-one-day) |
 
 ### 2. Architecture
 
@@ -97,6 +97,7 @@ States are open, decided, later (with what it waits for) and dropped.
 | 2026-12-20 | The edge and the VPS are the base that is always on. They mostly change to repair, update or simplify, and a new app goes there when it should always answer, with some freedom | A problem there affects DNS, the VPN and the house |
 | 2026-12-20 | Compute is the workshop, and it can also hold stable apps. Experiments go in the test container, and an app worth keeping moves to a stable one | Stable does not mean always on. Without this there is no place for an app that must work well but only when compute runs |
 | 2026-12-20 | Preferences and not rules. Start an app from a real wish, remove what is not used, and avoid building for needs that do not exist yet | Trying something only because it is fun stays a good reason |
+| 2026-12-20 | The old goals are all kept. The ones not planned go to a "maybe one day" list, sorted by priority and by what makes them worth doing | Nothing there is wrong, it is only not for now |
 
 Compute drew 147 W on average over the 9 hours it was on from 19 to 20 December 2026. At an assumed 0.20 € per kWh that is about 0.70 € a day or 21 € a month when it never stops, and about 7 € a month at 8 hours a day.
 
