@@ -18,7 +18,7 @@ States are open, decided, later (with what it waits for) and dropped.
 | When compute runs | Decided, on demand |
 | Money and time | Decided, no fixed budget |
 | Main direction for the next year. A quiet lab, a service shared with others, or a workshop for infrastructure and AI | Decided, a workshop on top of a small quiet base |
-| What this direction changes in practice | Open |
+| What this direction changes in practice | Decided, see below |
 | Which old goals are still wanted, and which become a distant "maybe one day" | Open |
 
 ### 2. Architecture
@@ -94,6 +94,9 @@ States are open, decided, later (with what it waits for) and dropped.
 | 2026-12-20 | Agents keep broad freedom, and trying the state of the art with them is part of the fun | The lab holds very little personal data today, so the worst case is mostly rebuilding it. To look at again when real photos or documents arrive |
 | 2026-12-20 | The small fixes from the repository review are approved | They matter for a lab left alone for months |
 | 2026-12-20 | The direction for the next year is a workshop, to try, break and compare things, on top of a small base that rarely changes | This is mostly how the lab already works. The edge is stable and the experiments happen mainly on compute |
+| 2026-12-20 | The edge and the VPS are the base that is always on. They mostly change to repair, update or simplify, and a new app goes there when it should always answer, with some freedom | A problem there affects DNS, the VPN and the house |
+| 2026-12-20 | Compute is the workshop, and it can also hold stable apps. Experiments go in the test container, and an app worth keeping moves to a stable one | Stable does not mean always on. Without this there is no place for an app that must work well but only when compute runs |
+| 2026-12-20 | Preferences and not rules. Start an app from a real wish, remove what is not used, and avoid building for needs that do not exist yet | Trying something only because it is fun stays a good reason |
 
 Compute drew 147 W on average over the 9 hours it was on from 19 to 20 December 2026. At an assumed 0.20 € per kWh that is about 0.70 € a day or 21 € a month when it never stops, and about 7 € a month at 8 hours a day.
 
@@ -109,7 +112,7 @@ Settled before this review.
 
 | Action | From | State |
 | --- | --- | --- |
-| Independent edge backups, automatic updates in app containers, fewer snapshots per upgrade on compute, Authentik without Docker access | 2 | Pull request #58, then deploy |
+| Create the test container on compute | 1 | To do, its shape comes with subject 2 and its agent access with subject 3 |
 | Remove the old `wireguard` role | 2 | After a week of wg-easy, around 2026-12-27 |
 | Check the first automatic update of the edge | 2 | After the night of 2026-12-21 |
 
@@ -120,4 +123,4 @@ Settled before this review.
 | October 2026 | Network on `192.168.7.0/24`, compute hardware tested |
 | 2026-12-13 | Compute on its final system, alerts through ntfy on the VPS |
 | 2026-12-19 | Storage pools, quiet fans, Immich for testing |
-| 2026-12-20 | HTTPS, GPU and single login for Immich, wg-easy VPN, dashboard, automatic edge updates, backup checks, devbox for agents, all tests in CI with unused parts removed |
+| 2026-12-20 | HTTPS, GPU and single login for Immich, wg-easy VPN, dashboard, automatic edge updates, backup checks, devbox for agents, all tests in CI with unused parts removed, independent edge backups, automatic updates in the Immich container, Authentik without Docker access |

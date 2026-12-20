@@ -20,7 +20,7 @@ Everything still to decide, design or build, from current work to distant goals.
 ## Compute and apps
 
 - [ ] Check the GPU inside the containers after a compute reboot and after the first automatic NVIDIA driver update
-- [ ] Automatic package updates inside the Incus containers. Docker, Debian and the NVIDIA tools there wait for a manual upgrade today
+- [ ] Update the NVIDIA tools inside the Immich container. Debian and Docker packages there update by themselves, these still wait for a manual upgrade
 - [ ] Make Immich public once its backup works
 - [ ] Deploy the other planned apps of [services.md](services.md) one by one and fill in their ports, auth and notes
 - [ ] Set Docker address pools inside the Incus containers
