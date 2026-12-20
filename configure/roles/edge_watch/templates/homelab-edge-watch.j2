@@ -3,16 +3,12 @@
 # Alerts once when the edge fails from outside and once when it is back. A flag file means the alert was delivered.
 set -u
 cd "${STATE_DIRECTORY:?}" || exit 1
-hosts=({{ edge_watch_hosts | map('quote') | join(' ') }})
+host={{ edge_watch_host | quote }}
 
 # Prints the certificates. IPv4 only, because the public AAAA record does not answer. The URL goes through stdin to stay out of ps.
-fetch() { curl -4 -fsS -m 10 -o /dev/null -w '%{certs}' -K - <<<"url = https://$1/" 2>/dev/null; }
+fetch() { curl -4 -fsS -m 10 -o /dev/null -w '%{certs}' -K - <<<"url = https://$host/" 2>/dev/null; }
 
-failing() {
-  for h in "${hosts[@]}"; do
-    fetch "$h" >/dev/null || printf '%s ' "${h%%.*}"
-  done
-}
+failing() { fetch >/dev/null || echo "Not answering from outside"; }
 
 report() { # <flag> <priority> <problem, empty when fine>
   if [[ -n $3 && ! -e $1 ]]; then
@@ -31,14 +27,12 @@ for _ in 1 2 3 4 5; do
 done
 # Without its own network or DNS the VPS cannot judge the edge.
 [[ -z $down ]] || curl -4 -sS -m 10 -o /dev/null https://one.one.one.one/ 2>/dev/null || exit 0
-report service urgent "${down:+Not answering: $down}"
+report service urgent "$down"
 [[ -z $down ]] || exit 0
 
 old=""
-for h in "${hosts[@]}"; do
-  certs=$(fetch "$h") || exit 0
-  openssl x509 -noout -checkend $((14 * 86400)) <<<"$certs" >/dev/null 2>&1 || old+="${h%%.*} "
-done
-report certificate high "${old:+Expires within 14 days: $old}"
+certs=$(fetch) || exit 0
+openssl x509 -noout -checkend $((14 * 86400)) <<<"$certs" >/dev/null 2>&1 || old="Expires within 14 days"
+report certificate high "$old"
 # An alert that was not delivered is already in the journal and the next run retries it.
 exit 0

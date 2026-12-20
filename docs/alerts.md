@@ -33,7 +33,7 @@ To alert on another failing unit, add it to `notify_on_failure_units` for its ho
 The `edge_watch` role is a short script and a timer, so the VPS needs no Docker and no database as it would with Uptime Kuma. It connects over IPv4 only, because the public AAAA record does not answer.
 
 - An outage counts once every look has failed for five minutes. A Docker upgrade followed by a reboot stays quiet, and a real outage is reported after 5 to 10 minutes.
-- It looks at the home domain only, so it follows the edge and not one app. Authentik or Home Assistant failing alone is not reported. `edge_watch_hosts` accepts more names.
+- It looks at the home domain only, so it follows the edge and not one app. Authentik or Home Assistant failing alone is not reported.
 - The VPS stays quiet when it cannot reach the internet itself.
 - An alert that ntfy did not accept is retried on the next run. The two flag files in `/var/lib/homelab-edge-watch` remember what was sent.
 
