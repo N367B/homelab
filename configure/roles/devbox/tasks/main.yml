@@ -1,0 +1,78 @@
+---
+- name: Set hostname
+  ansible.builtin.hostname:
+    name: "{{ inventory_hostname }}"
+
+- name: Set timezone
+  community.general.timezone:
+    name: "{{ timezone }}"
+
+# A fresh ZFS volume mounted at /home/<user> starts owned by root and skips /etc/skel during cloud-init.
+- name: Ensure admin home directory ownership
+  ansible.builtin.file:
+    path: "/home/{{ admin_user }}"
+    state: directory
+    owner: "{{ admin_user }}"
+    group: "{{ admin_user }}"
+    mode: "0750"
+
+- name: Seed default shell dotfiles if missing
+  ansible.builtin.copy:
+    src: "/etc/skel/{{ item }}"
+    dest: "/home/{{ admin_user }}/{{ item }}"
+    remote_src: true
+    owner: "{{ admin_user }}"
+    group: "{{ admin_user }}"
+    mode: "0644"
+    force: false
+  loop:
+    - .bashrc
+    - .profile
+    - .bash_logout
+
+- name: Ensure user directories for CLI binaries, SSH and SOPS exist
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: directory
+    owner: "{{ admin_user }}"
+    group: "{{ admin_user }}"
+    mode: "{{ item.mode }}"
+  loop:
+    - { path: "/home/{{ admin_user }}/.local", mode: "0755" }
+    - { path: "/home/{{ admin_user }}/.local/bin", mode: "0755" }
+    - { path: "/home/{{ admin_user }}/.ssh", mode: "0700" }
+    - { path: "/home/{{ admin_user }}/.config", mode: "0755" }
+    - { path: "/home/{{ admin_user }}/.config/sops", mode: "0700" }
+    - { path: "/home/{{ admin_user }}/.config/sops/age", mode: "0700" }
+  loop_control:
+    label: "{{ item.path }}"
+
+- name: Install development and homelab packages
+  ansible.builtin.apt:
+    name: "{{ devbox_packages }}"
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Install Renovate-managed sops binary
+  ansible.builtin.get_url:
+    url: "https://github.com/getsops/sops/releases/download/{{ sops_version }}/sops-{{ sops_version }}.linux.amd64"
+    dest: /usr/local/bin/sops
+    owner: root
+    group: root
+    mode: "0755"
+
+# Installed per-user into ~/.local/bin/t3 so `t3` can self-manage and run under the user systemd instance.
+- name: Install T3 Code CLI for admin user
+  ansible.builtin.shell: "set -o pipefail && curl -fsSL {{ devbox_t3_install_url }} | sh"
+  args:
+    executable: /bin/bash
+    creates: "/home/{{ admin_user }}/.local/bin/t3"
+  become: true
+  become_user: "{{ admin_user }}"
+
+# Required so the T3 Code systemd user service starts at boot and survives SSH disconnect.
+- name: Enable systemd lingering for admin user
+  ansible.builtin.command: "loginctl enable-linger {{ admin_user }}"
+  args:
+    creates: "/var/lib/systemd/linger/{{ admin_user }}"

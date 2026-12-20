@@ -93,6 +93,13 @@ photos.{{ homelab_domain }} {
 	reverse_proxy 10.10.20.10:2283
 }
 
+# T3 Code devbox on compute (Incus container). LAN and VPN only.
+t3.{{ homelab_domain }} {
+	import tls_cloudflare
+	import private_only
+	reverse_proxy 10.10.20.20:3773
+}
+
 # edge.{{ homelab_domain }} {        # Internal, Dockge when deployed
 # 	import tls_cloudflare
 # 	import private_only
