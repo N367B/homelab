@@ -35,8 +35,8 @@
 # The VPS checks the public response independently of the private dashboard (docs/alerts.md).
 {{ homelab_domain }} {
 	import tls_cloudflare
-	@home remote_ip 192.168.7.0/24 10.99.0.0/24 10.99.1.2
-	handle @home {
+	@private remote_ip private_ranges
+	handle @private {
 		reverse_proxy 127.0.0.1:3001
 	}
 	handle {

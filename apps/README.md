@@ -62,7 +62,7 @@ After an iLO factory reset, restore the admin SSH alias `ilo` and verify its hos
 
 The dashboard is configured in Git and awaits its first deployment with `make deploy LIMIT=edge`. Caddy sends LAN and WireGuard requests to Homepage on `127.0.0.1:3001`. Every other source gets a plain `200 ok` directly from Caddy so the VPS check stays independent of Homepage.
 
-Edit cards in `edge/homepage/config/services.yaml`. For a new local hostname, add a matching entry to `extra_hosts` in the Compose file so the monitor reaches Caddy over the LAN. Site monitors check web responses without Docker access. The ML350 is often off, so its group has no monitors. The power card opens Home Assistant and does not report host state.
+Edit cards in `edge/homepage/config/services.yaml`. For a new local hostname, add a matching entry to `extra_hosts` in the Compose file so the monitor reaches Caddy directly. Site monitors check web responses without Docker access. The ML350 is often off, so its group has no monitors. The power card opens Home Assistant and does not report host state.
 
 Ansible renders the two domains from the encrypted environment into the stack's `.env`. No API keys are needed. The weather widget uses central Paris as a default. Change its coordinates in `config/widgets.yaml` to use another city.
 

@@ -67,7 +67,7 @@
         href: https://www.ovh.com/manager/
         description: Sauvegardes distantes
     - Porkbun:
-        icon: porkbun.png
+        icon: porkbun
         href: https://porkbun.com/account/domains
         description: Domaine secondaire
     - PulseHeberg:

@@ -50,6 +50,7 @@ compose_stacks:
     path: edge/homepage
     config_template: env.j2
     config_dest: .env
+    config_owner: "{{ admin_user }}"
   - name: caddy
     path: edge/caddy
     secret: edge-caddy.sops.env

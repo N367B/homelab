@@ -5,14 +5,16 @@ services:
     ports:
       - "127.0.0.1:3001:3000"
     environment:
-      HOMEPAGE_ALLOWED_HOSTS: ${HOMEPAGE_ALLOWED_HOSTS}
-      HOMEPAGE_VAR_DOMAIN: ${HOMEPAGE_ALLOWED_HOSTS}
+      HOMEPAGE_ALLOWED_HOSTS: ${HOMELAB_DOMAIN:?}
+      HOMEPAGE_VAR_DOMAIN: ${HOMELAB_DOMAIN:?}
       HOMEPAGE_VAR_NTFY: ${HOMEPAGE_VAR_NTFY}
+      # The default also writes log files into the config folder, which is backed up.
+      LOG_TARGETS: stdout
     # Edge uses public DNS. Send local site monitors straight to Caddy.
     extra_hosts:
-      - "home.${HOMEPAGE_ALLOWED_HOSTS}:192.168.7.10"
-      - "auth.${HOMEPAGE_ALLOWED_HOSTS}:192.168.7.10"
-      - "dns.${HOMEPAGE_ALLOWED_HOSTS}:192.168.7.10"
-      - "wg.${HOMEPAGE_ALLOWED_HOSTS}:192.168.7.10"
+      - "home.${HOMELAB_DOMAIN:?}:192.168.7.10"
+      - "auth.${HOMELAB_DOMAIN:?}:192.168.7.10"
+      - "dns.${HOMELAB_DOMAIN:?}:192.168.7.10"
+      - "wg.${HOMELAB_DOMAIN:?}:192.168.7.10"
     volumes:
       - ./config:/app/config
