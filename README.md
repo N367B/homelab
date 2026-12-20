@@ -51,7 +51,7 @@ Current stack, with some compute-node pieces still planned rather than implement
   - Authentik: identity provider, OIDC, and forward-auth for services that need proxy-side auth
 
 - Remote Access:
-  - WireGuard on the edge node
+  - WireGuard on the edge node, managed with wg-easy
 
 - Alerts:
   - Self-hosted ntfy on the PulseHeberg VPS behind Caddy. Edge and compute send their alerts there ([docs/alerts.md](docs/alerts.md), [docs/vps.md](docs/vps.md))

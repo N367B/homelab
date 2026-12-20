@@ -104,6 +104,7 @@ Included edge state:
 - `/opt/stacks` with deployed compose files, rendered env files, and bind-mounted app config such as Home Assistant
 - Caddy Docker volumes with ACME account and certificate state
 - AdGuard work volume
+- wg-easy volume with the VPN keys and devices, once the stack is deployed. It is a small SQLite file that only changes when a device or a setting is edited, so it is copied as a plain file
 - Authentik logical PostgreSQL dump, run through Restic `--stdin-from-command` and stored as `authentik.dump`. A failing dump creates no snapshot and fails the unit.
 
 The edge backup role is driven from variables. Add new file backup sets or database dump jobs in `configure/group_vars/edge_nodes.yml`:

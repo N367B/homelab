@@ -1,128 +1,82 @@
 # VPN and Remote Access
 
-Status: plain WireGuard on the edge node.
+Status: wg-easy is ready in this repo and replaces the plain WireGuard service of the edge at the next deploy. Until then the old `wg-quick@wg0` service runs. See [Moving from the old server](#moving-from-the-old-server).
 
-## Decisions
+| What | Value |
+| --- | --- |
+| Server | [wg-easy](https://github.com/wg-easy/wg-easy) on `edge`, stack `apps/edge/wg-easy` |
+| Web UI | `https://wg.{{ homelab_domain }}`, from the LAN or the VPN only |
+| Endpoint of the devices | `vpn.{{ homelab_domain }}:51820`, UDP |
+| Device addresses | `10.99.0.2` and up, given out by wg-easy |
+| Server address in the tunnel | `10.99.0.1` |
+| Networks sent through the tunnel | `192.168.7.0/24`, `10.10.0.0/16`, `10.99.0.1/32`. Normal internet traffic stays outside |
+| DNS of the devices | AdGuard on `192.168.7.10` |
 
-| Decision            | Choice                                                |
-| ------------------- | ----------------------------------------------------- |
-| VPN                 | WireGuard                                             |
-| Server              | `edge`                                                |
-| Interface           | `wg0`                                                 |
-| Listen port         | `51820/udp`                                           |
-| VPN subnet          | `10.99.0.0/24`                                        |
-| Edge VPN IP         | `10.99.0.1`                                           |
-| Edge public key     | `zR64G3SFLAEN1OXATRbM1bOttgArlv3V+xGt9dVZeCI=`        |
-| Client private keys | Generated and stored on each client, not in this repo |
-| Client public keys  | Stored in Ansible variables                           |
+## Add a device
 
-## Addressing
+1. Open the web UI from home. The user is `noe` and the first password is `INIT_PASSWORD` in `secrets/edge-wg-easy.sops.env`.
+2. Click **New** and give the device a name.
+3. On Android or iOS, scan the QR code with the official WireGuard app. On Windows, macOS and Linux, download the file and import it.
 
-The VPN subnet is `10.99.0.0/24`, the first `/24` of the edge zone `10.99.0.0/16` (see `network.md`). It stays inside the `10.x` homelab address space but outside every other allocation, so VPN traffic is easy to identify.
+Use one entry per device. Two devices with the same profile keep stealing the connection from each other.
 
-| Address                   | Purpose                     |
-| ------------------------- | --------------------------- |
-| `10.99.0.1`               | edge WireGuard endpoint     |
-| `10.99.0.10-10.99.0.99`   | personal devices            |
-| `10.99.0.100-10.99.0.199` | future service/device peers |
-| `10.99.0.200-10.99.0.254` | reserved                    |
+The same profile works at home and away, and the tunnel can stay on. Four limits are worth knowing.
 
-### Allocated peers
+- With the tunnel on at home, traffic to the lab may take a detour through the edge. Turn it off at home for large transfers.
+- All names are resolved through the tunnel. If the server is down, the device may look offline until the tunnel is turned off.
+- The apps look up the endpoint only when the tunnel starts. If the public IP of the house changes, turn the tunnel off and on.
+- On Linux, `wg-quick` refuses to start at home with `File exists` when the LAN route has no metric. NetworkManager sets one, a plain `/etc/network/interfaces` does not. The tunnel is not needed there anyway.
 
-Authoritative list is `wireguard_peers` in `configure/group_vars/edge_nodes.yml`. Mirrored here so the next free address is obvious.
+## When it does not work
 
-| Address      | Peer       | Device                  |
-| ------------ | ---------- | ----------------------- |
-| `10.99.0.11` | `phone`    | Phone                   |
-| `10.99.0.12` | `omnibook` | Omnibook workstation    |
+Open the web UI from home, or run `ssh edge docker exec wg-easy wg show`. Both show the last handshake and the traffic of each device. These counters start again from zero when the container restarts. Then turn the tunnel off and on, and open Immich by address at `http://10.10.20.10:2283`.
 
-Next free: `10.99.0.13`.
+| What you see | Where to look |
+| --- | --- |
+| No handshake, or an old one | The device does not reach the server, or its keys are wrong. Check that the container runs (`ssh edge docker ps`), that the Freebox forwards `51820/udp` to `192.168.7.10`, and that `vpn.{{ homelab_domain }}` gives the public IP of the house. Try another network, since some public Wi-Fi blocks UDP. Then delete the device in wg-easy and scan a new QR code |
+| Recent handshake but nothing opens | The tunnel works and the problem is behind it. Compute may be off, so try a service of the edge such as `https://home.{{ homelab_domain }}`. If small pages open and large ones hang, set the MTU of the device to 1280 in wg-easy and import it again |
+| Addresses open but names do not | Check that the profile has `DNS = 192.168.7.10` and that AdGuard runs. On Android, turn off Private DNS if it names a provider. A browser with its own secure DNS also skips AdGuard |
+| `403` on an internal site | The name was resolved outside the tunnel, so the request came through the public IP. Same checks as the line above |
 
-## Peer Model
+## How it works
 
-Peers are declared in `configure/group_vars/edge_nodes.yml` with public keys only:
+The container has its own network, `10.99.1.0/24`, and the address `10.99.1.2` on it. It hides the devices behind that address, and Docker hides the container behind the edge, so the LAN and compute see `192.168.7.10` and need no route back. The edge itself sees `10.99.1.2`, which is why its firewall accepts DNS and SSH from `10.99.0.0/16`. Docker publishes the port and forwards the traffic, so `DOCKER-USER` needs no rule.
 
-```yaml
-wireguard_peers:
-  - name: <peer-name>
-    address: <peer-address>/32
-    public_key: <client-public-key>
-    persistent_keepalive: 25
-```
+The endpoint has its own name for two reasons.
 
-Client private keys are generated on the client itself and do not enter Git, SOPS, Ansible, or the edge node.
+- It only has an A record, kept current by the `ddns` stack. The apex also has an old AAAA record that points to another network (see [todo.md](todo.md)).
+- AdGuard answers with the public address for this name, and with `192.168.7.10` for all the others. A tunnel started at home with a LAN address as endpoint stops working as soon as the device leaves.
 
-Current workflow:
+At home the traffic goes to the public IP and the Freebox sends it back to the edge.
 
-1. Generate a WireGuard keypair on the client device.
-2. Pick the next free address from the allocation table above.
-3. Add only the client public key to `wireguard_peers` in `configure/group_vars/edge_nodes.yml`.
-4. Run `make deploy LIMIT=edge`.
-5. Import the client config into the WireGuard app, using **the same address** in the client's `[Interface] Address`.
+The `INIT_*` values in `compose.yaml` only count on the first start, while the volume is empty. After that the web UI holds the settings. The container needs the legacy iptables modules of the kernel. Debian 13 has them. Check this before moving to Debian 14.
 
-> The client `Address` and the peer's `AllowedIPs` on the edge node must be the same `/32`. WireGuard drops every packet whose source address falls outside the peer's `AllowedIPs`, so a mismatch produces a healthy-looking handshake with zero usable traffic. `sudo wg show` on the edge node will report a recent handshake and a transfer counter stuck at a few hundred bytes.
+## Keys and backup
 
-## Creating Client Keys
+wg-easy stores the private key of the server and of every device in a SQLite file on the edge, in the Docker volume `wg-easy_etc_wireguard`. That is the price of showing a QR code. Someone with root on the edge, or with the password of the web UI, can connect as any device. If a device is lost, delete it in the web UI. Nothing of this is in Git.
 
-Linux/WSL:
+The nightly Restic backup copies the volume, locally and to OVH, both encrypted. A restore follows [recovery.md](recovery.md).
 
-```sh
-wg genkey | tee client-private.key | wg pubkey > client-public.key
-chmod 600 client-private.key
-cat client-public.key
-```
+To change the password, use the web UI or `ssh -t edge docker exec -it wg-easy cli db:admin:reset`, then update the SOPS file so it stays a useful reminder.
 
-On Windows, iOS and Android, add an empty tunnel in the official WireGuard app. It generates the keypair. Copy only the public key into `wireguard_peers`, and fill in the rest of the tunnel once the peer is deployed.
+## Moving from the old server
 
-## Client Config Shape
+The two old peers (`phone` and `omnibook`) cannot be moved. wg-easy needs their private keys, which only exist on the devices, and it uses a new server key. Each device gets a new profile.
 
-Split tunnel for homelab access:
+Do this from home, since the deploy cuts the VPN. It is back once the wg-easy image is downloaded and started.
 
-`<peer-address>` is the address allocated to this device in the table above, and nowhere else.
+1. Run `make deploy LIMIT=edge`. The `wireguard` role stops `wg-quick@wg0` to free the port, then the stack starts.
+2. Open the web UI and add the phone and the PC. Delete the old tunnel in their WireGuard apps.
+3. Turn Wi-Fi off on the phone and open `http://10.10.20.10:2283` (compute must be on), then `https://wg.{{ homelab_domain }}`. Check the handshake in the web UI.
 
-```ini
-[Interface]
-PrivateKey = <client-private-key>
-Address = <peer-address>/32
-DNS = 192.168.7.10
-
-[Peer]
-PublicKey = zR64G3SFLAEN1OXATRbM1bOttgArlv3V+xGt9dVZeCI=
-Endpoint = {{ homelab_domain }}:51820
-AllowedIPs = 192.168.7.0/24, 10.10.0.0/16, 10.99.0.1/32
-PersistentKeepalive = 25
-```
-
-This sends homelab traffic through VPN while normal internet traffic stays local. Full tunnel can be added later with `AllowedIPs = 0.0.0.0/0, ::/0` if needed.
-
-Verification after connecting:
+To go back, the old config is still in `/etc/wireguard` on the edge and the old profiles still match it.
 
 ```sh
-ping 10.99.0.1     # the tunnel itself
-ping 192.168.7.10     # the LAN behind it, which needs forwarding + NAT to work
-curl -I https://home.{{ homelab_domain }}
+ssh edge
+cd /opt/stacks/wg-easy && docker compose down
+sudo systemctl enable --now wg-quick@wg0
 ```
 
-## Routing Peers Into the LAN
+The wg-easy volume stays, so the devices are still there if it is started again. Revert the commit before the next deploy, or the deploy switches back to wg-easy.
 
-The tunnel only carries peers to `10.99.0.1`. Reaching the rest of the lab needs three things on the edge node, all owned by the `wireguard` role:
-
-| Piece                             | Where                                                        |
-| --------------------------------- | ------------------------------------------------------------ |
-| `net.ipv4.ip_forward=1`           | `ansible.posix.sysctl` task                                   |
-| Forward accept for `wg0` both ways | `wg-nat.nft.j2`, applied by `PostUp`                          |
-| Masquerade `10.99.0.0/24` to LAN   | `wg-nat.nft.j2`, applied by `PostUp`                          |
-
-Two details make this less obvious than it looks:
-
-- Docker owns `table ip filter` and sets its FORWARD policy to `drop`. A drop policy wins over every other base chain on the hook, so the `accept` policy in our own `table inet homelab_filter` cannot rescue forwarded VPN packets. The accept rules therefore go in `DOCKER-USER`, the chain Docker documents as user-owned and jumps first from FORWARD.
-- Docker also enables `ip_forward` on daemon start. That masks a missing sysctl until the day Docker is stopped, so it is declared explicitly rather than inherited.
-
-Because the rules live in `PostUp`/`PostDown`, they exist exactly while the tunnel is up. `wg-quick@wg0` gets an `After=docker.service` drop-in so `DOCKER-USER` exists before `PostUp` runs at boot.
-
-Peers are masqueraded, so LAN hosts see VPN traffic as coming from `192.168.7.10` and the Freebox needs no route back to `10.99.0.0/24`. The cost is that per-peer source addresses are not visible to LAN services. Revisit if a service ever needs to authorise by VPN source IP.
-
-## Notes
-
-- The Freebox forwards `51820/udp` to `192.168.7.10` for external VPN access.
-- `AllowedIPs = 192.168.7.0/24, 10.10.0.0/16, 10.99.0.1/32` covers the main LAN, the routed homelab subnets (see `network.md`) and the edge end of the tunnel, not a broad `10.0.0.0/8`. At home those ranges are the local LAN, so the tunnel would send local traffic out to the public IP and back in through hairpin NAT. Leave the tunnel down on the home network: AdGuard split-horizon already resolves service names to the internal ingress.
+Once both devices work, remove the old files as listed in [todo.md](todo.md).

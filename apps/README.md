@@ -10,6 +10,7 @@ One directory per stack, grouped by node. Secrets are never stored here in plain
 | `edge/authentik` | edge | Identity provider with OIDC, backed by postgresql + server + worker. Blueprints rendered by Ansible define the provider objects |
 | `edge/homeassistant` | edge | Home Assistant core, host-networked for local integrations |
 | `edge/unbound` | edge | Recursive DNS resolver with DNSSEC on `127.0.0.1:5335`, used by AdGuard as its upstream |
+| `edge/wg-easy` | edge | WireGuard VPN with a web UI, see [vpn.md](../docs/vpn.md) |
 | `compute/immich` | Incus container `immich` on compute | Photos. The container and its volumes come from OpenTofu, see [provision](../provision/README.md#immich) |
 
 AdGuard sends cache misses to Unbound on `127.0.0.1:5335` on edge. Unbound resolves names recursively, validates DNSSEC and can serve cached answers for up to an hour after expiry if refreshing takes longer than 1.8 seconds. Recursive queries to authoritative servers use plain DNS.
@@ -18,7 +19,7 @@ If Unbound is unreachable, AdGuard can use Cloudflare and Google over HTTPS or p
 
 Unbound runs in the `edge/unbound` stack, built from Debian's `unbound` package on `debian:trixie-slim`. Ansible deploys it before AdGuard and waits until its healthcheck sees a DNSSEC-validated answer. The `unbound` role only removes the older host package. Check `docker exec unbound dig @127.0.0.1 -p 5335 . NS +dnssec` for the `ad` flag and compare `docker exec unbound unbound-control stats_noreset` before and after a fresh lookup through AdGuard. Renovate bumps the Debian base image digest, and the next deploy rebuilds the image with current Debian packages.
 
-Caddy runs host-networked and reaches the other stacks over loopback: Authentik on `127.0.0.1:9000`, Home Assistant on `:8123`, AdGuard on `127.0.0.1:3000`. It also proxies the Incus web UI on compute (`192.168.7.11:8443`) and checks its self-signed certificate against `edge/caddy/incus-compute.crt`.
+Caddy runs host-networked and reaches the other stacks over loopback: Authentik on `127.0.0.1:9000`, Home Assistant on `:8123`, AdGuard on `127.0.0.1:3000`, wg-easy on `127.0.0.1:51821`. It also proxies the Incus web UI on compute (`192.168.7.11:8443`) and checks its self-signed certificate against `edge/caddy/incus-compute.crt`.
 
 Configs follow each project's official documentation example with minimal changes. When touching a stack, re-check upstream docs first.
 

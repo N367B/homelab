@@ -1,15 +1,15 @@
 ---
 # Open to everyone: ingress (80/443 + 443/udp HTTP/3) and WireGuard (51820/udp).
-# SSH and DNS answer the LAN, the routed lab subnets, the VPN and IPv6 link-local only,
+# SSH and DNS answer the LAN, the routed lab subnets, the edge zone (VPN devices arrive from 10.99.1.2, the wg-easy container) and IPv6 link-local only,
 # so a global IPv6 address never exposes them if the ISP-side filter is off.
 # Raw app ports stay closed. Host-networked apps are reached by Caddy over loopback.
 firewall_open_tcp: [80, 443]
 firewall_open_udp: [443, 51820]
 firewall_allow_tcp:
-  - { port: 22, sources: ["192.168.7.0/24", "10.10.0.0/16", "10.99.0.0/24"], sources6: ["fe80::/10"] }
-  - { port: 53, sources: ["192.168.7.0/24", "10.10.0.0/16", "10.99.0.0/24"], sources6: ["fe80::/10"] }
+  - { port: 22, sources: ["192.168.7.0/24", "10.10.0.0/16", "10.99.0.0/16"], sources6: ["fe80::/10"] }
+  - { port: 53, sources: ["192.168.7.0/24", "10.10.0.0/16", "10.99.0.0/16"], sources6: ["fe80::/10"] }
 firewall_allow_udp:
-  - { port: 53, sources: ["192.168.7.0/24", "10.10.0.0/16", "10.99.0.0/24"], sources6: ["fe80::/10"] }
+  - { port: 53, sources: ["192.168.7.0/24", "10.10.0.0/16", "10.99.0.0/16"], sources6: ["fe80::/10"] }
 
 # LAN interface, written by the network role. See docs/network.md.
 lan_interface: enp4s0
@@ -62,6 +62,9 @@ compose_stacks:
     restart_on_config_change: false
   - name: homeassistant
     path: edge/homeassistant
+  - name: wg-easy
+    path: edge/wg-easy
+    secret: edge-wg-easy.sops.env
 
 edge_restic_repo: /var/backups/restic/edge
 edge_restic_password_file: /root/.config/restic/edge-password
@@ -78,31 +81,12 @@ edge_restic_file_sets:
       - /var/lib/docker/volumes/caddy_caddy_data
       - /var/lib/docker/volumes/caddy_caddy_config
       - /var/lib/docker/volumes/adguard_adguard_work
+      - /var/lib/docker/volumes/wg-easy_etc_wireguard
 edge_restic_stdin_jobs:
   - name: authentik-db
     tags: [edge, authentik-db]
     filename: authentik.dump
     command: docker exec authentik-postgresql-1 pg_dump --username authentik --dbname authentik --format custom
-
-wireguard_interface: wg0
-wireguard_address: 10.99.0.1/24
-wireguard_port: 51820
-wireguard_subnet: 10.99.0.0/24
-# Peers are masqueraded out of whatever NIC carries the default route (enp4s0
-# today), so LAN hosts need no route back to 10.99.0.0/24.
-wireguard_lan_interface: "{{ ansible_facts['default_ipv4']['interface'] }}"
-# Peer addresses are handed out from the personal-device range (10.99.0.10-99)
-# and must match the client's own `Address` exactly: WireGuard drops any packet
-# whose source is outside the peer's AllowedIPs. See docs/vpn.md.
-wireguard_peers:
-  - name: phone
-    address: 10.99.0.11/32
-    public_key: pO9oz6RRRp9+Mztiln9L1FlBeLrPFke6QVThoF+Pr2c=
-    persistent_keepalive: 25
-  - name: omnibook
-    address: 10.99.0.12/32
-    public_key: wPOg3iL7Hc8iYQRL8T7x4A6MNRR8ZWIj0jGFa624VgU=
-    persistent_keepalive: 25
 
 # UPS on the edge USB port (HPE T1500 G5, Eaton/MGE). upsd listens on loopback only,
 # so the upsmon password never leaves the host.
