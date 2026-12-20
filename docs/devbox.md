@@ -8,7 +8,7 @@ Status is planned and configured in the repository, not yet deployed.
 
 | Piece | Location | Purpose |
 | --- | --- | --- |
-| Persistent home volume | [`provision/devbox/volumes/main.tf`](../provision/devbox/volumes/main.tf) | Creates `devbox-home` on `fast` (100 GiB quota, `prevent_destroy = true`), mounted at `/home/noe` |
+| Persistent home volume | [`provision/devbox/volumes/main.tf`](../provision/devbox/volumes/main.tf) | Creates `devbox-home` on `fast` (unbounded ZFS volume, `prevent_destroy = true`), mounted at `/home/noe` |
 | Container definition | [`provision/devbox/main.tf`](../provision/devbox/main.tf) | Debian 13 container on `incusbr0` (`10.10.20.20`), 8 vCPU, 16 GiB RAM, 40 GiB root disk, nesting enabled for Docker |
 | Ansible role | [`configure/roles/devbox`](../configure/roles/devbox/tasks/main.yml) | Installs dev packages, Docker, SOPS, the `t3` CLI, and enables systemd lingering for `noe` |
 

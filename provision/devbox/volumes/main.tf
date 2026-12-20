@@ -27,11 +27,6 @@ resource "incus_storage_volume" "devbox" {
   name    = each.key
   pool    = each.value
 
-  # Cap the dev volume so worktrees, node_modules and caches cannot fill the shared fast pool.
-  config = {
-    size = "100GiB"
-  }
-
   lifecycle {
     prevent_destroy = true
   }
