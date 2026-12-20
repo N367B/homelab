@@ -18,6 +18,7 @@ These services run 24/7 on the edge node and handle network ingress, identity, a
 | Service Name | Internal Port | Domain | Exposure | Auth Provider | Notes |
 | --- | --- | --- | --- | --- | --- |
 | Caddy | 80, 443 | - | - | - | Master ingress proxy |
+| Homepage | 3001 (loopback) | `{{ homelab_domain }}` | Internal | LAN and VPN source addresses | Configured in Git, pending deployment. Public requests get a plain `ok` from Caddy |
 | Authentik | 9000 | `auth.{{ homelab_domain }}` | Public | Native | SSO Provider (must be public for OIDC redirects from outside) |
 | AdGuard Home | 3000 | `dns.{{ homelab_domain }}` | Internal | Native | Internal DNS. Caddy accepts private source ranges only. Authentik forward-auth is planned (commented in the Caddyfile) |
 | wg-easy | 51821 (loopback), 51820/udp | `wg.{{ homelab_domain }}` | Internal | Native + SSO | Web UI of the VPN. Devices connect to `vpn.{{ homelab_domain }}` (see [vpn.md](vpn.md)). Authentik OIDC (limited to `authentik Admins`, password fallback kept) is implemented in the repo and waiting for deploy and account linking |

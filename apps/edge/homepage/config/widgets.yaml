@@ -1,0 +1,19 @@
+- datetime:
+    text_size: xl
+    format:
+      weekday: long
+      day: numeric
+      month: long
+- resources:
+    cpu: true
+    memory: true
+- search:
+    provider: duckduckgo
+    target: _blank
+- openmeteo:
+    label: Paris
+    latitude: 48.86
+    longitude: 2.35
+    timezone: Europe/Paris
+    units: metric
+    cache: 15

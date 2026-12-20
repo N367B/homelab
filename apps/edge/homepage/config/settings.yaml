@@ -1,0 +1,20 @@
+title: Homelab
+language: fr
+theme: dark
+color: slate
+headerStyle: clean
+statusStyle: dot
+hideVersion: true
+layout:
+  Maison:
+    style: row
+    columns: 2
+  Serveur à la demande:
+    style: row
+    columns: 3
+  Réseau:
+    style: row
+    columns: 3
+  Services externes:
+    style: row
+    columns: 3
