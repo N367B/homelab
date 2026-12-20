@@ -45,6 +45,8 @@ Deploy the edge first and check that Authentik serves the OIDC metadata before e
 ```sh
 make deploy LIMIT=edge
 curl -fsS https://auth.<domain>/application/o/immich/.well-known/openid-configuration >/dev/null
+# Immich itself must reach Authentik too
+ssh compute "incus exec immich -- docker exec immich-immich-server-1 curl -fsS -o /dev/null https://auth.<domain>/application/o/immich/.well-known/openid-configuration"
 ```
 
 Then configure OAuth in the Immich web UI at `https://photos.<domain>` as the local admin.
@@ -62,6 +64,8 @@ Then configure OAuth in the Immich web UI at `https://photos.<domain>` as the lo
 6. Keep `Password Authentication` enabled under `Administration` > `Settings` > `Password Authentication` so the local admin account remains usable when Authentik or the edge is down.
 
 Immich v4.0.0 links an existing local account automatically on the first OAuth login when the trimmed lowercase `email` claim matches an unlinked local user, and it does not check `email_verified`. When the local Immich admin uses the same email as the Authentik account, signing in with Authentik on the login page links that admin account without creating a duplicate. If the two emails differ, sign in with the local admin password first, open `Account Settings` > `OAuth`, and click `Link to OAuth` so Immich attaches the OIDC subject to the existing admin account.
+
+Link the admin account this way before anyone else gets an Authentik account, because the link only relies on the email. Then log out of Immich and log in again, with Authentik and with the local password, to check both.
 
 Once Immich backups are in place, remove `import private_only` from the `photos.{{ homelab_domain }}` block in `apps/edge/caddy/Caddyfile.j2` and run `make deploy LIMIT=edge` to make it public.
 
