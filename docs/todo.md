@@ -70,7 +70,7 @@ Everything still to decide, design or build, from current work to distant goals.
 
 - [ ] Metrics stack (Prometheus and Grafana, Beszel or Netdata)
 - [ ] Log stack (Loki, journald only or Vector)
-- [ ] Remaining alerts for UPS battery, compute or VPS down, a single service down, and compute backups
+- [ ] Remaining alerts for UPS battery, compute or VPS down, a single service down, the certificates of the other public names, and compute backups
 - [ ] SNMP card for the UPS, so its monitoring does not depend on the edge
 
 ## Operations and repo
