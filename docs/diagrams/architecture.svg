@@ -18,13 +18,15 @@ text { font: 17px Arial, sans-serif; fill:#294053 }
 </defs>
 <!-- Internet and external services -->
 <path d="M330 81H1110" fill="none" stroke="#374e61" stroke-width="3" stroke-linejoin="round" stroke-dasharray="none"/>
-<path d="M720 95V177" fill="none" stroke="#374e61" stroke-width="3" stroke-linejoin="round" stroke-dasharray="none"/>
+<path d="M720 95V168" fill="none" stroke="#374e61" stroke-width="3" stroke-linejoin="round" stroke-dasharray="none"/>
 <rect x="20" y="18" width="310" height="122" rx="10" fill="#f6f8fb" stroke="#a3b6c4" stroke-width="2" stroke-dasharray="none"/>
-<use xlink:href="#ntfy" x="36" y="34"/>
-<text x="88" y="50" text-anchor="start" class="b">PulseHeberg VPS</text>
-<text x="88" y="73" text-anchor="start" class="note">Caddy → ntfy · HTTPS</text>
-<text x="36" y="101" text-anchor="start" class="">Alerts from Edge and Compute</text>
-<text x="36" y="125" text-anchor="start" class="">Checks Edge every 2 minutes</text>
+<text x="36" y="43" text-anchor="start" class="b">PulseHeberg VPS</text>
+<use xlink:href="#caddy" x="36" y="54"/>
+<text x="83" y="81" text-anchor="start" class="b">Caddy</text>
+<path d="M149 74H201" fill="none" stroke="#8747bd" stroke-width="3" stroke-linejoin="round" stroke-dasharray="none" marker-end="url(#tip)"/>
+<use xlink:href="#ntfy" x="210" y="54"/>
+<text x="258" y="81" text-anchor="start" class="b">ntfy</text>
+<text x="36" y="121" text-anchor="start" class="note">Edge probe every 2 min · Alerts</text>
 <rect x="1110" y="18" width="310" height="122" rx="10" fill="#f6f8fb" stroke="#a3b6c4" stroke-width="2" stroke-dasharray="none"/>
 <use xlink:href="#cloudflare" x="1126" y="32"/>
 <text x="1178" y="48" text-anchor="start" class="b">Cloudflare</text>
@@ -37,12 +39,12 @@ text { font: 17px Arial, sans-serif; fill:#294053 }
 <text x="350" y="66" text-anchor="start" class="note">HTTPS · probes and alerts</text>
 <text x="876" y="66" text-anchor="start" class="note">DNS and backups</text>
 <!-- Gateway and clients -->
-<rect x="604" y="177" width="232" height="42" rx="20" fill="#e8ebee" stroke="#738797" stroke-width="2" stroke-dasharray="none"/>
-<path d="M621 205H819" fill="none" stroke="#b1bec8" stroke-width="3" stroke-linejoin="round" stroke-dasharray="none"/>
-<text x="720" y="198" text-anchor="middle" class="b">Freebox Ultra</text>
-<text x="720" y="244" text-anchor="middle" class="ip">192.168.7.1</text>
-<text x="720" y="269" text-anchor="middle" class="">Gateway · DHCP · Wi-Fi</text>
-<path d="M604 196H322" fill="none" stroke="#718698" stroke-width="3" stroke-linejoin="round" stroke-dasharray="6 6"/>
+<rect x="650" y="168" width="140" height="48" rx="22" fill="#e8ebee" stroke="#738797" stroke-width="2" stroke-dasharray="none"/>
+<path d="M660 199H780" fill="none" stroke="#b1bec8" stroke-width="3" stroke-linejoin="round" stroke-dasharray="none"/>
+<rect x="695" y="178" width="50" height="12" rx="6" fill="#233645" stroke="#233645" stroke-width="2" stroke-dasharray="none"/>
+<text x="720" y="255" text-anchor="middle" class="b">Freebox Ultra · 192.168.7.1</text>
+<text x="720" y="279" text-anchor="middle" class="">Gateway · DHCP · Wi-Fi</text>
+<path d="M650 196H322" fill="none" stroke="#718698" stroke-width="3" stroke-linejoin="round" stroke-dasharray="6 6"/>
 <text x="350" y="185" text-anchor="start" class="note">Wi-Fi · DHCP .150 to .250</text>
 <rect x="20" y="168" width="302" height="132" rx="12" fill="#faffff" stroke="#78a9ad" stroke-width="2" stroke-dasharray="6 5"/>
 <rect x="42" y="192" width="68" height="46" rx="4" fill="#d7e8f4" stroke="#304c64" stroke-width="2" stroke-dasharray="none"/>
@@ -51,23 +53,24 @@ text { font: 17px Arial, sans-serif; fill:#294053 }
 <text x="136" y="204" text-anchor="start" class="b">Home devices</text>
 <text x="136" y="228" text-anchor="start" class="">Phones · PCs · TV</text>
 <text x="36" y="282" text-anchor="start" class="">Shelly plugs · .20 and .21</text>
-<path d="M1110 199H836" fill="none" stroke="#8747bd" stroke-width="3" stroke-linejoin="round" stroke-dasharray="9 5" marker-end="url(#tip)"/>
+<path d="M1110 199H790" fill="none" stroke="#8747bd" stroke-width="3" stroke-linejoin="round" stroke-dasharray="9 5" marker-end="url(#tip)"/>
 <text x="870" y="187" text-anchor="start" class="flow">WireGuard · UDP 51820</text>
 <use xlink:href="#wireguard" x="1118" y="178"/>
 <text x="1170" y="194" text-anchor="start" class="b">Remote peers</text>
 <text x="1170" y="217" text-anchor="start" class="note">10.99.0.0/24 · Split tunnel</text>
 <text x="1118" y="250" text-anchor="start" class="">DNS via Edge · LAN + Incus</text>
 <text x="1118" y="277" text-anchor="start" class="note">Other traffic stays local</text>
-<path d="M720 279V325" fill="none" stroke="#374e61" stroke-width="3" stroke-linejoin="round" stroke-dasharray="none"/>
+<path d="M720 286V325" fill="none" stroke="#374e61" stroke-width="3" stroke-linejoin="round" stroke-dasharray="none"/>
 <path d="M85 325H1355" fill="none" stroke="#2578bb" stroke-width="3" stroke-linejoin="round" stroke-dasharray="none"/>
 <text x="102" y="317" text-anchor="start" class="ip">Home LAN   /   192.168.7.0/24</text>
-<text x="884" y="315" text-anchor="start" class="flow">Web → Edge · TCP 80/443 + UDP 443</text>
+<text x="884" y="315" text-anchor="start" class="flow">Edge ingress · TCP 80/443 + UDP 443</text>
 <path d="M296 325V486" fill="none" stroke="#2578bb" stroke-width="3" stroke-linejoin="round" stroke-dasharray="none"/>
 <path d="M1304 325V486" fill="none" stroke="#2578bb" stroke-width="3" stroke-linejoin="round" stroke-dasharray="none"/>
 <text x="309" y="468" text-anchor="start" class="ip">enp4s0</text>
 <text x="1318" y="368" text-anchor="start" class="ip">iLO 4</text>
 <text x="1318" y="393" text-anchor="start" class="ip">192.168.7.3</text>
-<path d="M970 325V364" fill="none" stroke="#2578bb" stroke-width="3" stroke-linejoin="round" stroke-dasharray="none"/>
+<path d="M970 325V354" fill="none" stroke="#2578bb" stroke-width="3" stroke-linejoin="round" stroke-dasharray="none"/>
+<path d="M970 354V364" fill="none" stroke="#2578bb" stroke-width="3" stroke-linejoin="round" stroke-dasharray="none"/>
 <rect x="848" y="364" width="244" height="44" rx="5" fill="#364c61" stroke="#182f42" stroke-width="2" stroke-dasharray="none"/>
 <use xlink:href="#port" x="862" y="377"/>
 <use xlink:href="#port" x="890" y="377"/>
@@ -80,22 +83,26 @@ text { font: 17px Arial, sans-serif; fill:#294053 }
 <text x="837" y="381" text-anchor="end" class="b">XikeStor SKS8300-8X</text>
 <text x="837" y="405" text-anchor="end" class="ip">L2 · 192.168.7.2</text>
 <path d="M900 408V486" fill="none" stroke="#374e61" stroke-width="3" stroke-linejoin="round" stroke-dasharray="none"/>
-<text x="916" y="435" text-anchor="start" class="">Port 2 · 10G DAC · 3 m</text>
-<text x="916" y="459" text-anchor="start" class="ip">Intel X520 · ens3</text>
-<rect x="24" y="378" width="72" height="76" rx="5" fill="#304556" stroke="#192938" stroke-width="2" stroke-dasharray="none"/>
-<rect x="36" y="389" width="48" height="20" rx="2" fill="#a8e1e9" stroke="#101d29" stroke-width="2" stroke-dasharray="none"/>
-<path d="M34 420h52" fill="none" stroke="#162a39" stroke-width="3" stroke-linejoin="round" stroke-dasharray="none"/>
-<path d="M34 426h52" fill="none" stroke="#162a39" stroke-width="3" stroke-linejoin="round" stroke-dasharray="none"/>
-<path d="M34 432h52" fill="none" stroke="#162a39" stroke-width="3" stroke-linejoin="round" stroke-dasharray="none"/>
-<path d="M34 438h52" fill="none" stroke="#162a39" stroke-width="3" stroke-linejoin="round" stroke-dasharray="none"/>
-<path d="M34 444h52" fill="none" stroke="#162a39" stroke-width="3" stroke-linejoin="round" stroke-dasharray="none"/>
-<text x="107" y="404" text-anchor="start" class="b">HPE T1500 G5</text>
-<text x="107" y="429" text-anchor="start" class="">NUT · USB only</text>
-<path d="M60 454V486" fill="none" stroke="#778895" stroke-width="3" stroke-linejoin="round" stroke-dasharray="4 4"/>
-<text x="370" y="369" text-anchor="start" class="b">Admin workstation</text>
-<text x="370" y="394" text-anchor="start" class="">Ansible · OpenTofu</text>
-<text x="370" y="418" text-anchor="start" class="">SOPS + age · SSH</text>
-<path d="M456 325V347" fill="none" stroke="#2578bb" stroke-width="3" stroke-linejoin="round" stroke-dasharray="none"/>
+<text x="955" y="454" text-anchor="start" class="">Port 2 · 10G DAC · 3 m</text>
+<text x="955" y="475" text-anchor="start" class="ip">Intel X520 · ens3</text>
+<text x="42" y="375" text-anchor="start" class="b">Admin workstation</text>
+<text x="42" y="401" text-anchor="start" class="">Ansible · OpenTofu</text>
+<text x="42" y="426" text-anchor="start" class="">SOPS + age · SSH</text>
+<path d="M120 325V351" fill="none" stroke="#2578bb" stroke-width="3" stroke-linejoin="round" stroke-dasharray="none"/>
+<rect x="471" y="346" width="72" height="96" rx="5" fill="#304556" stroke="#192938" stroke-width="2" stroke-dasharray="none"/>
+<rect x="482" y="358" width="50" height="22" rx="2" fill="#a8e1e9" stroke="#101d29" stroke-width="2" stroke-dasharray="none"/>
+<path d="M481 392h52" fill="none" stroke="#162a39" stroke-width="3" stroke-linejoin="round" stroke-dasharray="none"/>
+<path d="M481 399h52" fill="none" stroke="#162a39" stroke-width="3" stroke-linejoin="round" stroke-dasharray="none"/>
+<path d="M481 406h52" fill="none" stroke="#162a39" stroke-width="3" stroke-linejoin="round" stroke-dasharray="none"/>
+<path d="M481 413h52" fill="none" stroke="#162a39" stroke-width="3" stroke-linejoin="round" stroke-dasharray="none"/>
+<path d="M481 420h52" fill="none" stroke="#162a39" stroke-width="3" stroke-linejoin="round" stroke-dasharray="none"/>
+<path d="M481 427h52" fill="none" stroke="#162a39" stroke-width="3" stroke-linejoin="round" stroke-dasharray="none"/>
+<text x="452" y="382" text-anchor="end" class="b">HPE T1500</text>
+<text x="452" y="405" text-anchor="end" class="">G5 UPS</text>
+<path d="M486 442V486" fill="none" stroke="#61798c" stroke-width="3" stroke-linejoin="round" stroke-dasharray="4 4"/>
+<text x="476" y="466" text-anchor="end" class="note">NUT · USB</text>
+<path d="M526 442V454H818V486" fill="none" stroke="#cd7620" stroke-width="3" stroke-linejoin="round" stroke-dasharray="none"/>
+<text x="657" y="444" text-anchor="middle" class="b">AC power</text>
 <!-- Edge host -->
 <rect x="20" y="486" width="600" height="542" rx="18" fill="#effaf7" stroke="#158674" stroke-width="2" stroke-dasharray="10 5"/>
 <rect x="44" y="520" width="112" height="49" rx="8" fill="#384a58" stroke="#152b40" stroke-width="2" stroke-dasharray="none"/>
@@ -105,32 +112,39 @@ text { font: 17px Arial, sans-serif; fill:#294053 }
 <text x="178" y="521" text-anchor="start" class="h">Edge   /   AM06 Pro</text>
 <text x="178" y="549" text-anchor="start" class="ip">192.168.7.10   ·   Debian 13   ·   Always on</text>
 <text x="45" y="597" text-anchor="start" class="">Ryzen 7 7730U   ·   32 GB RAM   ·   512 GB NVMe</text>
-<rect x="40" y="620" width="560" height="311" rx="10" fill="white" stroke="#78bbae" stroke-width="2" stroke-dasharray="none"/>
+<rect x="40" y="620" width="560" height="297" rx="10" fill="white" stroke="#78bbae" stroke-width="2" stroke-dasharray="none"/>
 <use xlink:href="#docker" x="55" y="634"/>
 <text x="107" y="650" text-anchor="start" class="b">Docker Compose</text>
-<text x="107" y="673" text-anchor="start" class="note">Host networking or loopback upstreams</text>
+<text x="107" y="673" text-anchor="start" class="note">Edge stacks</text>
+<use xlink:href="#home-assistant" x="325" y="634"/>
+<text x="377" y="650" text-anchor="start" class="b">Home Assistant</text>
+<text x="377" y="673" text-anchor="start" class="note">Host power control</text>
 <path d="M58 687H581" fill="none" stroke="#d3eae5" stroke-width="3" stroke-linejoin="round" stroke-dasharray="none"/>
-<use xlink:href="#caddy" x="57" y="705"/>
-<text x="109" y="721" text-anchor="start" class="b">Caddy</text>
-<text x="109" y="744" text-anchor="start" class="note">TLS · Host routing</text>
-<use xlink:href="#adguard-home" x="325" y="705"/>
-<text x="377" y="721" text-anchor="start" class="b">AdGuard Home</text>
-<text x="377" y="744" text-anchor="start" class="note">DNS → Unbound :5335</text>
-<use xlink:href="#wireguard" x="57" y="778"/>
-<text x="109" y="794" text-anchor="start" class="b">wg-easy</text>
-<text x="109" y="817" text-anchor="start" class="note">VPN · Admin UI :51821</text>
+<use xlink:href="#adguard-home" x="56" y="705"/>
+<text x="108" y="721" text-anchor="start" class="b">AdGuard Home</text>
+<text x="108" y="744" text-anchor="start" class="note">Unbound · DNSSEC</text>
+<use xlink:href="#caddy" x="325" y="705"/>
+<text x="377" y="721" text-anchor="start" class="b">Caddy</text>
+<text x="377" y="744" text-anchor="start" class="note">TLS · Host routing</text>
+<use xlink:href="#homepage" x="56" y="778"/>
+<text x="108" y="794" text-anchor="start" class="b">Homepage</text>
+<text x="108" y="817" text-anchor="start" class="note">Private dashboard</text>
 <use xlink:href="#authentik" x="325" y="778"/>
 <text x="377" y="794" text-anchor="start" class="b">Authentik</text>
 <text x="377" y="817" text-anchor="start" class="note">OIDC · PostgreSQL</text>
-<use xlink:href="#homepage" x="57" y="851"/>
-<text x="109" y="867" text-anchor="start" class="b">Homepage</text>
-<text x="109" y="890" text-anchor="start" class="note">Private dashboard</text>
-<use xlink:href="#home-assistant" x="325" y="851"/>
-<text x="377" y="867" text-anchor="start" class="b">Home Assistant</text>
-<text x="377" y="890" text-anchor="start" class="note">SSH shutdown · iLO power</text>
-<text x="46" y="962" text-anchor="start" class="b">Restic   →   Local repository + OVH S3</text>
-<text x="46" y="990" text-anchor="start" class="">Stack state · VPN keys · Authentik database dump</text>
-<text x="46" y="1015" text-anchor="start" class="note">NUT monitors the UPS without shutting down Edge</text>
+<use xlink:href="#wireguard" x="56" y="851"/>
+<text x="108" y="867" text-anchor="start" class="b">wg-easy</text>
+<text x="108" y="890" text-anchor="start" class="note">VPN · Admin UI :51821</text>
+<use xlink:href="#cloudflare" x="325" y="851"/>
+<text x="377" y="867" text-anchor="start" class="b">DDNS</text>
+<text x="377" y="890" text-anchor="start" class="note">Cloudflare DNS updates</text>
+<text x="47" y="966" text-anchor="start" class="b">Restic</text>
+<path d="M118 959H159V946H208" fill="none" stroke="#8747bd" stroke-width="3" stroke-linejoin="round" stroke-dasharray="none" marker-end="url(#tip)"/>
+<path d="M159 959V991H208" fill="none" stroke="#8747bd" stroke-width="3" stroke-linejoin="round" stroke-dasharray="none" marker-end="url(#tip)"/>
+<rect x="214" y="933" width="372" height="31" rx="6" fill="white" stroke="#78bbae" stroke-width="2" stroke-dasharray="none"/>
+<text x="228" y="955" text-anchor="start" class="">Local repository · Edge NVMe</text>
+<rect x="214" y="976" width="372" height="31" rx="6" fill="white" stroke="#78bbae" stroke-width="2" stroke-dasharray="none"/>
+<text x="228" y="998" text-anchor="start" class="">Offsite repository · OVH S3</text>
 <!-- Compute host -->
 <rect x="758" y="486" width="662" height="542" rx="18" fill="#f0f6ff" stroke="#2578bb" stroke-width="2" stroke-dasharray="10 5"/>
 <rect x="780" y="504" width="92" height="102" rx="5" fill="#3b4c5f" stroke="#1b2b3c" stroke-width="2" stroke-dasharray="none"/>
@@ -186,21 +200,19 @@ text { font: 17px Arial, sans-serif; fill:#294053 }
 <rect x="1328" y="981" width="24" height="13" rx="3" fill="#516b80"/><circle cx="1347" cy="987" r="2" fill="#7af6be"/>
 <rect x="1357" y="981" width="24" height="13" rx="3" fill="#516b80"/><circle cx="1376" cy="987" r="2" fill="#7af6be"/>
 <!-- Logical paths across the LAN -->
-<path d="M620 650H758" fill="none" stroke="#8747bd" stroke-width="3" stroke-linejoin="round" stroke-dasharray="7 4" marker-end="url(#tip)"/>
-<text x="689" y="638" text-anchor="middle" class="flow">Caddy</text>
-<text x="689" y="674" text-anchor="middle" class="note">Incus UI</text>
-<path d="M620 769H758" fill="none" stroke="#8747bd" stroke-width="3" stroke-linejoin="round" stroke-dasharray="7 4" marker-end="url(#tip)"/>
-<text x="689" y="757" text-anchor="middle" class="flow">Proxy / VPN</text>
-<text x="689" y="793" text-anchor="middle" class="note">Incus apps</text>
-<path d="M620 896H758" fill="none" stroke="#8747bd" stroke-width="3" stroke-linejoin="round" stroke-dasharray="7 4" marker-end="url(#tip)"/>
-<text x="689" y="884" text-anchor="middle" class="flow">SSH / iLO</text>
-<text x="689" y="920" text-anchor="middle" class="note">Power</text>
+<path d="M534 651H649V555H777" fill="none" stroke="#8747bd" stroke-width="3" stroke-linejoin="round" stroke-dasharray="7 4" marker-end="url(#tip)"/>
+<text x="705" y="543" text-anchor="middle" class="flow">SSH / iLO</text>
+<path d="M509 722H688V654H790" fill="none" stroke="#8747bd" stroke-width="3" stroke-linejoin="round" stroke-dasharray="7 4" marker-end="url(#tip)"/>
+<path d="M688 722V804H807" fill="none" stroke="#8747bd" stroke-width="3" stroke-linejoin="round" stroke-dasharray="7 4" marker-end="url(#tip)"/>
+<circle cx="688" cy="722" r="5" fill="#8747bd"/>
+<text x="725" y="643" text-anchor="middle" class="flow">HTTPS</text>
+<text x="727" y="793" text-anchor="middle" class="flow">HTTP</text>
 <path d="M25 1063H75" fill="none" stroke="#2578bb" stroke-width="3" stroke-linejoin="round" stroke-dasharray="none"/>
 <text x="85" y="1069" text-anchor="start" class="">LAN membership</text>
 <path d="M258 1063H308" fill="none" stroke="#374e61" stroke-width="3" stroke-linejoin="round" stroke-dasharray="none"/>
 <text x="318" y="1069" text-anchor="start" class="">Network link</text>
 <path d="M462 1063H518" fill="none" stroke="#8747bd" stroke-width="3" stroke-linejoin="round" stroke-dasharray="7 4" marker-end="url(#tip)"/>
-<text x="528" y="1069" text-anchor="start" class="">Logical path</text>
+<text x="528" y="1069" text-anchor="start" class="">Service traffic</text>
 <text x="770" y="1069" text-anchor="start" class="ip">Freebox and Edge route 10.10.20.0/24 via 192.168.7.11</text>
 <!-- Resized Dashboard Icons from https://github.com/homarr-labs/dashboard-icons under Apache 2.0. See dashboard-icons.LICENSE. -->
 <defs>
