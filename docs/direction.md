@@ -26,13 +26,17 @@ States are open, decided, later (with what it waits for) and dropped.
 | Point | State |
 | --- | --- |
 | Edge, compute and VPS as the overall shape | Reviewed, both reviewers keep it |
+| The other tools. Ansible, Incus with Docker inside, Caddy, AdGuard with Unbound, Restic, SOPS, ntfy | Reviewed, both reviewers keep them |
 | Which apps run on the edge and which on compute | Decided in principle, the list comes with subject 4 |
 | How containers are grouped on compute | Decided in principle, the list comes with subject 4 |
 | Whether OpenTofu stays, and where its state lives. Today it is in local files on one PC, a separate encrypted bucket on OVH S3 is the candidate | Open |
 | Whether new apps use Authentik by default | Open |
-| What still works when the edge or the workstation is dead | Open |
+| What still works when the edge or the workstation is dead, and how compute is repaired when the devbox on it is down | Open |
+| Compute after weeks off. Updates, backups and alerts catch up when it starts and stay quiet while it is off | Open, partly done with #58 |
+| Age of the hardware. The compute disks have 50,000 to 62,000 hours | Open |
 | What is too complex in the code and the docs, seen as a whole | Open |
 | Network. Dedicated router, VLANs, IPv6 | Later, after a move |
+| Home addresses written in about twenty files | Dropped, the new router gets the same `192.168.7.0/24` |
 
 ### 3. Working with agents
 
@@ -58,6 +62,7 @@ States are open, decided, later (with what it waits for) and dropped.
 | Point | State |
 | --- | --- |
 | What cannot be replaced, and what may be lost | Open |
+| Where the SOPS age key and the SSH keys are kept, and how they come back after the loss of the workstation | Open |
 | Real photos in Immich before its backup works, with Google Photos kept as the original | Open |
 | Backup of compute, second local copy, offsite copy | Later, needs the apps and their data |
 | What agents and the workstation can reach | Later, with subject 3 |
