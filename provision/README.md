@@ -52,9 +52,9 @@ make deploy LIMIT=immich
 
 The plan must show one change in place and nothing to add or destroy. Immich was away twice for about 15 seconds in the test.
 
-Then open **Administration > Settings > Video Transcoding Settings > Hardware Acceleration**, set **Acceleration API** to **NVENC (requires NVIDIA GPU)**, leave **Hardware decoding** on and save. Machine learning needs no setting. Check with `ssh compute nvidia-smi` during a job. It lists `python` for machine learning and `ffmpeg` for transcoding. The machine learning log says that TensorRT-RTX is unavailable, because that library needs a newer driver than 550. Immich then uses CUDA, which is fine.
+The Compose file selects NVENC with `IMMICH_CONFIG_FFMPEG_ACCEL`, so nothing has to be set in the admin page. Machine learning needs no setting. Check with `ssh compute nvidia-smi` during a job. It lists `python` for machine learning and `ffmpeg` for transcoding. The machine learning log says that TensorRT-RTX is unavailable, because that library needs a newer driver than 550. Immich then uses CUDA, which is fine.
 
-To go back to the CPU, set **Acceleration API** to **Disabled** and revert the change in git. Stop the container before the apply, because Incus cannot take the card away from a running one. The apply starts it again.
+To go back to the CPU, revert the GPU change in git, `IMMICH_CONFIG_FFMPEG_ACCEL` included. Stop the container before the apply, because Incus cannot take the card away from a running one. The apply starts it again.
 
 ```sh
 ssh compute incus stop immich

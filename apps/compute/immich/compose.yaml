@@ -17,6 +17,12 @@ services:
       - /etc/localtime:/etc/localtime:ro
     env_file:
       - .env
+      - oauth.env
+    # These settings show as locked in the admin page. Everything else is still set there.
+    environment:
+      IMMICH_CONFIG_FFMPEG_ACCEL: nvenc
+      IMMICH_CONFIG_OAUTH_ENABLED: "true"
+      IMMICH_CONFIG_OAUTH_CLIENT_ID: immich
     ports:
       - "2283:2283"
     # Postgres initializes an empty database on the first start. Without these conditions the server starts too early and the deploy fails.

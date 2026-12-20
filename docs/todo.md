@@ -5,7 +5,7 @@ Everything still to decide, design or build, from current work to distant goals.
 ## In progress
 
 - [ ] Test Immich with a few throwaway photos, from the mobile app and over the VPN
-- [ ] Turn on OAuth (see [identity.md](identity.md#immich-sso)) and NVENC (see [provision](../provision/README.md#gpu)) in the Immich admin page, then test the login on the web and in the app
+- [ ] Deploy the OAuth and NVENC settings of Immich, then test the login with Authentik on the web and in the app (see [identity.md](identity.md#immich-sso))
 - [ ] Add the phone and the PC in wg-easy and test both at home and away (steps in [vpn.md](vpn.md#moving-from-the-old-server))
 - [ ] Delete the old `AAAA` record of the apex in Cloudflare
 - [ ] Once wg-easy has worked for a week, remove the `wireguard` role, `secrets/edge-wireguard.sops.yaml`, and `/etc/wireguard` with the `wg-quick@wg0` drop-in on the edge

@@ -76,6 +76,13 @@
 - name: App guests — Docker and their compose stack
   hosts: app_guests
   become: true
+  pre_tasks:
+    # homelab_domain for the Immich OAuth issuer.
+    - name: Load app guest sensitive vars
+      community.sops.load_vars:
+        file: "{{ playbook_dir }}/../secrets/environment.sops.yaml"
+      no_log: true
+      tags: [always]
   roles:
     - docker_host
     - { role: docker_gpu, when: docker_gpu | default(false) }
