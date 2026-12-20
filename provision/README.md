@@ -14,6 +14,21 @@ Deployed on 20 December 2026 for testing, without real photos and without a back
 | [`immich`](immich/main.tf) | Creates the container `immich` at `10.10.20.10` and attaches the volumes under `/srv/immich`. Cloud-init adds the admin user and SSH, nothing else |
 | [`apps/compute/immich`](../apps/compute/immich/compose.yaml) | The Compose stack. Ansible installs Docker and deploys it with the same roles as the edge |
 
+### Application layout
+
+Immich is the first stack to use this layout. The two OpenTofu configurations keep the data volumes separate from the container lifecycle.
+
+```mermaid
+flowchart TB
+    host["1 · Ansible on Compute<br/>ZFS, Incus and networking"] --> volumes["2 · OpenTofu<br/>Create persistent volumes"]
+    volumes --> instance["3 · OpenTofu<br/>Create container and attach volumes"]
+    instance --> deploy["4 · Ansible in the container<br/>Install Docker and deploy Compose"]
+    volumes -.-> data["Kept on replacement<br/>fast · Database and thumbnails<br/>bulk · Library"]
+    instance -.-> root["Rebuilt on replacement<br/>fast · Root disk and ML cache"]
+```
+
+The volumes survive a container replacement. They share the host with the container, so losing the pools would still lose the data.
+
 Run from the repository root on the admin workstation, with OpenTofu and the SSH alias `compute`. The prototype's [wrapper](prototype/connect) forwards the Incus socket and passes its arguments to `tofu`.
 
 ```sh

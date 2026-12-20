@@ -19,6 +19,23 @@ Status: Caddy deployed on the edge.
 
 All HTTP/HTTPS traffic enters through the edge node at `192.168.7.10`.
 
+```mermaid
+flowchart TB
+    internet["Internet · Public DNS"] -->|Home IP| box["Freebox"]
+    box -->|TCP 80/443 · UDP 443| caddy
+    local["LAN or VPN · AdGuard"] -->|192.168.7.10| caddy
+    caddy["Caddy · TLS and hostname"] -->|Home domain| apex["Private source → Homepage<br/>Public source → 200 ok"]
+    caddy -->|Private service| check{"Private source IP?"}
+    check -->|No| deny["403 Forbidden"]
+    check -->|Yes| route
+    caddy -->|Public service| route["Configured upstream"]
+    route --> edge["Edge loopback<br/>127.0.0.1"]
+    route --> host["Incus UI<br/>192.168.7.11:8443"]
+    route --> app["Incus container<br/>10.10.20.0/24"]
+```
+
+The VPS checks the public home domain every two minutes. A successful response confirms that Caddy answers, even when Compute is off.
+
 External flow:
 
 1. Public DNS resolves `service.{{ homelab_domain }}` to the home public IP.

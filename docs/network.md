@@ -47,6 +47,20 @@ The `192.168.7.0/24` block was chosen for its rarity. The usual home blocks (`19
 
 How to read the ranges: the second octet names the purpose (`0` infrastructure, `10` lab, `20` IoT, `99` edge and VPN), and `10.32.0.0/12` is the DHCP space of the `/8` plan. Today all of them live in `192.168.7.0/24`. The infrastructure keeps the last octets of the `/8` plan (`.1` gateway, `.2` switch, `.3` iLO, `.10` edge), so moving it is a prefix change. The IoT devices and the DHCP clients get new addresses in their ranges. Each purpose has one owner: the Freebox for the LAN, the compute node for the lab, the edge node for its zone.
 
+### Reaching an Incus container
+
+The arrows show the initial path to a container IP. A LAN client can skip the Freebox after an ICMP redirect. A request by service name follows the [Caddy route](routing.md#model) instead.
+
+```mermaid
+flowchart TB
+    client["LAN client"] --> gateway["Freebox · 192.168.7.1"]
+    vpn["VPN client · 10.99.0.0/24"] -->|WireGuard tunnel| edge["Edge · 192.168.7.10"]
+    gateway -->|Static route| compute["Compute · 192.168.7.11"]
+    edge -->|Static route| compute
+    compute --> bridge["incusbr0 · 10.10.20.1"]
+    bridge --> app["Container · 10.10.20.0/24"]
+```
+
 The deployed Incus subnet (`10.10.20.0/24`) is reached through two static routes via compute (`192.168.7.11`). Only deployed subnets are routed so traffic to unused `10.10.x.x` ranges cannot bounce back to the Freebox in a loop. Add another `/24` entry when VMs (`10.10.30.0/24`) or apps (`10.10.40.0/24`) go live on compute.
 
 - On the Freebox, `10.10.20.0/24` via `192.168.7.11` lets LAN clients reach `10.10.20.1` (verified from the workstation via ICMP redirect).

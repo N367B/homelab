@@ -6,6 +6,14 @@ This repo tracks my dual-node home datacenter. It covers operating system state,
 
 > Edge runs the core services. Compute has booted with mirrored Btrfs, both ZFS pools, NVIDIA and Incus 7.0 LTS. Immich runs there in an Incus container for testing, without real photos ([provision](provision/README.md#immich)). The other apps are still planned.
 
+## How the lab fits together
+
+[![Freebox routes the home LAN. Edge runs DNS, VPN and HTTPS around the clock. Compute hosts Docker stacks inside Incus and provides GPU and ZFS storage.](docs/diagrams/architecture.svg)](docs/diagrams/architecture.svg)
+
+The Freebox keeps Wi-Fi and DHCP running independently of both servers. When Compute shuts down, Edge still serves local DNS, VPN, sign-in and home automation.
+
+Immich illustrates the [application layout](provision/README.md#application-layout). The [service directory](docs/services.md) lists individual apps, access rules and plans. See [network routes](docs/network.md#subnets), [web traffic](docs/routing.md#model), [backups](docs/backup.md) and [monitoring](docs/alerts.md) for the details.
+
 ## Philosophy & Goals
 
 The guiding principles for this lab, in rough order of priority:
