@@ -26,6 +26,12 @@ devbox_packages:
   - ripgrep
   - rsync
   - tmux
+  - unattended-upgrades
   - unzip
 
 devbox_t3_install_url: https://t3.codes/install.sh
+devbox_claude_install_url: https://claude.ai/install.sh
+devbox_agy_install_url: https://antigravity.google/cli/install.sh
+devbox_opencode_install_url: https://opencode.ai/install
+devbox_pi_install_url: https://pi.dev/install.sh
+devbox_codex_npm_package: "@openai/codex"
