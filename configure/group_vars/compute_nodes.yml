@@ -29,6 +29,7 @@ boot_check_nvidia: true
 
 # Root is BTRFS RAID1 on the two SATA SSDs. Snapper takes a snapshot before and after each apt run.
 snapper_root: true
+unattended_upgrades_single_step: true
 
 # Pools are created once, when absent and when no pool with that name can be imported from the disks.
 # Devices are named by id because the sdX letters change between boots on this machine.
