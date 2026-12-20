@@ -1,6 +1,5 @@
 # Based on the official compose: https://docs.goauthentik.io/compose.yml
-# Modified: pinned tags, no host port publishing (Caddy reaches it on the shared
-# `edge` network), server aliased as `authentik`.
+# Modified to pin image tags and bind the server to loopback so Caddy reaches it on 127.0.0.1:9000.
 services:
   postgresql:
     image: docker.io/library/postgres:16-alpine

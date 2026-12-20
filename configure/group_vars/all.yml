@@ -24,12 +24,11 @@ baseline_packages:
   - unattended-upgrades
   - wireguard-tools
   - zram-tools
-  - age
   - btop
   - micro
   - fzf
   - inxi
-# sops and grub-btrfs come from upstream releases (baseline role), not apt
+# sops comes from upstream releases (devbox role), not apt
 # renovate: datasource=github-releases depName=getsops/sops
 sops_version: v3.13.3
 

@@ -23,7 +23,7 @@ The nightly run makes two snapshots in each repository.
 
 | Tag | Content |
 | --- | --- |
-| `edge-files` | `/opt/stacks` (compose files, rendered env files, app config such as Home Assistant), the Caddy data and config volumes (ACME account and certificates), the AdGuard work volume, the wg-easy volume (VPN keys and devices) once it is deployed |
+| `edge-files` | `/opt/stacks` (compose files, rendered env files, app config such as Home Assistant), the Caddy data and config volumes (ACME account and certificates), the AdGuard work volume, the wg-easy volume (VPN keys and devices) |
 | `authentik-db` | `authentik.dump`, a `pg_dump --format custom` of the Authentik database |
 
 Paths are stored as absolute paths, so a restore into `--target /x` puts `/opt/stacks` under `/x/opt/stacks`. Dump jobs run through Restic `--stdin-from-command`, so a failing dump leaves no snapshot and fails the unit.
@@ -227,7 +227,7 @@ The first two are fixed since 2026-12-20 (see [backup.md](backup.md#edge-backup-
 
 The host is rebuilt from git (preseed, `make bootstrap`, `make deploy`), so the system itself needs no backup. What needs one is the state of the guests and the data on the pools, which do not hold any production app yet.
 
-- Tier 1. Today git only holds the Incus init (bridge, ZFS storage pools and default profile, `incus_host` role), the Immich instance and its volumes (`provision/immich`) and the disposable prototype in `provision/prototype`. The definitions of future guests belong in git too. App configs and database dumps of each future guest go to a Restic repository, with the same pattern as the edge (file sets plus `--stdin-from-command` dumps). Offsite to OVH in its own repository with its own password, so a leak of one key does not open both.
+- Tier 1. Today git holds the Incus init (bridge, ZFS storage pools and default profile, `incus_host` role), the Immich instance and its volumes (`provision/immich`), the devbox instance and its `devbox-home` volume (`provision/devbox`, not backed up yet, see [devbox.md](devbox.md)) and the disposable prototype in `provision/prototype`. The definitions of future guests belong in git too. App configs and database dumps of each future guest go to a Restic repository, with the same pattern as the edge (file sets plus `--stdin-from-command` dumps). Offsite to OVH in its own repository with its own password, so a leak of one key does not open both.
 - Tier 2. Photos and personal archives go to the planned USB disk on the compute node. Offsite only for a chosen subset, once real sizes are known.
 - Tier 3. Media and model weights stay out of every backup.
 - Incus volume snapshots give fast rollback on `fast` and `bulk`, but they are not a backup.

@@ -49,7 +49,6 @@ Permanent alternative: make `/mnt/c` non-world-writable via `/etc/wsl.conf` (`[a
 | `roles/nvidia` | NVIDIA driver from Debian non-free and `nvtop` for interactive GPU monitoring. Compute only |
 | `roles/incus_host` | Incus 7.0 LTS from Zabbly, its [web interface](../docs/bootstrap.md#incus-web-interface), its one-time preseed (bridge, storage pool, default profile) and the server keys in `incus_server_config` (OIDC login). Compute only |
 | `roles/compute_power` | ML350 power on and clean shutdown from Home Assistant on the edge, through SSH and iLO Redfish (see `apps/README.md`) |
-| `roles/unbound` | Removes the old Unbound host package. Unbound now runs as the `apps/edge/unbound` stack |
 | `roles/cloud_vm` | Keeps cloud-init from undoing the hostname and SSH settings. VPS only |
 | `roles/caddy_native` | Caddy from its apt repository with automatic TLS for `caddy_sites`. VPS only |
 | `roles/ntfy_server` | ntfy from its apt repository with declarative accounts for the alerts. VPS only |
