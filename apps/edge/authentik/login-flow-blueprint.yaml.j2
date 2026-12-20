@@ -1,0 +1,13 @@
+# {{ ansible_managed }}
+# Rendered by Ansible into blueprints/, which the worker reads as /blueprints/custom.
+version: 1
+metadata:
+  name: Login flow
+entries:
+  # Browser extensions such as Proton Pass cannot see the login fields inside the shadow DOM. This mode puts them in the normal page, where extensions look.
+  # Remove it once Authentik does this by default (https://github.com/goauthentik/authentik/pull/22103).
+  - model: authentik_flows.flow
+    identifiers:
+      slug: default-authentication-flow
+    attrs:
+      compatibility_mode: true

@@ -32,6 +32,8 @@ Admin and infrastructure services default to private. Public exposure must be de
 
 Authentik objects for a service live in a blueprint next to the stack, `apps/edge/authentik/<service>-blueprint.yaml.j2`. Ansible renders each blueprint into `blueprints/`, which the worker mounts as `/blueprints/custom` and applies. Three blueprints exist today. Incus is deployed with a public OIDC client and an access policy limited to `authentik Admins`. Immich is deployed with a confidential OIDC client whose client secret is read from the worker environment through `!Env`. wg-easy is deployed with a confidential OIDC client, `!Env` secret, a provider-specific verified `email` scope mapping, and an access policy limited to `authentik Admins` (see [vpn.md](vpn.md#authentik-login)). Users and their passwords stay in the admin UI.
 
+`login-flow-blueprint.yaml.j2` turns on the compatibility mode of the default login flow, so password managers in desktop browsers can find its fields.
+
 ## Immich SSO
 
 Deployed, and the login works (2026-12-20).
