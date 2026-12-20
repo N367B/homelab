@@ -13,7 +13,7 @@ The UPS passes mains power with a permanent alarm, and the alarm is accepted (de
 
 ## How it is wired
 
-The UPS is read over USB by the edge with NUT (`usbhid-ups`, role `nut`). The edge is not powered by the UPS and must never shut down because of it.
+The UPS powers Compute. Edge monitors it over USB with NUT (`usbhid-ups`, role `nut`). The edge is not powered by the UPS and must never shut down because of it.
 
 - `upsmon` monitors the UPS with a power value of 0 and `MINSUPPLIES 0`, so a critical UPS never counts toward a shutdown. `SHUTDOWNCMD` only logs a line. Before this setting, the battery run of 16 October shut the edge down.
 - A systemd timer writes one line per minute to the journal with the status, alarm, load, battery and input voltage. Read it with `sudo journalctl -t ups-log` on the edge.

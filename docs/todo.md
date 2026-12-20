@@ -83,7 +83,7 @@ Everything still to decide, design or build, from current work to distant goals.
 - [ ] Review firmware and OS every quarter and record the versions (XikeStor switch, Freebox OS, iLO and BIOS of the ML350, Shelly plugs). A Debian major upgrade stays manual
 - [ ] First boot hardening checklist (firewall defaults, SSH, unattended upgrades)
 - [ ] Document how to create the USB installer
-- [ ] Diagrams of the network topology and of the service dependencies
+- [ ] Map remaining service dependencies and startup order alongside the [architecture overview](../README.md#how-the-lab-fits-together)
 
 ## Survive the loss of the edge
 
