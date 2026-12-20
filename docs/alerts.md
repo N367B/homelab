@@ -4,7 +4,7 @@ Every alert goes through one script, `/usr/local/sbin/homelab-notify <priority> 
 
 ## Status
 
-The destination is the self-hosted ntfy on the VPS (see [vps.md](vps.md)). `secrets/notify.sops.yaml` holds its URL, topic and publisher token. Both nodes are deployed with it and publish to ntfy. The edge check from the VPS and the daily backup check are in git but not deployed yet. On a rebuild, deploy the VPS before the nodes. Otherwise each alert retries a server that does not answer yet and logs a delivery failure.
+The destination is the self-hosted ntfy on the VPS (see [vps.md](vps.md)). `secrets/notify.sops.yaml` holds its URL, topic and publisher token. Both nodes are deployed with it and publish to ntfy. The VPS also checks the edge from outside. On a rebuild, deploy the VPS before the nodes. Otherwise each alert retries a server that does not answer yet and logs a delivery failure.
 
 ## Sources
 
@@ -13,12 +13,12 @@ The destination is the self-hosted ntfy on the VPS (see [vps.md](vps.md)). `secr
 | Boot check: a pool not ONLINE or no GPU after boot | compute | urgent | `homelab-boot-check`, 3 minutes after boot |
 | ZFS events (ZED): faulted or degraded vdevs, I/O and checksum errors, scrub results | compute | urgent for a degraded or faulted state, default for a clean scrub, high otherwise | `homelab-zed-notify`, set as ZED's mail program |
 | SMART health, attributes, self-tests and temperature | both | high | smartd calls `homelab-smartd-notify` |
-| ML350 fan agent (not deployed yet): critical temperature, power off, pushes to the iLO failing for 10 minutes | compute | urgent for temperatures, high for the iLO, default for its recovery | `ml350-fans agent` (see [cooling.md](cooling.md#agent-policy)) |
+| ML350 fan agent: critical temperature, power off, pushes to the iLO failing for 10 minutes | compute | urgent for temperatures, high for the iLO, default for its recovery | `ml350-fans agent` (see [cooling.md](cooling.md#agent-policy)) |
 | EDAC memory error counters | both | high | `homelab-edac-check`, every 10 minutes |
 | iLO IML entries (memory, MCE, resets seen by the iLO) | edge, for the ML350 | urgent for Critical, high for Caution | `ilo-iml-watch`, every 10 minutes |
 | A failed timer job: EDAC check, edge Restic backup, weekly `restic check`, IML watch, edge check | per `notify_on_failure_units` | high | systemd `OnFailure=homelab-notify-failure@<unit>` |
-| The home domain, served by Caddy on the edge, not answering, or a certificate that expires within 14 days (not deployed yet) | vps | urgent for an outage, high for a certificate, default when it is back | `homelab-edge-watch`, every 2 minutes |
-| Last edge backup over 26 hours old, local or OVH (not deployed yet) | edge | high | `homelab-edge-restic-check`, daily at 07:00 |
+| The home domain, served by Caddy on the edge, not answering, or a certificate that expires within 14 days | vps | urgent for an outage, high for a certificate, default when it is back | `homelab-edge-watch`, every 2 minutes |
+| Last edge backup over 26 hours old, local or OVH | edge | high | `homelab-edge-restic-check`, daily at 07:00 |
 
 Not covered yet:
 

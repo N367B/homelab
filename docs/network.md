@@ -42,7 +42,7 @@ The `192.168.7.0/24` block was chosen for its rarity. The usual home blocks (`19
 | `10.10.40.0/24` | Apps | Docker endpoints and routed service IPs, routed by compute | Locked, not deployed |
 | `10.99.0.0/16` | Edge zone | Owned by the edge node. The VPN is its first `/24`, the rest is kept for networks the edge may host later (guest VPN, DMZ) | Reserved |
 | `10.99.0.0/24` | VPN | WireGuard remote access clients, inside the edge zone | Locked |
-| `10.99.1.0/24` | wg-easy | Docker network of the VPN server on the edge, inside the edge zone | Locked, not deployed |
+| `10.99.1.0/24` | wg-easy | Docker network of the VPN server on the edge, inside the edge zone | Locked |
 | `10.0.0.0/16` | Infrastructure of the `/8` plan | Free here, matches the target design | Reserved |
 
 How to read the ranges: the second octet names the purpose (`0` infrastructure, `10` lab, `20` IoT, `99` edge and VPN), and `10.32.0.0/12` is the DHCP space of the `/8` plan. Today all of them live in `192.168.7.0/24`. The infrastructure keeps the last octets of the `/8` plan (`.1` gateway, `.2` switch, `.3` iLO, `.10` edge), so moving it is a prefix change. The IoT devices and the DHCP clients get new addresses in their ranges. Each purpose has one owner: the Freebox for the LAN, the compute node for the lab, the edge node for its zone.

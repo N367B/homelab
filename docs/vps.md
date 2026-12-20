@@ -88,6 +88,5 @@ The edge and the compute node publish through `homelab-notify` with the settings
 
 ## Not implemented
 
-- The external check of the edge is in git but not deployed yet (see [alerts.md](alerts.md#edge-check-from-the-vps)). It brings `monitoring_base` without its hardware checks.
 - A WireGuard fallback and a second DNS resolver are planned (see [todo.md](todo.md)).
 - Nothing alerts when the VPS itself is down.
