@@ -30,16 +30,35 @@ Discussed in this order, since each one feeds the next.
 | # | Subject | Expected result | State |
 | --- | --- | --- | --- |
 | 1 | Purpose. For whom, for what, and what is refused | A few rules that settle later choices | Settled, see above |
-| 2 | Review of the code, the docs and past choices. Simplicity, upkeep, consistency, room to grow | A list of what to keep, simplify or remove | Started |
+| 2 | Review of the code, the docs and past choices. Simplicity, upkeep, consistency, room to grow | A list of what to keep, simplify or remove | Done, results below wait for a decision |
 | 3 | Work with AI agents. `AGENTS.md`, the devbox, reviews, who may deploy | One light workflow, with more care only for risky changes | To do |
 | 4 | Data and backup | Where each kind of data lives, what may be lost, and a budget | To do |
 | 5 | Apps. Sort the GitHub stars and the list in [services.md](services.md) | Yes, maybe or no for each, and a standard way to add one | To do |
 | 6 | Security | The real risks, and the ones accepted on purpose | To do |
 | 7 | Monitoring, development and comfort | Only what is missed in daily use | To do |
 
+## Result of the repository review
+
+Two reviewers read the whole repository separately in December 2026. Both keep the architecture as it is, with the edge, Caddy, Restic, SOPS, ntfy on the VPS, Incus with Docker inside and the fan and power code of the ML350. Nothing below is decided or done yet.
+
+Proposed fixes, all small.
+
+- Run the local and the OVH backup of the edge separately. Today a failed local backup also stops the offsite copy.
+- Update Debian and Docker automatically inside the app containers, like on the devbox.
+- Make disk self-tests and snapper cleanup work on a server that stays off for weeks.
+- Run all the offline tests in CI and validate OpenTofu and Compose files there.
+- Remove leftovers, such as the old `unbound` and `wireguard` roles (the second one after a week of wg-easy), the unused Docker network `edge` and stale lines in the docs.
+
+Choices to make.
+
+- Small apps together in one Incus container, with a dedicated one only for Immich, the GPU or risky experiments. A new app then takes a few files instead of 9 to 15.
+- OpenTofu. One reviewer keeps it, the other would replace it with a short Ansible role because its two local state files per container can be lost. With few containers it matters less.
+- Authentik. Both call it heavy for one user but do not ask to remove it. The choice is whether new apps use it by default.
+- The addresses of the home network are in about twenty files outside the docs. Either read them from the inventory or keep the same subnet after a move, with a checklist in both cases.
+
 ## Open questions
 
 - With Google Photos kept as the original, may real photos go into Immich before its backup works?
-- Compute can be off for weeks. Backups, updates and alerts must catch up when it starts and stay quiet while it is off. The review checks how far that is true.
+- Compute can be off for weeks. Backups, updates and alerts must catch up when it starts and stay quiet while it is off. The review found gaps in the disk self-tests, the snapshot cleanup, the updates inside app containers and the missing compute backup.
 - A move is likely. The lab depends on the Freebox for its subnet, port forwarding and second DNS. What has to change with another router, provider or a shared public address?
 - Dedicated router, VLANs and IPv6 have been in the TODO for a long time. Keep them for after the move, or drop them?
