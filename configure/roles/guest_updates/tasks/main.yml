@@ -4,7 +4,6 @@
     name: unattended-upgrades
     cache_valid_time: 3600
 
-# Keep the original file name so existing dev guests have only one Docker origin.
 - name: Enable unattended security upgrades without auto-reboot
   ansible.builtin.copy:
     dest: /etc/apt/apt.conf.d/20auto-upgrades
@@ -15,6 +14,7 @@
     group: root
     mode: "0644"
 
+# Keep the original file name so existing dev guests have only one Docker origin.
 - name: Include Docker origin in unattended upgrades
   ansible.builtin.copy:
     dest: /etc/apt/apt.conf.d/51devbox-origins

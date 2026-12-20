@@ -4,9 +4,9 @@ set -euo pipefail
 # Separate processes keep errexit active within each run and isolate repository credentials.
 if [[ "${1:-}" == "--all" ]]; then
     status=0
-    "$0" --local --prune || status=$?
+    "$0" --local --prune || { status=$?; echo "Local backup failed (exit $status)" >&2; }
 {% if edge_restic_offsite_enabled | bool %}
-    "$0" --offsite --prune || status=$?
+    "$0" --offsite --prune || { status=$?; echo "Offsite backup failed (exit $status)" >&2; }
 {% endif %}
     exit "$status"
 fi
