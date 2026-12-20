@@ -7,9 +7,6 @@ Everything still to decide, design or build, from current work to distant goals.
 - [ ] Shut the ML350 down for real from Home Assistant and check that it ends powered off
 - [ ] Test Immich with a few throwaway photos, from the mobile app and over the VPN, and check that it comes back after a compute reboot
 - [ ] Check the first nightly backup that uses the new database dump script
-- [ ] Deploy wg-easy, add the phone and the PC, and test both at home and away (steps in [vpn.md](vpn.md#moving-from-the-old-server))
-- [ ] Delete the old `AAAA` record of the apex in Cloudflare
-- [ ] Once wg-easy has worked for a week, remove the `wireguard` role, `secrets/edge-wireguard.sops.yaml`, and `/etc/wireguard` with the `wg-quick@wg0` drop-in on the edge
 
 ## Next
 
@@ -55,8 +52,9 @@ Everything still to decide, design or build, from current work to distant goals.
 - [ ] Configure the built-in Wi-Fi of the edge as a network fallback
 - [ ] Check that clients really fall back to the second DNS handed out by DHCP (the Freebox) when the edge is down
 - [ ] Limit the admin services behind Caddy to the VPN instead of the whole LAN
+- [ ] Web UI for the WireGuard peers, if adding them by hand becomes annoying
 - [ ] Measure the throughput of the edge (2.5G) against the 8G line
-- [ ] WireGuard peers for the VPS and other services in `10.99.0.100` to `.199`, added in wg-easy
+- [ ] WireGuard peers for the VPS and other services in `10.99.0.100` to `.199`, recorded in [vpn.md](vpn.md)
 
 ## Identity and secrets
 
