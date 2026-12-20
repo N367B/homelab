@@ -107,7 +107,7 @@ Settled before this review.
 
 | Action | From | State |
 | --- | --- | --- |
-| Independent edge backups, automatic updates in app containers, fewer snapshots per upgrade on compute, Authentik without Docker access | 2 | Written, in review |
+| Independent edge backups, automatic updates in app containers, fewer snapshots per upgrade on compute, Authentik without Docker access | 2 | Pull request #58, then deploy |
 | All tests in CI, unused parts removed, stale docs fixed | 2 | Pull request #57 |
 | Remove the old `wireguard` role | 2 | After a week of wg-easy, around 2026-12-27 |
 | Check the first automatic update of the edge | 2 | After the night of 2026-12-21 |
