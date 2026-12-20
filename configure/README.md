@@ -37,7 +37,7 @@ Permanent alternative: make `/mnt/c` non-world-writable via `/etc/wsl.conf` (`[a
 | `roles/network` | Static LAN address and optional IPv4 static routes (`lan_routes`) in `/etc/network/interfaces.d/lan` |
 | `roles/docker_host` | Docker engine + compose plugin from the official repo. Edge and the app containers on compute |
 | `roles/compose_stacks` | Deploys `apps/` stacks to `/opt/stacks/` with sops-rendered `.env` (decrypted on the controller) |
-| `roles/edge_backup` | Restic backups of the edge, local and offsite, with a daily age check and a weekly `restic check` |
+| `roles/edge_backup` | Restic backups of the edge, local and offsite |
 | `roles/wireguard` | WireGuard remote access on the edge |
 | `roles/nut` | NUT reads the UPS over USB on the edge |
 | `roles/ml350_fans` | ML350 cooling through the modded iLO (see `docs/cooling.md`) |

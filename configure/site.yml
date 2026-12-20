@@ -35,7 +35,7 @@
     - docker_host
     - compose_stacks
     - { role: compute_power, tags: [compute_power] }
-    - { role: edge_backup, tags: [edge_backup] }
+    - edge_backup
     - wireguard
     - { role: nut, tags: [nut] }
     - { role: ml350_fans, tags: [fans] }
