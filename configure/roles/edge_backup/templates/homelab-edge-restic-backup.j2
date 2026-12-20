@@ -1,6 +1,16 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# Separate processes keep errexit active within each run and isolate repository credentials.
+if [[ "${1:-}" == "--all" ]]; then
+    status=0
+    "$0" --local --prune || status=$?
+{% if edge_restic_offsite_enabled | bool %}
+    "$0" --offsite --prune || status=$?
+{% endif %}
+    exit "$status"
+fi
+
 if [[ "${1:-}" == "--offsite" ]]; then
     export RESTIC_REPOSITORY={{ edge_restic_offsite_repo | default('') | quote }}
     export RESTIC_PASSWORD_FILE={{ edge_restic_offsite_password_file | default('') | quote }}
@@ -33,3 +43,7 @@ restic backup \
     -- bash -euo pipefail -c {{ job.command | quote }}
 
 {% endfor %}
+
+if [[ "${2:-}" == "--prune" ]]; then
+    restic forget {{ edge_restic_forget_args }} --tag edge
+fi
