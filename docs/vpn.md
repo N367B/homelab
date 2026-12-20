@@ -57,7 +57,7 @@ Status is implemented in the repo and not deployed yet.
 
 wg-easy uses generic OIDC (`OAUTH_PROVIDERS=oidc`) against Authentik. The provider and application live in `apps/edge/authentik/wg-easy-blueprint.yaml.j2` as a confidential client (`client_id` set to `wg-easy`, `RS256` signing key, strict callbacks `/api/auth/oidc/callback` and `/api/auth/oidc/link`, and a policy binding limited to `authentik Admins`). Every wg-easy user is an admin who can create VPN access, so non-admin Authentik users are refused at the provider and auto registration stays off. The client secret is stored encrypted in both `secrets/edge-authentik.sops.env` (`WG_EASY_OAUTH_CLIENT_SECRET`) and `secrets/edge-wg-easy.sops.env` (`OAUTH_OIDC_CLIENT_SECRET`).
 
-Password login stays enabled and auto launch stays off, so the VPN remains manageable when Authentik is down. wg-easy only contacts Authentik when someone starts an OIDC login or link flow, not at container startup, so it starts before Authentik during a deploy and stays healthy if Authentik is unreachable.
+Password login stays enabled and auto launch stays off, so the VPN remains manageable when Authentik is down. wg-easy only contacts Authentik when someone starts an OIDC login or link flow, not at container startup, so it starts before Authentik during a deploy and stays healthy if Authentik is unreachable. If AdGuard is down the login with Authentik fails too, and the password still works.
 
 The container sets `dns` to `192.168.7.10` (AdGuard) instead of inheriting the edge host resolver, so `auth.{{ homelab_domain }}` resolves to the LAN address of Caddy rather than the public IP and stale AAAA record. The edge firewall already allows DNS from `10.99.1.2` and HTTPS on port `443`.
 
@@ -65,7 +65,7 @@ Authentik 2026.11 returns `email_verified` as `false` in its default `email` sco
 
 The local user `noe` created on the first start has no email stored in wg-easy. Link it explicitly after deploying so wg-easy attaches your Authentik subject to that existing account instead of refusing the login with `401` (`Auto registration is disabled`).
 
-1. Deploy the edge stack and verify that Authentik serves the OIDC metadata.
+1. From home, deploy the edge stack and verify that Authentik serves the OIDC metadata. The deploy recreates wg-easy, which cuts the VPN for a moment. Devices and keys are kept.
 
    ```sh
    make deploy LIMIT=edge
