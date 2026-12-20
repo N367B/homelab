@@ -13,13 +13,13 @@ The destination is the self-hosted ntfy on the VPS (see [vps.md](vps.md)). `secr
 | Boot check: a pool not ONLINE or no GPU after boot | compute | urgent | `homelab-boot-check`, 3 minutes after boot |
 | ZFS events (ZED): faulted or degraded vdevs, I/O and checksum errors, scrub results | compute | urgent for a degraded or faulted state, default for a clean scrub, high otherwise | `homelab-zed-notify`, set as ZED's mail program |
 | SMART health, attributes, self-tests and temperature | both | high | smartd calls `homelab-smartd-notify` |
+| ML350 fan agent (not deployed yet): critical temperature, power off, pushes to the iLO failing for 10 minutes | compute | urgent for temperatures, high for the iLO, default for its recovery | `ml350-fans agent` (see [cooling.md](cooling.md#agent-policy)) |
 | EDAC memory error counters | both | high | `homelab-edac-check`, every 10 minutes |
 | iLO IML entries (memory, MCE, resets seen by the iLO) | edge, for the ML350 | urgent for Critical, high for Caution | `ilo-iml-watch`, every 10 minutes |
 | A failed timer job: EDAC check, edge Restic backup, IML watch | per `notify_on_failure_units` | high | systemd `OnFailure=homelab-notify-failure@<unit>` |
 
 Not covered yet:
 
-- The ML350 fan agent logs `[crit]` and iLO errors to its own journal only.
 - The UPS (NUT) has no notify command. Its alarm is always on and accepted (see [ups.md](ups.md)).
 - A host that is down cannot report itself. That needs an outside check, for example from the VPS.
 

@@ -30,11 +30,14 @@ ml350_fans_channels: [0, 1, 2, 3]
 # Agent only. Curves are [[temp_C, min_pwm], ...]: no demand below the first point,
 # linear in between. hot = full speed. critical held for critical_seconds = poweroff.
 # fallback_pwm is requested while a class cannot be read.
+# The disks heat up past 48 C at idle with the fans at 16, so their curve has to settle on a floor
+# in between instead of switching on at a threshold. Up to 50 C it adds 2 PWM per degree. A reading
+# that moves by one degree then stays below min_rise and the floor does not follow it.
 ml350_fans_sensors:
   cpu: { curve: [[88, 16], [94, 200]], hot: 96, critical: 100, fallback_pwm: 50 }
   gpu: { curve: [[82, 16], [88, 160]], hot: 90, critical: 95, fallback_pwm: 50 }
   nvme: { curve: [[70, 16], [78, 160]], hot: 80, critical: 82, fallback_pwm: 50 }
-  disk: { curve: [[48, 16], [50, 64], [52, 160]], hot: 55, critical: 60, fallback_pwm: 80, interval: 60 }
+  disk: { curve: [[42, 16], [50, 32], [52, 160]], hot: 55, critical: 60, fallback_pwm: 80, interval: 60 }
 
 ml350_fans_agent:
   interval: 10
@@ -45,3 +48,5 @@ ml350_fans_agent:
   hold_seconds: 300
   critical_seconds: 120
   poweroff_enabled: true
+  # Alert once when no push to the iLO has worked for this long. An iLO reset takes a few minutes.
+  ilo_alert_after: 600

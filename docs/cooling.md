@@ -20,12 +20,13 @@ The edge runs `ml350-fans apply` every 5 minutes from a systemd timer. It pushes
 
 ## Agent policy
 
-This policy is deployed. The measurements below predate it.
+This policy is deployed, except for the disk curve starting at 42 °C and the alerts, which still have to be deployed. The measurements below predate it.
 
 - A missing CPU, GPU or NVMe requests 50/255 after 30 s, or immediately if there is no previous reading. A missing disk requests 80 immediately. Each SMART read has a 5 s timeout and a failure only affects that drive. The agent tracks devices seen since startup by their paths or GPU index.
 - A lost reading can keep its last higher demand for up to 5 minutes. After that the fallback applies even if the device has not recovered. A fresh hot reading from any device always wins. The normal delay before lowering the floor still applies.
 - Increases of at least 4 PWM units and full speed go out on the next sample unless SSH is backing off. After 60 s continuously below the applied floor the agent lowers it in one step. A floor change sends just four commands.
 - The agent sends all settings at startup and every 5 minutes regardless of floor changes. It sets the four fan minimums before lowering the PCI floors and pinning HD Max so a dropped connection cannot apply the quiet settings first. An SSH session has a 60 s deadline. After any failure the agent waits 60 s from the end of the attempt and retries all settings, even if the requested floor returned to its previous value.
+- The agent sends an alert through `homelab-notify` when a part reaches its critical temperature, at most once an hour per type of part, and when it powers the host off. It also alerts when pushes to the iLO have failed for 10 minutes, then once when pushes work again. It does not wait for the alert to be delivered, so the power off alert can be lost if the network stops first.
 
 Run `python3 -m unittest discover -s tests` with Python 3.11 or later, PyYAML and pexpect. The tests simulate sensors, time, shutdown and an interactive SSH session locally.
 
@@ -67,14 +68,18 @@ Failure tests on the test OS all passed. They covered `kill -9` of the agent, th
 
 ## Thresholds
 
-Defaults are in `configure/roles/ml350_fans/defaults/main.yml`. The curves start above the temperatures measured under full load. On 2026-12-19 the hottest disk still reached 49 °C at idle, which raises the floor to 40 until it cools by a degree (see [todo.md](todo.md)).
+Defaults are in `configure/roles/ml350_fans/defaults/main.yml`. The CPU, GPU and NVMe curves start above the temperatures measured under full load.
 
 | Part | Floor starts | Full speed | Power off after 2 min | Reference |
 | --- | --- | --- | --- | --- |
 | CPU (die) | 88 °C | 96 °C | 100 °C | throttle point 103 °C, held at about 83 °C by the iLO |
 | GPU | 82 °C | 90 °C | 95 °C | target 83 °C, slowdown 95 °C, shutdown 98 °C |
 | NVMe | 70 °C | 80 °C | 82 °C | warning 83-84 °C (Samsung PM9A1, WD SN750) |
-| Disks | 48 °C | 55 °C | 60 °C | HGST He10 maximum operating 60 °C |
+| Disks | 42 °C | 55 °C | 60 °C | HGST He10 maximum operating 60 °C |
+
+The disk curve starts inside the idle range on purpose. After a few hours at idle with the fans at 16 the hottest disk passes 48 °C, and the warm-up points to about 51 °C. The old curve asked for nothing at 48 °C and 40 at 49 °C, so from 13 to 20 December 2026 the floor went back and forth about every 16 minutes. Starting the same curve at 50 °C would only move the flip to 51 °C. The curve now adds 2 PWM per degree from 42 °C to 32 at 50 °C, then climbs to 160 at 52 °C, a little more steeply than before. A one degree change is below the 4 PWM minimum rise, so the floor can settle.
+
+The tests replay this on a disk model fitted to the SMART history and the agent journal. At a 21 °C inlet the floor settles at 26 with the disk around 48 °C, close to the old average of 25. Simulated loads peak within 0.3 °C of the old curve. The floor stays still in the model up to an inlet of about 24 °C. From 25 °C, or under a long disk load, the disk reaches 51 °C and the floor can move again on the steep part.
 
 ## Setup
 
