@@ -10,7 +10,7 @@ Status is deployed on 2026-12-20 (`devbox` on `compute`, internal Caddy route an
 | --- | --- | --- |
 | Persistent home volume | [`provision/devbox/volumes/main.tf`](../provision/devbox/volumes/main.tf) | Creates `devbox-home` on `fast` (unbounded ZFS volume, `prevent_destroy = true`), mounted at `/home/noe` |
 | Container definition | [`provision/devbox/main.tf`](../provision/devbox/main.tf) | Debian 13 container on `incusbr0` (`10.10.20.20`), 8 vCPU, 16 GiB RAM, 40 GiB root disk, nesting enabled for Docker |
-| Ansible role | [`configure/roles/devbox`](../configure/roles/devbox/tasks/main.yml) | Installs dev packages, Docker, `unattended-upgrades` (no auto-reboot), SOPS, the `t3` CLI, agent CLIs (`claude`, `codex`, `agy`, `opencode`, `pi`), and enables systemd lingering for `noe` |
+| Ansible role | [`configure/roles/devbox`](../configure/roles/devbox/tasks/main.yml) | Installs dev packages, SOPS, the `t3` CLI, agent CLIs (`claude`, `codex`, `agy`, `opencode`, `pi`), and enables systemd lingering for `noe` |
 
 Everything under `/home/noe` lives on the `devbox-home` ZFS volume. That includes Git repositories, T3 Code state (`~/.t3`), agent CLI credentials, SSH keys, and SOPS keys. Replacing the container root disk leaves `/home/noe` intact, while Docker images and Docker volumes stay on the root disk and are lost on a rebuild.
 
