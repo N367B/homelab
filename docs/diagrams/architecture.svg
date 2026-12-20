@@ -1,131 +1,207 @@
-<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 960 894" width="960" height="894">
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1440 1100" width="1440" height="1100">
 <title>Home network and services</title>
 <desc>Freebox routes the LAN. Edge handles web, DNS and VPN traffic. Compute hosts Docker stacks inside Incus. Both nodes publish alerts to the VPS.</desc>
+
 <style>
-text { font: 16px Arial, sans-serif; fill: #364d65 }
-.name { font-size: 19px; font-weight: bold; fill: #102b45 }
-.host { font-size: 22px; font-weight: bold; fill: white }
-.meta { fill: white }
+text { font: 17px Arial, sans-serif; fill:#294053 }
+.h {font-size:23px;font-weight:bold;fill:#132d43}
+.b {font-size:19px;font-weight:bold;fill:#142e45}
+.ip {font-weight:bold;fill:#11629b}
+.note {font-size:16px;fill:#506679}
+.flow {font-weight:bold;fill:#7640ad}
 </style>
-<rect width="960" height="894" rx="18" fill="#f2f5f9"/>
+<rect width="1440" height="1100" fill="#fff"/>
 <defs>
-<marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#46617a"/></marker>
+<marker id="tip" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#8747bd"/></marker>
+<g id="bay"><rect width="32" height="13" rx="2" fill="#101d29"/><path d="M4 5h17M4 8h17" stroke="#718496"/><circle cx="27" cy="6" r="2" fill="#67e8a7"/></g>
+<g id="port"><rect width="21" height="17" rx="2" fill="#bfd0da"/><path fill="#142331" d="M3 3h15v9H14v3H7v-3H3z"/></g>
 </defs>
-<g transform="translate(28 16)">
-<rect width="290" height="80" rx="10" fill="white"/>
-<use xlink:href="#cloudflare" x="14" y="20"/>
-<text x="66" y="33" class="name">Cloudflare</text>
-<text x="66" y="58" class="">Public DNS · DDNS</text>
-</g>
-<g transform="translate(335 16)">
-<rect width="290" height="80" rx="10" fill="white"/>
-<text x="16" y="33" class="name">Freebox Ultra  ·  192.168.7.1</text>
-<text x="16" y="58" class="">LAN 192.168.7.0/24 · DHCP</text>
-</g>
-<g transform="translate(642 16)">
-<rect width="290" height="80" rx="10" fill="white"/>
-<text x="16" y="33" class="name">Remote VPN peers</text>
-<text x="16" y="58" class="">WireGuard · 10.99.0.0/24</text>
-</g>
-<path d="M356 96v60" stroke="#46617a" stroke-width="2" marker-end="url(#arrow)"/>
-<text x="368" y="131" class="">Web · TCP 80/443 + UDP 443</text>
-<path d="M661 96v60" stroke="#46617a" stroke-width="2" marker-end="url(#arrow)"/>
-<text x="673" y="131" class="">VPN · UDP 51820 via Freebox</text>
-<rect x="14" y="157" width="932" height="250" rx="14" fill="#d3ede8"/><rect x="14" y="157" width="932" height="50" rx="12" fill="#08675f"/>
-<text x="32" y="190" class="host">Edge   /   AM06 Pro</text>
-<text x="408" y="188" class="meta">192.168.7.10     ·     Always on     ·     Debian 13 + Docker</text>
-<g transform="translate(28 220)">
-<rect width="290" height="80" rx="10" fill="white"/>
-<use xlink:href="#adguard-home" x="14" y="20"/>
-<text x="66" y="33" class="name">AdGuard Home</text>
-<text x="66" y="58" class="">DNS → Unbound</text>
-</g>
-<g transform="translate(335 220)">
-<rect width="290" height="80" rx="10" fill="white"/>
-<use xlink:href="#caddy" x="14" y="20"/>
-<text x="66" y="33" class="name">Caddy</text>
-<text x="66" y="58" class="">TLS · Reverse proxy</text>
-</g>
-<g transform="translate(642 220)">
-<rect width="290" height="80" rx="10" fill="white"/>
-<use xlink:href="#wireguard" x="14" y="20"/>
-<text x="66" y="33" class="name">WireGuard</text>
-<text x="66" y="58" class="">wg-easy · LAN + Incus</text>
-</g>
-<g transform="translate(28 313)">
-<rect width="290" height="80" rx="10" fill="white"/>
-<use xlink:href="#homepage" x="14" y="20"/>
-<text x="66" y="33" class="name">Homepage</text>
-<text x="66" y="58" class="">Private dashboard</text>
-</g>
-<g transform="translate(335 313)">
-<rect width="290" height="80" rx="10" fill="white"/>
-<use xlink:href="#authentik" x="14" y="20"/>
-<text x="66" y="33" class="name">Authentik</text>
-<text x="66" y="58" class="">OIDC sign-in</text>
-</g>
-<g transform="translate(642 313)">
-<rect width="290" height="80" rx="10" fill="white"/>
-<use xlink:href="#home-assistant" x="14" y="20"/>
-<text x="66" y="33" class="name">Home Assistant</text>
-<text x="66" y="58" class="">ML350 power control</text>
-</g>
-<path d="M44 407v58" stroke="#46617a" stroke-width="2" marker-end="url(#arrow)"/>
-<text x="56" y="441" class="">VPN → Incus subnet</text>
-<path d="M354 407v58" stroke="#46617a" stroke-width="2" marker-end="url(#arrow)"/>
-<text x="366" y="441" class="">Caddy → Incus UI + apps</text>
-<path d="M662 407v58" stroke="#46617a" stroke-width="2" marker-end="url(#arrow)"/>
-<text x="674" y="441" class="">SSH shutdown · iLO power</text>
-<rect x="14" y="466" width="932" height="275" rx="14" fill="#dae7fa"/><rect x="14" y="466" width="932" height="50" rx="12" fill="#285391"/>
-<text x="32" y="499" class="host">Compute   /   ML350 Gen9</text>
-<text x="408" y="497" class="meta">192.168.7.11     ·     On demand     ·     Debian 13 + Btrfs RAID1</text>
-<g transform="translate(28 530)">
-<rect width="290" height="80" rx="10" fill="white"/>
-<use xlink:href="#incus" x="14" y="20"/>
-<text x="66" y="33" class="name">Incus</text>
-<text x="66" y="58" class="">incusbr0 · 10.10.20.1/24</text>
-</g>
-<g transform="translate(335 530)">
-<rect width="290" height="80" rx="10" fill="white"/>
-<use xlink:href="#docker" x="14" y="20"/>
-<text x="66" y="33" class="name">Docker Compose</text>
-<text x="66" y="58" class="">Inside Incus containers</text>
-</g>
-<g transform="translate(642 530)">
-<rect width="290" height="80" rx="10" fill="white"/>
-<use xlink:href="#nvidia" x="14" y="20"/>
-<text x="66" y="33" class="name">RTX 3060</text>
-<text x="66" y="58" class="">ML + transcoding</text>
-</g>
-<g transform="translate(28 624)">
-<rect width="290" height="80" rx="10" fill="white"/>
-<text x="16" y="33" class="name">fast  /  ZFS mirror</text>
-<text x="16" y="58" class="">Root disks · DB · Thumbnails</text>
-</g>
-<g transform="translate(335 624)">
-<rect width="290" height="80" rx="10" fill="white"/>
-<text x="16" y="33" class="name">bulk  /  ZFS RAIDZ2</text>
-<text x="16" y="58" class="">Library files</text>
-</g>
-<g transform="translate(642 624)">
-<rect width="290" height="80" rx="10" fill="white"/>
-<use xlink:href="#immich" x="14" y="20"/>
-<text x="66" y="33" class="name">Example · Immich</text>
-<text x="66" y="58" class="">Private test · No backup</text>
-</g>
-<text x="32" y="729" class="">Both Edge and the Freebox route 10.10.20.0/24 through Compute. LAN clients can reach containers directly.</text>
-<g transform="translate(28 774)">
-<rect width="444" height="80" rx="10" fill="white"/>
-<use xlink:href="#ntfy" x="14" y="20"/>
-<text x="66" y="33" class="name">VPS  /  ntfy</text>
-<text x="66" y="58" class="">Both nodes send alerts · VPS checks Edge</text>
-</g>
-<g transform="translate(488 774)">
-<rect width="444" height="80" rx="10" fill="white"/>
-<text x="16" y="33" class="name">Edge backups  /  Restic</text>
-<text x="16" y="58" class="">Nightly snapshots · Local disk + OVH S3</text>
-</g>
-<text x="32" y="881" class="">Admin workstation     →     Ansible for hosts and stacks     ·     OpenTofu for Incus     ·     SOPS + age for secrets</text>
+<!-- Internet and external services -->
+<path d="M330 81H1110" fill="none" stroke="#374e61" stroke-width="3" stroke-linejoin="round" stroke-dasharray="none"/>
+<path d="M720 95V177" fill="none" stroke="#374e61" stroke-width="3" stroke-linejoin="round" stroke-dasharray="none"/>
+<rect x="20" y="18" width="310" height="122" rx="10" fill="#f6f8fb" stroke="#a3b6c4" stroke-width="2" stroke-dasharray="none"/>
+<use xlink:href="#ntfy" x="36" y="34"/>
+<text x="88" y="50" text-anchor="start" class="b">PulseHeberg VPS</text>
+<text x="88" y="73" text-anchor="start" class="note">Caddy → ntfy · HTTPS</text>
+<text x="36" y="101" text-anchor="start" class="">Alerts from Edge and Compute</text>
+<text x="36" y="125" text-anchor="start" class="">Checks Edge every 2 minutes</text>
+<rect x="1110" y="18" width="310" height="122" rx="10" fill="#f6f8fb" stroke="#a3b6c4" stroke-width="2" stroke-dasharray="none"/>
+<use xlink:href="#cloudflare" x="1126" y="32"/>
+<text x="1178" y="48" text-anchor="start" class="b">Cloudflare</text>
+<text x="1178" y="71" text-anchor="start" class="note">DNS only · DDNS · DNS-01</text>
+<text x="1126" y="101" text-anchor="start" class="b">OVH Object Storage</text>
+<text x="1126" y="125" text-anchor="start" class="">Edge Restic snapshots · S3</text>
+<path d="M645 103C590 103 598 45 636 46C650 2 708 2 728 32C762 9 800 29 802 54C848 54 844 103 805 103Z" fill="#eaf3fa" stroke="#61798c" stroke-width="2"/>
+<text x="720" y="75" text-anchor="middle" class="h">Internet</text>
+<text x="733" y="139" text-anchor="start" class="">FTTH · 8 Gbit/s symmetric</text>
+<text x="350" y="66" text-anchor="start" class="note">HTTPS · probes and alerts</text>
+<text x="876" y="66" text-anchor="start" class="note">DNS and backups</text>
+<!-- Gateway and clients -->
+<rect x="604" y="177" width="232" height="42" rx="20" fill="#e8ebee" stroke="#738797" stroke-width="2" stroke-dasharray="none"/>
+<path d="M621 205H819" fill="none" stroke="#b1bec8" stroke-width="3" stroke-linejoin="round" stroke-dasharray="none"/>
+<text x="720" y="198" text-anchor="middle" class="b">Freebox Ultra</text>
+<text x="720" y="244" text-anchor="middle" class="ip">192.168.7.1</text>
+<text x="720" y="269" text-anchor="middle" class="">Gateway · DHCP · Wi-Fi</text>
+<path d="M604 196H322" fill="none" stroke="#718698" stroke-width="3" stroke-linejoin="round" stroke-dasharray="6 6"/>
+<text x="350" y="185" text-anchor="start" class="note">Wi-Fi · DHCP .150 to .250</text>
+<rect x="20" y="168" width="302" height="132" rx="12" fill="#faffff" stroke="#78a9ad" stroke-width="2" stroke-dasharray="6 5"/>
+<rect x="42" y="192" width="68" height="46" rx="4" fill="#d7e8f4" stroke="#304c64" stroke-width="2" stroke-dasharray="none"/>
+<path d="M33 244H119" fill="none" stroke="#374e61" stroke-width="3" stroke-linejoin="round" stroke-dasharray="none"/>
+<rect x="95" y="210" width="25" height="48" rx="4" fill="#ecf6fd" stroke="#304c64" stroke-width="2" stroke-dasharray="none"/>
+<text x="136" y="204" text-anchor="start" class="b">Home devices</text>
+<text x="136" y="228" text-anchor="start" class="">Phones · PCs · TV</text>
+<text x="36" y="282" text-anchor="start" class="">Shelly plugs · .20 and .21</text>
+<path d="M1110 199H836" fill="none" stroke="#8747bd" stroke-width="3" stroke-linejoin="round" stroke-dasharray="9 5" marker-end="url(#tip)"/>
+<text x="870" y="187" text-anchor="start" class="flow">WireGuard · UDP 51820</text>
+<use xlink:href="#wireguard" x="1118" y="178"/>
+<text x="1170" y="194" text-anchor="start" class="b">Remote peers</text>
+<text x="1170" y="217" text-anchor="start" class="note">10.99.0.0/24 · Split tunnel</text>
+<text x="1118" y="250" text-anchor="start" class="">DNS via Edge · LAN + Incus</text>
+<text x="1118" y="277" text-anchor="start" class="note">Other traffic stays local</text>
+<path d="M720 279V325" fill="none" stroke="#374e61" stroke-width="3" stroke-linejoin="round" stroke-dasharray="none"/>
+<path d="M85 325H1355" fill="none" stroke="#2578bb" stroke-width="3" stroke-linejoin="round" stroke-dasharray="none"/>
+<text x="102" y="317" text-anchor="start" class="ip">Home LAN   /   192.168.7.0/24</text>
+<text x="884" y="315" text-anchor="start" class="flow">Web → Edge · TCP 80/443 + UDP 443</text>
+<path d="M296 325V486" fill="none" stroke="#2578bb" stroke-width="3" stroke-linejoin="round" stroke-dasharray="none"/>
+<path d="M1304 325V486" fill="none" stroke="#2578bb" stroke-width="3" stroke-linejoin="round" stroke-dasharray="none"/>
+<text x="309" y="468" text-anchor="start" class="ip">enp4s0</text>
+<text x="1318" y="368" text-anchor="start" class="ip">iLO 4</text>
+<text x="1318" y="393" text-anchor="start" class="ip">192.168.7.3</text>
+<path d="M970 325V364" fill="none" stroke="#2578bb" stroke-width="3" stroke-linejoin="round" stroke-dasharray="none"/>
+<rect x="848" y="364" width="244" height="44" rx="5" fill="#364c61" stroke="#182f42" stroke-width="2" stroke-dasharray="none"/>
+<use xlink:href="#port" x="862" y="377"/>
+<use xlink:href="#port" x="890" y="377"/>
+<use xlink:href="#port" x="918" y="377"/>
+<use xlink:href="#port" x="946" y="377"/>
+<use xlink:href="#port" x="974" y="377"/>
+<use xlink:href="#port" x="1002" y="377"/>
+<use xlink:href="#port" x="1030" y="377"/>
+<use xlink:href="#port" x="1058" y="377"/>
+<text x="837" y="381" text-anchor="end" class="b">XikeStor SKS8300-8X</text>
+<text x="837" y="405" text-anchor="end" class="ip">L2 · 192.168.7.2</text>
+<path d="M900 408V486" fill="none" stroke="#374e61" stroke-width="3" stroke-linejoin="round" stroke-dasharray="none"/>
+<text x="916" y="435" text-anchor="start" class="">Port 2 · 10G DAC · 3 m</text>
+<text x="916" y="459" text-anchor="start" class="ip">Intel X520 · ens3</text>
+<rect x="24" y="378" width="72" height="76" rx="5" fill="#304556" stroke="#192938" stroke-width="2" stroke-dasharray="none"/>
+<rect x="36" y="389" width="48" height="20" rx="2" fill="#a8e1e9" stroke="#101d29" stroke-width="2" stroke-dasharray="none"/>
+<path d="M34 420h52" fill="none" stroke="#162a39" stroke-width="3" stroke-linejoin="round" stroke-dasharray="none"/>
+<path d="M34 426h52" fill="none" stroke="#162a39" stroke-width="3" stroke-linejoin="round" stroke-dasharray="none"/>
+<path d="M34 432h52" fill="none" stroke="#162a39" stroke-width="3" stroke-linejoin="round" stroke-dasharray="none"/>
+<path d="M34 438h52" fill="none" stroke="#162a39" stroke-width="3" stroke-linejoin="round" stroke-dasharray="none"/>
+<path d="M34 444h52" fill="none" stroke="#162a39" stroke-width="3" stroke-linejoin="round" stroke-dasharray="none"/>
+<text x="107" y="404" text-anchor="start" class="b">HPE T1500 G5</text>
+<text x="107" y="429" text-anchor="start" class="">NUT · USB only</text>
+<path d="M60 454V486" fill="none" stroke="#778895" stroke-width="3" stroke-linejoin="round" stroke-dasharray="4 4"/>
+<text x="370" y="369" text-anchor="start" class="b">Admin workstation</text>
+<text x="370" y="394" text-anchor="start" class="">Ansible · OpenTofu</text>
+<text x="370" y="418" text-anchor="start" class="">SOPS + age · SSH</text>
+<path d="M456 325V347" fill="none" stroke="#2578bb" stroke-width="3" stroke-linejoin="round" stroke-dasharray="none"/>
+<!-- Edge host -->
+<rect x="20" y="486" width="600" height="542" rx="18" fill="#effaf7" stroke="#158674" stroke-width="2" stroke-dasharray="10 5"/>
+<rect x="44" y="520" width="112" height="49" rx="8" fill="#384a58" stroke="#152b40" stroke-width="2" stroke-dasharray="none"/>
+<path d="M49 530H151" fill="none" stroke="#899ba5" stroke-width="3" stroke-linejoin="round" stroke-dasharray="none"/>
+<use xlink:href="#port" x="58" y="541"/>
+<circle cx="137" cy="549" r="5" fill="#5ef3ad"/>
+<text x="178" y="521" text-anchor="start" class="h">Edge   /   AM06 Pro</text>
+<text x="178" y="549" text-anchor="start" class="ip">192.168.7.10   ·   Debian 13   ·   Always on</text>
+<text x="45" y="597" text-anchor="start" class="">Ryzen 7 7730U   ·   32 GB RAM   ·   512 GB NVMe</text>
+<rect x="40" y="620" width="560" height="311" rx="10" fill="white" stroke="#78bbae" stroke-width="2" stroke-dasharray="none"/>
+<use xlink:href="#docker" x="55" y="634"/>
+<text x="107" y="650" text-anchor="start" class="b">Docker Compose</text>
+<text x="107" y="673" text-anchor="start" class="note">Host networking or loopback upstreams</text>
+<path d="M58 687H581" fill="none" stroke="#d3eae5" stroke-width="3" stroke-linejoin="round" stroke-dasharray="none"/>
+<use xlink:href="#caddy" x="57" y="705"/>
+<text x="109" y="721" text-anchor="start" class="b">Caddy</text>
+<text x="109" y="744" text-anchor="start" class="note">TLS · Host routing</text>
+<use xlink:href="#adguard-home" x="325" y="705"/>
+<text x="377" y="721" text-anchor="start" class="b">AdGuard Home</text>
+<text x="377" y="744" text-anchor="start" class="note">DNS → Unbound :5335</text>
+<use xlink:href="#wireguard" x="57" y="778"/>
+<text x="109" y="794" text-anchor="start" class="b">wg-easy</text>
+<text x="109" y="817" text-anchor="start" class="note">VPN · Admin UI :51821</text>
+<use xlink:href="#authentik" x="325" y="778"/>
+<text x="377" y="794" text-anchor="start" class="b">Authentik</text>
+<text x="377" y="817" text-anchor="start" class="note">OIDC · PostgreSQL</text>
+<use xlink:href="#homepage" x="57" y="851"/>
+<text x="109" y="867" text-anchor="start" class="b">Homepage</text>
+<text x="109" y="890" text-anchor="start" class="note">Private dashboard</text>
+<use xlink:href="#home-assistant" x="325" y="851"/>
+<text x="377" y="867" text-anchor="start" class="b">Home Assistant</text>
+<text x="377" y="890" text-anchor="start" class="note">SSH shutdown · iLO power</text>
+<text x="46" y="962" text-anchor="start" class="b">Restic   →   Local repository + OVH S3</text>
+<text x="46" y="990" text-anchor="start" class="">Stack state · VPN keys · Authentik database dump</text>
+<text x="46" y="1015" text-anchor="start" class="note">NUT monitors the UPS without shutting down Edge</text>
+<!-- Compute host -->
+<rect x="758" y="486" width="662" height="542" rx="18" fill="#f0f6ff" stroke="#2578bb" stroke-width="2" stroke-dasharray="10 5"/>
+<rect x="780" y="504" width="92" height="102" rx="5" fill="#3b4c5f" stroke="#1b2b3c" stroke-width="2" stroke-dasharray="none"/>
+<use xlink:href="#bay" x="790" y="514"/>
+<use xlink:href="#bay" x="827" y="514"/>
+<use xlink:href="#bay" x="790" y="532"/>
+<use xlink:href="#bay" x="827" y="532"/>
+<use xlink:href="#bay" x="790" y="550"/>
+<use xlink:href="#bay" x="827" y="550"/>
+<use xlink:href="#bay" x="790" y="568"/>
+<use xlink:href="#bay" x="827" y="568"/>
+<use xlink:href="#bay" x="790" y="586"/>
+<use xlink:href="#bay" x="827" y="586"/>
+<text x="890" y="525" text-anchor="start" class="h">Compute   /   HP ML350 Gen9</text>
+<text x="890" y="554" text-anchor="start" class="ip">192.168.7.11   ·   Debian 13   ·   On demand</text>
+<text x="890" y="583" text-anchor="start" class="">2 × Xeon E5-2690 v4   ·   256 GB ECC</text>
+<rect x="778" y="620" width="622" height="252" rx="10" fill="white" stroke="#86add4" stroke-width="2" stroke-dasharray="none"/>
+<use xlink:href="#incus" x="795" y="635"/>
+<text x="847" y="651" text-anchor="start" class="b">Incus · UI :8443</text>
+<text x="847" y="674" text-anchor="start" class="note">incusbr0 · 10.10.20.1/24</text>
+<use xlink:href="#nvidia" x="1102" y="635"/>
+<text x="1154" y="651" text-anchor="start" class="b">RTX 3060 · 12 GB</text>
+<text x="1154" y="674" text-anchor="start" class="note">ML + transcoding</text>
+<rect x="796" y="695" width="586" height="159" rx="10" fill="#f6f4ff" stroke="#9b8aca" stroke-width="2" stroke-dasharray="6 4"/>
+<use xlink:href="#docker" x="812" y="710"/>
+<text x="864" y="726" text-anchor="start" class="b">Incus container   /   Docker Compose</text>
+<text x="864" y="749" text-anchor="start" class="note">10.10.20.10 · Private test · No backup</text>
+<use xlink:href="#immich" x="812" y="784"/>
+<text x="864" y="800" text-anchor="start" class="b">Immich :2283</text>
+<text x="864" y="823" text-anchor="start" class="note">Server + ML worker</text>
+<text x="1104" y="800" text-anchor="start" class="b">Database + cache</text>
+<text x="1104" y="823" text-anchor="start" class="note">PostgreSQL · Valkey</text>
+<rect x="780" y="890" width="197" height="119" rx="10" fill="white" stroke="#adc2d7" stroke-width="2" stroke-dasharray="none"/>
+<text x="792" y="917" text-anchor="start" class="b">Btrfs RAID1</text>
+<text x="792" y="944" text-anchor="start" class="">2 × 240 GB SATA</text>
+<text x="792" y="970" text-anchor="start" class="note">Host OS</text>
+<rect x="792" y="981" width="24" height="13" rx="3" fill="#516b80"/><circle cx="811" cy="987" r="2" fill="#7af6be"/>
+<rect x="821" y="981" width="24" height="13" rx="3" fill="#516b80"/><circle cx="840" cy="987" r="2" fill="#7af6be"/>
+<rect x="990" y="890" width="197" height="119" rx="10" fill="white" stroke="#adc2d7" stroke-width="2" stroke-dasharray="none"/>
+<text x="1002" y="917" text-anchor="start" class="b">fast · ZFS mirror</text>
+<text x="1002" y="944" text-anchor="start" class="">2 × 1 TB NVMe</text>
+<text x="1002" y="970" text-anchor="start" class="note">Root · DB · Thumbs</text>
+<rect x="1002" y="981" width="24" height="13" rx="3" fill="#516b80"/><circle cx="1021" cy="987" r="2" fill="#7af6be"/>
+<rect x="1031" y="981" width="24" height="13" rx="3" fill="#516b80"/><circle cx="1050" cy="987" r="2" fill="#7af6be"/>
+<rect x="1200" y="890" width="197" height="119" rx="10" fill="white" stroke="#adc2d7" stroke-width="2" stroke-dasharray="none"/>
+<text x="1212" y="917" text-anchor="start" class="b">bulk · ZFS RAIDZ2</text>
+<text x="1212" y="944" text-anchor="start" class="">6 × 10 TB SAS</text>
+<text x="1212" y="970" text-anchor="start" class="note">Photo library</text>
+<rect x="1212" y="981" width="24" height="13" rx="3" fill="#516b80"/><circle cx="1231" cy="987" r="2" fill="#7af6be"/>
+<rect x="1241" y="981" width="24" height="13" rx="3" fill="#516b80"/><circle cx="1260" cy="987" r="2" fill="#7af6be"/>
+<rect x="1270" y="981" width="24" height="13" rx="3" fill="#516b80"/><circle cx="1289" cy="987" r="2" fill="#7af6be"/>
+<rect x="1299" y="981" width="24" height="13" rx="3" fill="#516b80"/><circle cx="1318" cy="987" r="2" fill="#7af6be"/>
+<rect x="1328" y="981" width="24" height="13" rx="3" fill="#516b80"/><circle cx="1347" cy="987" r="2" fill="#7af6be"/>
+<rect x="1357" y="981" width="24" height="13" rx="3" fill="#516b80"/><circle cx="1376" cy="987" r="2" fill="#7af6be"/>
+<!-- Logical paths across the LAN -->
+<path d="M620 650H758" fill="none" stroke="#8747bd" stroke-width="3" stroke-linejoin="round" stroke-dasharray="7 4" marker-end="url(#tip)"/>
+<text x="689" y="638" text-anchor="middle" class="flow">Caddy</text>
+<text x="689" y="674" text-anchor="middle" class="note">Incus UI</text>
+<path d="M620 769H758" fill="none" stroke="#8747bd" stroke-width="3" stroke-linejoin="round" stroke-dasharray="7 4" marker-end="url(#tip)"/>
+<text x="689" y="757" text-anchor="middle" class="flow">Proxy / VPN</text>
+<text x="689" y="793" text-anchor="middle" class="note">Incus apps</text>
+<path d="M620 896H758" fill="none" stroke="#8747bd" stroke-width="3" stroke-linejoin="round" stroke-dasharray="7 4" marker-end="url(#tip)"/>
+<text x="689" y="884" text-anchor="middle" class="flow">SSH / iLO</text>
+<text x="689" y="920" text-anchor="middle" class="note">Power</text>
+<path d="M25 1063H75" fill="none" stroke="#2578bb" stroke-width="3" stroke-linejoin="round" stroke-dasharray="none"/>
+<text x="85" y="1069" text-anchor="start" class="">LAN membership</text>
+<path d="M258 1063H308" fill="none" stroke="#374e61" stroke-width="3" stroke-linejoin="round" stroke-dasharray="none"/>
+<text x="318" y="1069" text-anchor="start" class="">Network link</text>
+<path d="M462 1063H518" fill="none" stroke="#8747bd" stroke-width="3" stroke-linejoin="round" stroke-dasharray="7 4" marker-end="url(#tip)"/>
+<text x="528" y="1069" text-anchor="start" class="">Logical path</text>
+<text x="770" y="1069" text-anchor="start" class="ip">Freebox and Edge route 10.10.20.0/24 via 192.168.7.11</text>
 <!-- Resized Dashboard Icons from https://github.com/homarr-labs/dashboard-icons under Apache 2.0. See dashboard-icons.LICENSE. -->
 <defs>
 <image id="adguard-home" width="40" height="40" xlink:href="data:image/png;base64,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"/>

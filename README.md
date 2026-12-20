@@ -10,6 +10,10 @@ This repo tracks my dual-node home datacenter. It covers operating system state,
 
 [![Freebox routes the home LAN. Edge runs DNS, VPN and HTTPS around the clock. Compute hosts Docker stacks inside Incus and provides GPU and ZFS storage.](docs/diagrams/architecture.svg)](docs/diagrams/architecture.svg)
 
+[Open the full-size network map](docs/diagrams/architecture.svg) · [Hardware](docs/hardware.md) · [Switch ports](docs/network.md#switch-ports)
+
+Blue lines show LAN membership. Only the Compute link identifies a physical switch port. Purple arrows show traffic between hosts.
+
 The Freebox keeps Wi-Fi and DHCP running independently of both servers. When Compute shuts down, Edge still serves local DNS, VPN, sign-in and home automation.
 
 Immich illustrates the [application layout](provision/README.md#application-layout). The [service directory](docs/services.md) lists individual apps, access rules and plans. See [network routes](docs/network.md#subnets), [web traffic](docs/routing.md#model), [backups](docs/backup.md) and [monitoring](docs/alerts.md) for the details.
