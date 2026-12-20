@@ -26,9 +26,9 @@ Use from each layer:
 | `environment.sops.yaml` | Environment-specific values such as domains, ACME email, offsite repo URL, and VPS addresses |
 | `vps-ntfy.sops.yaml` | Password hashes of the ntfy accounts on the VPS and the plaintext password of the read-only `phone` account. The URL, topic and publisher token sit in `notify.sops.yaml`, shared with the alert senders (see `docs/vps.md`) |
 | `edge-adguard.sops.yaml` | `adguard_password_hash` injected into `AdGuardHome.yaml` at deploy |
-| `edge-authentik.sops.env` | `PG_PASS`, `AUTHENTIK_SECRET_KEY` and `IMMICH_OAUTH_CLIENT_SECRET` for the Authentik stack and its Immich blueprint |
+| `edge-authentik.sops.env` | `PG_PASS`, `AUTHENTIK_SECRET_KEY`, `IMMICH_OAUTH_CLIENT_SECRET`, and `WG_EASY_OAUTH_CLIENT_SECRET` for the Authentik stack and its blueprints. The Immich stack also reads its client secret there |
 | `edge-backup.sops.yaml` | Restic password for the local edge backup repository, plus OVH S3 key/password for offsite edge backup |
-| `edge-wg-easy.sops.env` | `INIT_PASSWORD`, the first password of the wg-easy web UI, and the domain (see `docs/vpn.md`) |
+| `edge-wg-easy.sops.env` | `INIT_PASSWORD`, `OAUTH_OIDC_CLIENT_SECRET`, and the domain for wg-easy (see `docs/vpn.md`) |
 | `edge-wireguard.sops.yaml` | Private key of the old WireGuard server. Only kept for the rollback in `docs/vpn.md` |
 | `ilo-fans.sops.yaml` | SSH private key and password of the unprivileged iLO account `fanctl`, used by the `ml350_fans` role on the edge and the compute node (see `docs/cooling.md`) |
 | `ilo-power.sops.yaml` | Password of the iLO account that `compute_power` uses for Redfish power control from Home Assistant, and the SSH private key Home Assistant uses to ask compute to shut down (see `apps/README.md`) |

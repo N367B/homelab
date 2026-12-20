@@ -51,6 +51,32 @@ At home the traffic goes to the public IP and the Freebox sends it back to the e
 
 The `INIT_*` values in `compose.yaml` only count on the first start, while the volume is empty. After that the web UI holds the settings. The container needs the legacy iptables modules of the kernel. Debian 13 has them. Check this before moving to Debian 14.
 
+## Authentik login
+
+Status is implemented in the repo and not deployed yet.
+
+wg-easy uses generic OIDC (`OAUTH_PROVIDERS=oidc`) against Authentik. The provider and application live in `apps/edge/authentik/wg-easy-blueprint.yaml.j2` as a confidential client (`client_id` set to `wg-easy`, `RS256` signing key, strict callbacks `/api/auth/oidc/callback` and `/api/auth/oidc/link`, and a policy binding limited to `authentik Admins`). Every wg-easy user is an admin who can create VPN access, so non-admin Authentik users are refused at the provider and auto registration stays off. The client secret is stored encrypted in both `secrets/edge-authentik.sops.env` (`WG_EASY_OAUTH_CLIENT_SECRET`) and `secrets/edge-wg-easy.sops.env` (`OAUTH_OIDC_CLIENT_SECRET`).
+
+Password login stays enabled and auto launch stays off, so the VPN remains manageable when Authentik is down. wg-easy only contacts Authentik when someone starts an OIDC login or link flow, not at container startup, so it starts before Authentik during a deploy and stays healthy if Authentik is unreachable. If AdGuard is down the login with Authentik fails too, and the password still works.
+
+The container sets `dns` to `192.168.7.10` (AdGuard) instead of inheriting the edge host resolver, so `auth.{{ homelab_domain }}` resolves to the LAN address of Caddy rather than the public IP and stale AAAA record. The edge firewall already allows DNS from `10.99.1.2` and HTTPS on port `443`.
+
+Authentik 2026.11 returns `email_verified` as `false` in its default `email` scope, while wg-easy 15.5.0 rejects logins and links unless `email` is non-empty and `email_verified` is true. The blueprint adds a dedicated `wg-easy OpenID 'email'` scope mapping that marks any non-empty Authentik user email as verified for this provider. Make sure your Authentik admin account has an email address set before linking.
+
+The local user `noe` created on the first start has no email stored in wg-easy. Link it explicitly after deploying so wg-easy attaches your Authentik subject to that existing account instead of refusing the login with `401` (`Auto registration is disabled`).
+
+1. From home, deploy the edge stack and verify that Authentik serves the OIDC metadata. The deploy recreates wg-easy, which cuts the VPN for a moment. Devices and keys are kept.
+
+   ```sh
+   make deploy LIMIT=edge
+   curl -fsS https://auth.<domain>/application/o/wg-easy/.well-known/openid-configuration >/dev/null
+   ```
+
+2. Open `https://wg.<domain>` from the LAN or VPN and sign in with the local username `noe` and its password (`INIT_PASSWORD` in `secrets/edge-wg-easy.sops.env`, or the password you changed it to). Do not click **Sign in with Authentik** before linking.
+3. Open the user menu in the top right (`Administrator` / `@noe`) and click **Account** (`/me`).
+4. Under **External Authentication**, click **Authentik**. wg-easy redirects through Authentik and back to `/api/auth/oidc/link`, linking your Authentik account to `noe` without needing a local email in wg-easy.
+5. Confirm that the page shows **Linked with Authentik**, log out, and test both **Sign in with Authentik** and the local password login.
+
 ## Keys and backup
 
 wg-easy stores the private key of the server and of every device in a SQLite file on the edge, in the Docker volume `wg-easy_etc_wireguard`. That is the price of showing a QR code. Someone with root on the edge, or with the password of the web UI, can connect as any device. If a device is lost, delete it in the web UI. Nothing of this is in Git.
