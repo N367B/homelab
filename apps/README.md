@@ -62,6 +62,18 @@ After an iLO factory reset, restore the admin SSH alias `ilo` and verify its hos
 
 The dashboard is configured in Git and awaits its first deployment with `make deploy LIMIT=edge`. Caddy sends LAN and WireGuard requests to Homepage on `127.0.0.1:3001`. Every other source gets a plain `200 ok` directly from Caddy so the VPS check stays independent of Homepage.
 
-Edit cards in `edge/homepage/config/services.yaml`. For a new local hostname, add a matching entry to `extra_hosts` in the Compose file so the monitor reaches Caddy over the LAN. Site monitors check web responses without Docker access. Immich and Incus normally go offline when the ML350 sleeps. The power card opens the admin dashboard in Home Assistant and its dot tracks Home Assistant availability.
+Edit cards in `edge/homepage/config/services.yaml`. For a new local hostname, add a matching entry to `extra_hosts` in the Compose file so the monitor reaches Caddy over the LAN. Site monitors check web responses without Docker access. The ML350 is often off, so its group has no monitors. The power card opens Home Assistant and does not report host state.
 
 Ansible renders the two domains from the encrypted environment into the stack's `.env`. No API keys are needed. The weather widget uses central Paris as a default. Change its coordinates in `config/widgets.yaml` to use another city.
+
+### Optional widgets
+
+These [Homepage v2.10.0 widgets](https://github.com/gethomepage/homepage/tree/v2.10.0/docs/widgets/services) are disabled. When adding them, store the variables in `secrets/edge-homepage.sops.yaml`, load it with `secret_vars` and pass the values through the stack environment.
+
+| Widget | Variables | Credentials and access |
+| --- | --- | --- |
+| Home Assistant | `HOMEPAGE_VAR_HA_TOKEN` | Profile → Security → Long-lived access tokens. Use a dedicated non-admin account for `switch.ml350` and `sensor.ml350_watts`. The token inherits account permissions and may allow control. |
+| Immich v2 | `HOMEPAGE_VAR_IMMICH_KEY` | Admin account → Account Settings → API Keys. Grant only `server.statistics`. |
+| Authentik v2 | `HOMEPAGE_VAR_AUTHENTIK_TOKEN` | Admin Portal → Directory → Tokens & App passwords → API Token. Grant only global Can view User and Can view Event. |
+| AdGuard Home | `HOMEPAGE_VAR_ADGUARD_USER`, `HOMEPAGE_VAR_ADGUARD_PASSWORD` | Web UI login with full access. No scoped key. |
+| UPS | `HOMEPAGE_VAR_PEANUT_USER`, `HOMEPAGE_VAR_PEANUT_PASSWORD` | Requires a PeaNUT HTTP bridge first. Use its optional login and set the widget key to the UPS name `ups`. |

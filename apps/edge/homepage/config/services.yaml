@@ -1,61 +1,58 @@
-- Edge:
+- Maison:
     - Home Assistant:
         icon: home-assistant
         href: https://home.{{HOMEPAGE_VAR_DOMAIN}}/
-        description: Automation & power
+        description: Domotique et énergie
         siteMonitor: https://home.{{HOMEPAGE_VAR_DOMAIN}}/
     - Authentik:
         icon: authentik
         href: https://auth.{{HOMEPAGE_VAR_DOMAIN}}/
-        description: Single sign-on
+        description: Connexion unique
         siteMonitor: https://auth.{{HOMEPAGE_VAR_DOMAIN}}/
     - AdGuard Home:
         icon: adguard-home
         href: https://dns.{{HOMEPAGE_VAR_DOMAIN}}/
-        description: DNS filtering
+        description: Filtrage DNS
         siteMonitor: https://dns.{{HOMEPAGE_VAR_DOMAIN}}/
     - wg-easy:
         icon: wireguard
         href: https://wg.{{HOMEPAGE_VAR_DOMAIN}}/
-        description: VPN clients
+        description: Accès VPN
         siteMonitor: https://wg.{{HOMEPAGE_VAR_DOMAIN}}/
-- Compute · On demand:
+- Serveur à la demande:
     - Immich:
         icon: immich
         href: https://photos.{{HOMEPAGE_VAR_DOMAIN}}/
-        description: Photos & videos
-        siteMonitor: https://photos.{{HOMEPAGE_VAR_DOMAIN}}/
+        description: Photos et vidéos
     - Incus:
         icon: incus
         href: https://incus.{{HOMEPAGE_VAR_DOMAIN}}/ui/
-        description: Containers & VMs
-        siteMonitor: https://incus.{{HOMEPAGE_VAR_DOMAIN}}
-    - ML350 power:
-        icon: mdi-power-standby
+        description: Conteneurs et machines virtuelles
+    - Alimentation du ML350:
+        icon: mdi-power-standby-#5eead4
         href: https://home.{{HOMEPAGE_VAR_DOMAIN}}/ml350-power/compute
-        description: Controls & watts
-        siteMonitor: https://home.{{HOMEPAGE_VAR_DOMAIN}}
-- Network:
+        description: Marche, arrêt et consommation
+- Réseau:
     - Freebox Ultra:
-        icon: mdi-router-wireless
+        icon: mdi-router-wireless-#fb7185
         href: http://192.168.7.1/
-        description: Gateway & Wi-Fi
+        description: Routeur et Wi-Fi
         siteMonitor: http://192.168.7.1/
     - XikeStor:
-        icon: mdi-lan
+        icon: mdi-lan-#60a5fa
         href: http://192.168.7.2/
         description: SKS8300-8X
         siteMonitor: http://192.168.7.2/
     - HPE iLO:
-        icon: mdi-server
+        icon: mdi-server-#34d399
         href: https://192.168.7.3/
-        description: ML350 management
+        description: Gestion du ML350
         siteMonitor: https://192.168.7.3/
-- Cloud:
+- Services externes:
     - ntfy:
         icon: ntfy
         href: https://{{HOMEPAGE_VAR_NTFY}}/
-        description: VPS alerts
+        description: Alertes du VPS
         siteMonitor: https://{{HOMEPAGE_VAR_NTFY}}/
     - GitHub:
         icon: github-light
@@ -64,8 +61,8 @@
     - Cloudflare:
         icon: cloudflare
         href: https://dash.cloudflare.com/
-        description: DNS records
+        description: Enregistrements DNS
     - OVHcloud:
-        icon: mdi-cloud-outline
+        icon: mdi-cloud-outline-#93c5fd
         href: https://www.ovh.com/manager/
-        description: Offsite backups
+        description: Sauvegardes distantes

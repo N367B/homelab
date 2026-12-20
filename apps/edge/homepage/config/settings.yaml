@@ -1,4 +1,5 @@
 title: Homelab
+language: fr
 theme: dark
 color: slate
 headerStyle: clean
@@ -6,15 +7,15 @@ statusStyle: dot
 hideVersion: true
 disableUpdateCheck: true
 layout:
-  Edge:
+  Maison:
     style: row
-    columns: 4
-  Compute · On demand:
-    style: row
-    columns: 3
-  Network:
+    columns: 2
+  Serveur à la demande:
     style: row
     columns: 3
-  Cloud:
+  Réseau:
     style: row
-    columns: 4
+    columns: 3
+  Services externes:
+    style: row
+    columns: 2

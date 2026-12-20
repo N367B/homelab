@@ -14,7 +14,5 @@ services:
       - "auth.${HOMEPAGE_ALLOWED_HOSTS}:192.168.7.10"
       - "dns.${HOMEPAGE_ALLOWED_HOSTS}:192.168.7.10"
       - "wg.${HOMEPAGE_ALLOWED_HOSTS}:192.168.7.10"
-      - "photos.${HOMEPAGE_ALLOWED_HOSTS}:192.168.7.10"
-      - "incus.${HOMEPAGE_ALLOWED_HOSTS}:192.168.7.10"
     volumes:
       - ./config:/app/config

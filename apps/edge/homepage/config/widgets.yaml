@@ -5,10 +5,8 @@
       day: numeric
       month: long
 - resources:
-    label: Edge
     cpu: true
     memory: true
-    disk: /
 - search:
     provider: duckduckgo
     target: _blank
