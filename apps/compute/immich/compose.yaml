@@ -1,11 +1,15 @@
 # Based on the compose file of the v4.0.0 release. Compare with the new release's file before a major update.
 # https://github.com/immich-app/immich/releases/download/v4.0.0/docker-compose.yml
-# /srv/immich/* are Incus volumes, see provision/immich. CPU only.
+# /srv/immich/* are Incus volumes, see provision/immich.
+# The hwaccel files are unmodified copies from the same release. They give both services the RTX 3060.
 name: immich
 
 services:
   immich-server:
     image: ghcr.io/immich-app/immich-server:v4.0.0
+    extends:
+      file: hwaccel.transcoding.yml
+      service: nvenc
     volumes:
       - /srv/immich/library:/data
       - /srv/immich/thumbs:/data/thumbs
@@ -24,7 +28,10 @@ services:
     restart: always
 
   immich-machine-learning:
-    image: ghcr.io/immich-app/immich-machine-learning:v4.0.0
+    image: ghcr.io/immich-app/immich-machine-learning:v4.0.0-cuda
+    extends:
+      file: hwaccel.ml.yml
+      service: cuda
     volumes:
       - model-cache:/cache
     env_file:
