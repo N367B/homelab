@@ -15,9 +15,12 @@ services:
       - .env
     ports:
       - "2283:2283"
+    # Postgres initializes an empty database on the first start. Without these conditions the server starts too early and the deploy fails.
     depends_on:
-      - redis
-      - database
+      redis:
+        condition: service_healthy
+      database:
+        condition: service_healthy
     restart: always
 
   immich-machine-learning:
@@ -32,6 +35,8 @@ services:
     image: docker.io/valkey/valkey:9@sha256:3add1a336a920ea54770a001ab6feb3da5fceea96a40373a3a2cd469b815f0b7
     healthcheck:
       test: redis-cli ping | grep -q PONG || exit 1
+      start_period: 30s
+      start_interval: 5s
     restart: always
 
   database:

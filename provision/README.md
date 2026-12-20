@@ -6,7 +6,7 @@ The [web UI](../docs/bootstrap.md) uses the HTTPS API on port 8443. OpenTofu use
 
 ## Immich
 
-Tested in a disposable project with generated images on 19 December 2026. Not deployed yet.
+Deployed on 20 December 2026 for testing, without real photos and without a backup.
 
 | Where | What it does |
 | --- | --- |
