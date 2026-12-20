@@ -34,24 +34,38 @@
 
 - name: "{{ stack.name }}: config directory"
   ansible.builtin.file:
-    path: "/opt/stacks/{{ stack.name }}/{{ stack.config_dest | dirname }}"
+    path: "/opt/stacks/{{ stack.name }}/{{ item }}"
     state: directory
     owner: "{{ admin_user }}"
     group: "{{ admin_user }}"
     mode: "0755"
-  when: stack.config_template is defined
+  loop: "{{ _stack_configs | map(attribute='dest') | map('dirname') | unique | list }}"
+  vars:
+    _stack_configs: >-
+      {{ stack.config_templates | default(
+           [{'src': stack.config_template, 'dest': stack.config_dest}]
+           if stack.config_template is defined else []
+         ) }}
 
 - name: "{{ stack.name }}: render config from template"
   ansible.builtin.template:
-    src: "{{ playbook_dir }}/../apps/{{ stack.path }}/{{ stack.config_template }}"
-    dest: "/opt/stacks/{{ stack.name }}/{{ stack.config_dest }}"
+    src: "{{ playbook_dir }}/../apps/{{ stack.path }}/{{ item.src }}"
+    dest: "/opt/stacks/{{ stack.name }}/{{ item.dest }}"
     # The container rewrites this file as its own user. Match that owner so the render stays idempotent instead of re-chowning every run.
-    owner: "{{ stack.config_owner | default('root') }}"
-    group: "{{ stack.config_owner | default('root') }}"
-    mode: "{{ stack.config_mode | default('0600') }}"
+    owner: "{{ item.owner | default(stack.config_owner | default('root')) }}"
+    group: "{{ item.owner | default(stack.config_owner | default('root')) }}"
+    mode: "{{ item.mode | default(stack.config_mode | default('0600')) }}"
   no_log: true
   register: stack_config
-  when: stack.config_template is defined
+  loop: "{{ _stack_configs }}"
+  loop_control:
+    label: "{{ item.dest }}"
+  vars:
+    _stack_configs: >-
+      {{ stack.config_templates | default(
+           [{'src': stack.config_template, 'dest': stack.config_dest}]
+           if stack.config_template is defined else []
+         ) }}
 
 - name: "{{ stack.name }}: deploy"
   community.docker.docker_compose_v2:
@@ -69,4 +83,4 @@
   community.docker.docker_compose_v2:
     project_src: "/opt/stacks/{{ stack.name }}"
     state: restarted
-  when: (stack.config_template is defined) and (stack_config.changed | default(false)) and (stack.restart_on_config_change | default(true)) and not (stack.wait | default(false))
+  when: (stack_config.changed | default(false)) and (stack.restart_on_config_change | default(true)) and not (stack.wait | default(false))
