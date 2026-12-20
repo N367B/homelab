@@ -86,63 +86,21 @@
     mode: "0755"
 
 # Installed per-user into ~/.local/bin so CLIs persist on the devbox-home ZFS volume and stay visible to the T3 systemd user service.
-- name: Install T3 Code CLI for admin user
-  ansible.builtin.shell: "set -o pipefail && curl -fsSL {{ devbox_t3_install_url }} | sh"
-  args:
-    executable: /bin/bash
-    creates: "/home/{{ admin_user }}/.local/bin/t3"
-  become: true
-  become_user: "{{ admin_user }}"
-
-- name: Install Claude Code CLI for admin user
-  ansible.builtin.shell: "set -o pipefail && curl -fsSL {{ devbox_claude_install_url }} | bash"
-  args:
-    executable: /bin/bash
-    creates: "/home/{{ admin_user }}/.local/bin/claude"
-  become: true
-  become_user: "{{ admin_user }}"
-
-- name: Install Antigravity CLI (agy) for admin user
-  ansible.builtin.shell: "set -o pipefail && curl -fsSL {{ devbox_agy_install_url }} | bash"
-  args:
-    executable: /bin/bash
-    creates: "/home/{{ admin_user }}/.local/bin/agy"
-  become: true
-  become_user: "{{ admin_user }}"
-
-- name: Install OpenCode CLI for admin user
-  ansible.builtin.shell: >-
-    set -o pipefail &&
-    curl -fsSL {{ devbox_opencode_install_url }} | bash &&
-    ln -sf "$HOME/.opencode/bin/opencode" "$HOME/.local/bin/opencode"
-  args:
-    executable: /bin/bash
-    creates: "/home/{{ admin_user }}/.local/bin/opencode"
-  become: true
-  become_user: "{{ admin_user }}"
-
-- name: Install Codex CLI for admin user
-  ansible.builtin.command: "npm install -g {{ devbox_codex_npm_package }}"
-  args:
-    creates: "/home/{{ admin_user }}/.local/bin/codex"
-  environment:
-    NPM_CONFIG_PREFIX: "/home/{{ admin_user }}/.local"
-  become: true
-  become_user: "{{ admin_user }}"
-
 # pi needs Node >= 22.19; its official installer provisions a standalone Node 22 under ~/.local/share/pi-node.
-- name: Install Pi CLI for admin user
+- name: Install user CLIs for admin user
   ansible.builtin.shell: >-
     set -o pipefail &&
-    curl -fsSL {{ devbox_pi_install_url }} | sh &&
-    if [ ! -e "$HOME/.local/bin/pi" ] && [ -x "$HOME/.local/share/pi-node/current/bin/pi" ]; then
-      ln -sf "$HOME/.local/share/pi-node/current/bin/pi" "$HOME/.local/bin/pi";
-    fi
+    curl -fsSL {{ item.url }} | {{ item.shell | default('sh') }}
+    {% if item.post_install is defined %}&& {{ item.post_install }}{% endif %}
   args:
     executable: /bin/bash
-    creates: "/home/{{ admin_user }}/.local/bin/pi"
+    creates: "/home/{{ admin_user }}/.local/bin/{{ item.name }}"
+  environment: "{{ item.env | default({}) }}"
   become: true
   become_user: "{{ admin_user }}"
+  loop: "{{ devbox_user_clis }}"
+  loop_control:
+    label: "{{ item.name }}"
 
 # Required so the T3 Code systemd user service starts at boot and survives SSH disconnect.
 - name: Enable systemd lingering for admin user

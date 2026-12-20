@@ -29,9 +29,29 @@ devbox_packages:
   - unattended-upgrades
   - unzip
 
-devbox_t3_install_url: https://t3.codes/install.sh
-devbox_claude_install_url: https://claude.ai/install.sh
-devbox_agy_install_url: https://antigravity.google/cli/install.sh
-devbox_opencode_install_url: https://opencode.ai/install
-devbox_pi_install_url: https://pi.dev/install.sh
-devbox_codex_npm_package: "@openai/codex"
+devbox_user_clis:
+  - name: t3
+    url: https://t3.codes/install.sh
+    shell: sh
+  - name: claude
+    url: https://claude.ai/install.sh
+    shell: bash
+  - name: codex
+    url: https://chatgpt.com/codex/install.sh
+    shell: sh
+    env:
+      CODEX_NON_INTERACTIVE: "1"
+  - name: agy
+    url: https://antigravity.google/cli/install.sh
+    shell: bash
+  - name: opencode
+    url: https://opencode.ai/install
+    shell: bash
+    post_install: 'ln -sf "$HOME/.opencode/bin/opencode" "$HOME/.local/bin/opencode"'
+  - name: pi
+    url: https://pi.dev/install.sh
+    shell: sh
+    post_install: >-
+      if [ ! -e "$HOME/.local/bin/pi" ] && [ -x "$HOME/.local/share/pi-node/current/bin/pi" ]; then
+        ln -sf "$HOME/.local/share/pi-node/current/bin/pi" "$HOME/.local/bin/pi";
+      fi
