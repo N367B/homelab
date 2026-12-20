@@ -1,0 +1,20 @@
+services:
+  homepage:
+    image: ghcr.io/gethomepage/homepage:v2.10.0
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3001:3000"
+    environment:
+      HOMEPAGE_ALLOWED_HOSTS: ${HOMEPAGE_ALLOWED_HOSTS}
+      HOMEPAGE_VAR_DOMAIN: ${HOMEPAGE_ALLOWED_HOSTS}
+      HOMEPAGE_VAR_NTFY: ${HOMEPAGE_VAR_NTFY}
+    # Edge uses public DNS. Send local site monitors straight to Caddy.
+    extra_hosts:
+      - "home.${HOMEPAGE_ALLOWED_HOSTS}:192.168.7.10"
+      - "auth.${HOMEPAGE_ALLOWED_HOSTS}:192.168.7.10"
+      - "dns.${HOMEPAGE_ALLOWED_HOSTS}:192.168.7.10"
+      - "wg.${HOMEPAGE_ALLOWED_HOSTS}:192.168.7.10"
+      - "photos.${HOMEPAGE_ALLOWED_HOSTS}:192.168.7.10"
+      - "incus.${HOMEPAGE_ALLOWED_HOSTS}:192.168.7.10"
+    volumes:
+      - ./config:/app/config

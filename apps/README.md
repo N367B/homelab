@@ -5,6 +5,7 @@ One directory per stack, grouped by node. Secrets are never stored here in plain
 | Stack | Node | Purpose |
 | --- | --- | --- |
 | `edge/caddy` | edge | Ingress, TLS (DNS-01 via Cloudflare plugin, custom build) |
+| `edge/homepage` | edge | LAN and VPN dashboard at the apex, pending deployment |
 | `edge/adguard` | edge | DNS (host networking). DHCP stays on the Freebox |
 | `edge/ddns` | edge | Cloudflare dynamic DNS for the home IP |
 | `edge/authentik` | edge | Identity provider with OIDC, backed by postgresql + server + worker. Blueprints rendered by Ansible define the provider objects |
@@ -56,3 +57,11 @@ The Compute dashboard is admin-only. Its visibility and confirmation do not rest
 Run `make deploy LIMIT=compute EXTRA="--tags compute_power"` then repeat for edge. The role adds a marked block to Home Assistant's configuration, checks it and restarts Home Assistant on changes. If validation or restart fails, fix the error and rerun the role. The pending restart is cleared only after Docker reports success. The role leaves existing dashboards alone. Keep the six YAML sections in that block managed by Ansible.
 
 After an iLO factory reset, restore the admin SSH alias `ilo` and verify its host key before running `scripts/ilo-power-account` from the workstation. It creates a missing account using SOPS and checks the privileges of an existing one. If iLO's certificate or compute's SSH host key changes, verify the new identity and update the corresponding pin in `configure/roles/compute_power/files/` before redeploying edge.
+
+## Homepage
+
+The dashboard is configured in Git and awaits its first deployment with `make deploy LIMIT=edge`. Caddy sends LAN and WireGuard requests to Homepage on `127.0.0.1:3001`. Every other source gets a plain `200 ok` directly from Caddy so the VPS check stays independent of Homepage.
+
+Edit cards in `edge/homepage/config/services.yaml`. For a new local hostname, add a matching entry to `extra_hosts` in the Compose file so the monitor reaches Caddy over the LAN. Site monitors check web responses without Docker access. Immich and Incus normally go offline when the ML350 sleeps. The power card opens the admin dashboard in Home Assistant and its dot tracks Home Assistant availability.
+
+Ansible renders the two domains from the encrypted environment into the stack's `.env`. No API keys are needed. The weather widget uses central Paris as a default. Change its coordinates in `config/widgets.yaml` to use another city.

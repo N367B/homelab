@@ -46,6 +46,10 @@ compose_stacks:
     path: edge/wg-easy
     secret: edge-wg-easy.sops.env
     wait: true
+  - name: homepage
+    path: edge/homepage
+    config_template: env.j2
+    config_dest: .env
   - name: caddy
     path: edge/caddy
     secret: edge-caddy.sops.env
