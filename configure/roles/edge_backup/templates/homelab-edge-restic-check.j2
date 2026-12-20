@@ -9,7 +9,7 @@ check() {
   local last
   last=$(restic --no-lock snapshots --json --tag {{ ((edge_restic_file_sets | default([]) + edge_restic_stdin_jobs | default([])) | last).name | quote }} | grep -o '"time":"[^"]*"' | cut -d'"' -f4 | sort | tail -n 1)
   if [[ -z $last ]] || (( $(date +%s) - $(date -d "$last" +%s) > 26 * 3600 )); then
-    homelab-notify high "Edge backup stale" "$1: last snapshot ${last:-missing or unreadable}"
+    homelab-notify high "Edge backup stale" "$1: last snapshot ${last:-missing or unreadable}" || rc=1
   fi
   [[ $(date +%u) != 7 ]] || restic check --retry-lock 15m --read-data-subset=5% || rc=1
 }

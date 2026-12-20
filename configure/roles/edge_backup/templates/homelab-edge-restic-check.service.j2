@@ -6,6 +6,8 @@ After=network-online.target
 [Service]
 Type=oneshot
 Nice=19
+# A hanging command would otherwise block every later run
+TimeoutStartSec=1h
 Environment=HOME=/root
 Environment=XDG_CACHE_HOME=/root/.cache
 ExecStart=/usr/local/sbin/homelab-edge-restic-check

@@ -105,6 +105,7 @@ class EdgeAlertTests(unittest.TestCase):
         self.assertEqual(self.restic(AGE="25"), (0, []))
         code, alerts = self.restic(AGE="27")
         self.assertEqual((code, len(alerts)), (0, 2))
+        self.assertEqual(self.restic(AGE="27", NTFY_DOWN="1"), (1, []))
         self.assertEqual(self.restic(UNREADABLE="s3-repo"), (0, ["high|Edge backup stale|OVH: last snapshot missing or unreadable"]))
         self.assertEqual((self.tmp / "checks").read_text(), "")
 
