@@ -66,3 +66,11 @@
         icon: mdi-cloud-outline-#93c5fd
         href: https://www.ovh.com/manager/
         description: Sauvegardes distantes
+    - Porkbun:
+        icon: porkbun.png
+        href: https://porkbun.com/account/domains
+        description: Domaine secondaire
+    - PulseHeberg:
+        icon: mdi-server-network-#f59e0b
+        href: https://manager.pulseheberg.com/
+        description: Gestion du VPS
