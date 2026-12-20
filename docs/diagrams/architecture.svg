@@ -17,17 +17,18 @@ text { font: 17px Arial, sans-serif; fill:#294053 }
 <g id="port"><rect width="21" height="17" rx="2" fill="#bfd0da"/><path fill="#142331" d="M3 3h15v9H14v3H7v-3H3z"/></g>
 </defs>
 <!-- Internet and external services -->
-<path d="M330 81H1110" fill="none" stroke="#374e61" stroke-width="3" stroke-linejoin="round" stroke-dasharray="none"/>
+<path d="M330 81H1020" fill="none" stroke="#374e61" stroke-width="3" stroke-linejoin="round" stroke-dasharray="none"/>
 <path d="M720 95V168" fill="none" stroke="#374e61" stroke-width="3" stroke-linejoin="round" stroke-dasharray="none"/>
-<g transform="translate(1090 0)">
-<rect x="20" y="18" width="310" height="122" rx="10" fill="#f6f8fb" stroke="#a3b6c4" stroke-width="2" stroke-dasharray="none"/>
-<text x="36" y="43" text-anchor="start" class="b">PulseHeberg VPS</text>
-<use xlink:href="#caddy" x="36" y="54"/>
-<text x="83" y="81" text-anchor="start" class="b">Caddy</text>
-<path d="M149 74H201" fill="none" stroke="#8747bd" stroke-width="3" stroke-linejoin="round" stroke-dasharray="none" marker-end="url(#tip)"/>
-<use xlink:href="#ntfy" x="210" y="54"/>
-<text x="258" y="81" text-anchor="start" class="b">ntfy</text>
-<text x="36" y="121" text-anchor="start" class="note">Edge probe every 2 min · Alerts</text>
+<g transform="translate(1000 0)">
+<rect x="20" y="18" width="400" height="122" rx="10" fill="#f6f8fb" stroke="#a3b6c4" stroke-width="2" stroke-dasharray="none"/>
+<text x="39" y="44" text-anchor="start" class="b">PulseHeberg VPS</text>
+<use xlink:href="#caddy" x="39" y="57"/>
+<text x="87" y="84" text-anchor="start" class="b">Caddy</text>
+<path d="M154 81H289" fill="none" stroke="#8747bd" stroke-width="3" stroke-linejoin="round" stroke-dasharray="none" marker-end="url(#tip)"/>
+<text x="221" y="71" text-anchor="middle" class="note">Forwards alerts</text>
+<use xlink:href="#ntfy" x="300" y="57"/>
+<text x="347" y="84" text-anchor="start" class="b">ntfy</text>
+<text x="39" y="123" text-anchor="start" class="note">VPS checks Edge every 2 minutes</text>
 </g>
 <rect x="20" y="18" width="310" height="122" rx="10" fill="#f6f8fb" stroke="#a3b6c4" stroke-width="2" stroke-dasharray="none"/>
 <use xlink:href="#cloudflare" x="36" y="29"/>
@@ -40,7 +41,8 @@ text { font: 17px Arial, sans-serif; fill:#294053 }
 <text x="720" y="75" text-anchor="middle" class="h">Internet</text>
 <text x="733" y="139" text-anchor="start" class="">FTTH · 8 Gbit/s symmetric</text>
 <text x="368" y="66" text-anchor="start" class="note">DNS and backups</text>
-<text x="855" y="66" text-anchor="start" class="note">HTTPS · probes and alerts</text>
+<text x="850" y="53" text-anchor="start" class="note">Edge + Compute</text>
+<text x="850" y="73" text-anchor="start" class="note">HTTPS alerts</text>
 <!-- Gateway and clients -->
 <rect x="650" y="168" width="140" height="48" rx="22" fill="#e8ebee" stroke="#738797" stroke-width="2" stroke-dasharray="none"/>
 <path d="M660 199H780" fill="none" stroke="#b1bec8" stroke-width="3" stroke-linejoin="round" stroke-dasharray="none"/>
