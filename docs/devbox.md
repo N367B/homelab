@@ -1,6 +1,6 @@
 # Remote Devbox (T3 Code on Compute)
 
-Status is planned and configured in the repository, not yet deployed.
+Status is deployed on 2026-12-20 (`devbox` on `compute`, internal Caddy route and Homepage link on `edge`).
 
 `devbox` is an Incus system container on `compute` (`10.10.20.20`) that hosts the T3 Code server and development tools. It replaces leaving the main workstation powered on for remote agent sessions. Remote access works through T3 Connect and through the internal Caddy route `https://t3.<domain>` (LAN and VPN only, proxied to `10.10.20.20:3773`).
 
@@ -10,7 +10,7 @@ Status is planned and configured in the repository, not yet deployed.
 | --- | --- | --- |
 | Persistent home volume | [`provision/devbox/volumes/main.tf`](../provision/devbox/volumes/main.tf) | Creates `devbox-home` on `fast` (unbounded ZFS volume, `prevent_destroy = true`), mounted at `/home/noe` |
 | Container definition | [`provision/devbox/main.tf`](../provision/devbox/main.tf) | Debian 13 container on `incusbr0` (`10.10.20.20`), 8 vCPU, 16 GiB RAM, 40 GiB root disk, nesting enabled for Docker |
-| Ansible role | [`configure/roles/devbox`](../configure/roles/devbox/tasks/main.yml) | Installs dev packages, Docker, SOPS, the `t3` CLI, and enables systemd lingering for `noe` |
+| Ansible role | [`configure/roles/devbox`](../configure/roles/devbox/tasks/main.yml) | Installs dev packages, Docker, `unattended-upgrades` (no auto-reboot), SOPS, the `t3` CLI, agent CLIs (`claude`, `codex`, `agy`, `opencode`, `pi`), and enables systemd lingering for `noe` |
 
 Everything under `/home/noe` lives on the `devbox-home` ZFS volume. That includes Git repositories, T3 Code state (`~/.t3`), agent CLI credentials, SSH keys, and SOPS keys. Replacing the container root disk leaves `/home/noe` intact, while Docker images and Docker volumes stay on the root disk and are lost on a rebuild.
 
@@ -40,36 +40,31 @@ make deploy LIMIT=devbox
 ssh compute incus restart devbox
 ```
 
-Ansible installs the `t3` CLI once (`creates` checks `~/.local/bin/t3`) and leaves future T3 upgrades to `t3` itself. Like `immich`, OS and Docker packages inside the guest wait for a manual `sudo apt update && sudo apt upgrade`.
+Ansible installs `t3` and the agent CLIs (`claude`, `codex`, `agy`, `opencode`, `pi`) once into `/home/noe/.local/bin` (`creates` skips already installed binaries). Updates for `t3` (`t3 update`) and the agent CLIs stay manual so background updates cannot break a CLI or interrupt an active session. Debian and Docker security packages update automatically through `unattended-upgrades` without automatic reboots.
 
 ## First-time T3 Code setup
 
-Log in to the container over SSH (`ssh -J compute noe@10.10.20.20`, or add a `devbox` entry to your workstation `~/.ssh/config`).
+Log in to the container over SSH (`ssh -J compute -i ~/.ssh/homelab noe@10.10.20.20`, or add a `devbox` entry to your workstation `~/.ssh/config`).
 
-1. Pair the headless host with your T3 Code account and enable LAN binding so Caddy on `edge` can reach port `3773`. Approve the printed code from an already signed-in client.
-
-```sh
-t3 connect --lan --for <your-email>
-```
-
-2. Install and start the persistent systemd user service. Systemd lingering is already enabled by Ansible so the service starts at boot and stays up after SSH disconnects.
+1. Pair the headless host with your T3 Code account, enable LAN binding so Caddy on `edge` can reach port `3773`, and verify the service. Approve the pairing request from an already signed-in client.
 
 ```sh
-t3 service install
-t3 service status
+t3 connect --for <your-email>
+t3 up --lan
+t3 status
 ```
 
 To pair a browser directly over the internal HTTPS domain on LAN or VPN, run `t3 pair --base-url https://t3.<domain>` inside the container.
 
-3. Authenticate GitHub CLI and any coding agent CLIs you use inside the container (`gh auth login`, Claude Code, Codex, and so on).
+2. Authenticate GitHub CLI and any coding agent CLIs you use inside the container (`gh auth login`, `claude`, `codex`, `agy`, `opencode`, `pi`).
 
-4. Clone your repositories into `/home/noe`, for example `git clone git@github.com:N367B/homelab.git ~/homelab`, and run `make deps` inside it.
+3. Clone your repositories into `/home/noe`, for example `git clone git@github.com:N367B/homelab.git ~/homelab`, and run `make deps` inside it.
 
 ## Security model for SSH, SOPS and Ansible deploys
 
 ### Default setup (recommended)
 
-Keep `devbox` without any infrastructure SSH keys or SOPS age keys. Agents on `devbox` can edit code, run `make syntax`, run unit tests, and push branches or pull requests, while `make check`, `make deploy`, and OpenTofu stay on your workstation.
+Keep `devbox` without any infrastructure SSH keys or SOPS age keys. Agents on `devbox` can edit code, run `make syntax`, run unit tests, and push branches or pull requests, while `make check`, `make deploy`, and OpenTofu stay on your workstation. Note that outbound traffic from `devbox` is NATed as `192.168.7.11`, so internal services behind Caddy `private_only` treat it as a LAN client.
 
 ### Opt-in deploys from the devbox
 

@@ -4,7 +4,7 @@ packages: [openssh-server, python3, sudo]
 package_update: true
 users:
   - name: noe
-    uid: "1000"
+    uid: 1000
     shell: /bin/bash
     sudo: ALL=(ALL) NOPASSWD:ALL
     ssh_authorized_keys:

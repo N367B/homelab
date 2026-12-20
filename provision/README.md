@@ -76,7 +76,7 @@ The database password is in `secrets/compute-immich.sops.env`. Postgres only rea
 
 ## Devbox
 
-Configured in the repository and not yet deployed. Hosts the T3 Code server and development tools on `compute`. Full setup, T3 Connect pairing, and the SOPS and SSH key model are in [docs/devbox.md](../docs/devbox.md).
+Deployed on 20 December 2026 without a backup. Hosts the T3 Code server and development tools on `compute`. Full setup, T3 Connect pairing, and the SOPS and SSH key model are in [docs/devbox.md](../docs/devbox.md).
 
 | Where | What it does |
 | --- | --- |
