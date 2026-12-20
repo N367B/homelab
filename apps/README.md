@@ -5,7 +5,7 @@ One directory per stack, grouped by node. Secrets are never stored here in plain
 | Stack | Node | Purpose |
 | --- | --- | --- |
 | `edge/caddy` | edge | Ingress, TLS (DNS-01 via Cloudflare plugin, custom build) |
-| `edge/homepage` | edge | LAN and VPN dashboard at the apex, pending deployment |
+| `edge/homepage` | edge | LAN and VPN dashboard at the apex |
 | `edge/adguard` | edge | DNS (host networking). DHCP stays on the Freebox |
 | `edge/ddns` | edge | Cloudflare dynamic DNS for the home IP |
 | `edge/authentik` | edge | Identity provider with OIDC, backed by postgresql + server + worker. Blueprints rendered by Ansible define the provider objects |
@@ -60,7 +60,7 @@ After an iLO factory reset, restore the admin SSH alias `ilo` and verify its hos
 
 ## Homepage
 
-The dashboard is configured in Git and awaits its first deployment with `make deploy LIMIT=edge`. Caddy sends LAN and WireGuard requests to Homepage on `127.0.0.1:3001`. Every other source gets a plain `200 ok` directly from Caddy so the VPS check stays independent of Homepage.
+The dashboard is configured in Git and deployed with `make deploy LIMIT=edge`. Caddy sends LAN and WireGuard requests to Homepage on `127.0.0.1:3001`. Every other source gets a plain `200 ok` directly from Caddy so the VPS check stays independent of Homepage.
 
 Edit cards in `edge/homepage/config/services.yaml`. For a new local hostname, add a matching entry to `extra_hosts` in the Compose file so the monitor reaches Caddy directly. Site monitors check web responses without Docker access. The ML350 is often off, so its group has no monitors. The power card opens Home Assistant and does not report host state.
 

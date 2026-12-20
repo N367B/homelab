@@ -30,11 +30,11 @@ Admin and infrastructure services default to private. Public exposure must be de
 
 ## Configuration as Code
 
-Authentik objects for a service live in a blueprint next to the stack, `apps/edge/authentik/<service>-blueprint.yaml.j2`. Ansible renders each blueprint into `blueprints/`, which the worker mounts as `/blueprints/custom` and applies. Three blueprints exist today. Incus is deployed with a public OIDC client and an access policy limited to `authentik Admins`. Immich is deployed with a confidential OIDC client whose client secret is read from the worker environment through `!Env`. wg-easy is implemented in the repo and not deployed yet, with a confidential OIDC client, `!Env` secret, a provider-specific verified `email` scope mapping, and an access policy limited to `authentik Admins` (see [vpn.md](vpn.md#authentik-login)). Users and their passwords stay in the admin UI.
+Authentik objects for a service live in a blueprint next to the stack, `apps/edge/authentik/<service>-blueprint.yaml.j2`. Ansible renders each blueprint into `blueprints/`, which the worker mounts as `/blueprints/custom` and applies. Three blueprints exist today. Incus is deployed with a public OIDC client and an access policy limited to `authentik Admins`. Immich is deployed with a confidential OIDC client whose client secret is read from the worker environment through `!Env`. wg-easy is deployed with a confidential OIDC client, `!Env` secret, a provider-specific verified `email` scope mapping, and an access policy limited to `authentik Admins` (see [vpn.md](vpn.md#authentik-login)). Users and their passwords stay in the admin UI.
 
 ## Immich SSO
 
-The Caddy route and the Authentik provider are deployed. The Immich side is configured in Git and waits for `make deploy LIMIT=immich`.
+Deployed, and the login works (2026-12-20).
 
 The edge pieces live in Git and deploy through Ansible. `apps/edge/caddy/Caddyfile.j2` proxies `photos.{{ homelab_domain }}` to `10.10.20.10:2283` with `import private_only` while there is no backup. `apps/edge/authentik/immich-blueprint.yaml.j2` defines the `Immich` confidential OAuth2 provider (`client_id` set to `immich`, `RS256` signing key, `openid email profile` scopes, web and `app.immich:///oauth-callback` redirect URIs, and back-channel logout) and its Authentik application. `IMMICH_OAUTH_CLIENT_SECRET` is stored encrypted in `secrets/edge-authentik.sops.env` and injected into the worker environment.
 

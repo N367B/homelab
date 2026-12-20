@@ -1,6 +1,6 @@
 # VPN and Remote Access
 
-Status: wg-easy is deployed and has replaced the plain WireGuard service of the edge. No device is added yet, so remote access does not work until step 2 of [Moving from the old server](#moving-from-the-old-server).
+Status: wg-easy is deployed and has replaced the plain WireGuard service of the edge. Remote access works from the phone over 5G (2026-12-20).
 
 | What | Value |
 | --- | --- |
@@ -53,7 +53,7 @@ The `INIT_*` values in `compose.yaml` only count on the first start, while the v
 
 ## Authentik login
 
-Status is implemented in the repo and not deployed yet.
+Deployed, and the local account `noe` is linked to Authentik (2026-12-20). The steps below are kept for a rebuild.
 
 wg-easy uses generic OIDC (`OAUTH_PROVIDERS=oidc`) against Authentik. The provider and application live in `apps/edge/authentik/wg-easy-blueprint.yaml.j2` as a confidential client (`client_id` set to `wg-easy`, `RS256` signing key, strict callbacks `/api/auth/oidc/callback` and `/api/auth/oidc/link`, and a policy binding limited to `authentik Admins`). Every wg-easy user is an admin who can create VPN access, so non-admin Authentik users are refused at the provider and auto registration stays off. The client secret is stored encrypted in both `secrets/edge-authentik.sops.env` (`WG_EASY_OAUTH_CLIENT_SECRET`) and `secrets/edge-wg-easy.sops.env` (`OAUTH_OIDC_CLIENT_SECRET`).
 
@@ -92,8 +92,8 @@ The two old peers (`phone` and `omnibook`) cannot be moved. wg-easy needs their 
 Do this from home, since the old VPN no longer answers.
 
 1. Done on 2026-12-20. `make deploy LIMIT=edge` stopped `wg-quick@wg0` to free the port and started the stack.
-2. Open the web UI and add the phone and the PC. Turn the old tunnel off in their WireGuard apps but keep it for now.
-3. Turn Wi-Fi off on the phone, turn the new tunnel on and open `http://10.10.20.10:2283` (compute must be on), then `https://wg.{{ homelab_domain }}`. Check the handshake in the web UI. Test the PC the same way from a phone hotspot.
+2. Open the web UI and add the PC. The phone is done. Turn the old tunnel off in the WireGuard app but keep it for now.
+3. Connect the PC to a phone hotspot, turn the new tunnel on and open `http://10.10.20.10:2283` (compute must be on), then `https://wg.{{ homelab_domain }}`. Check the handshake in the web UI.
 4. Delete the old tunnels once both devices work.
 
 To go back, the old config is still in `/etc/wireguard` on the edge and the old profiles still match it.
