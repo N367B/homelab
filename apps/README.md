@@ -18,7 +18,7 @@ AdGuard sends cache misses to Unbound on `127.0.0.1:5335` on edge. Unbound resol
 
 If Unbound is unreachable, AdGuard can use Cloudflare and Google over HTTPS or plain UDP. These four fallbacks share a pool, so assume that a public resolver can see the full query in clear text during an outage. The HTTPS endpoints use IP addresses to avoid a bootstrap dependency.
 
-Unbound runs in the `edge/unbound` stack, built from Debian's `unbound` package on `debian:trixie-slim`. Ansible deploys it before AdGuard and waits until its healthcheck sees a DNSSEC-validated answer. The `unbound` role only removes the older host package. Check `docker exec unbound dig @127.0.0.1 -p 5335 . NS +dnssec` for the `ad` flag and compare `docker exec unbound unbound-control stats_noreset` before and after a fresh lookup through AdGuard. Renovate bumps the Debian base image digest, and the next deploy rebuilds the image with current Debian packages.
+Unbound runs in the `edge/unbound` stack, built from Debian's `unbound` package on `debian:trixie-slim`. Ansible deploys it before AdGuard and waits until its healthcheck sees a DNSSEC-validated answer. Check `docker exec unbound dig @127.0.0.1 -p 5335 . NS +dnssec` for the `ad` flag and compare `docker exec unbound unbound-control stats_noreset` before and after a fresh lookup through AdGuard. Renovate bumps the Debian base image digest, and the next deploy rebuilds the image with current Debian packages.
 
 Caddy runs host-networked and reaches the other stacks over loopback: Authentik on `127.0.0.1:9000`, Home Assistant on `:8123`, AdGuard on `127.0.0.1:3000`, wg-easy on `127.0.0.1:51821`. It also proxies the Incus web UI on compute (`192.168.7.11:8443`) and checks its self-signed certificate against `edge/caddy/incus-compute.crt`. Immich on compute (`10.10.20.10:2283`) goes through it too, for the LAN and the VPN only.
 
@@ -40,7 +40,7 @@ Stacks with a Dockerfile, Caddy and Unbound, are rebuilt on every deploy. The bu
 
 1. Caddy provisions certificates via DNS-01 on startup. Watch `docker compose logs caddy` for issuance, which is the real test of the Cloudflare token. It returns 502 until AdGuard is up, which is expected.
 2. AdGuard runs host-networked and its config is rendered by Ansible from `apps/edge/adguard/AdGuardHome.yaml.j2`, so there is no first-run wizard. Its web UI is reached through Caddy at `dns.<domain>` from the private ranges; port 3000 is closed to the LAN by the edge firewall. Confirm nothing else holds `:53` first with `ss -lunp | grep :53`. On a minimal Debian install, systemd-resolved is not enabled.
-3. Bridged edge services added later must join a shared external network with Caddy. See `docs/routing.md`.
+3. Bridged edge services bind to loopback so Caddy can reach them without exposing raw ports on the LAN. See `docs/routing.md`.
 
 Manual `sops decrypt … > .env && docker compose up -d` still works for one-off debugging, but normal deploys should go through Ansible.
 

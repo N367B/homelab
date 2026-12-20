@@ -79,14 +79,6 @@
   # The directory is only created for real, so check mode cannot write into it on a fresh host.
   ignore_errors: "{{ ansible_check_mode }}"
 
-- name: Install Renovate-managed sops binary
-  ansible.builtin.get_url:
-    url: "https://github.com/getsops/sops/releases/download/{{ sops_version }}/sops-{{ sops_version }}.linux.amd64"
-    dest: /usr/local/bin/sops
-    owner: root
-    group: root
-    mode: "0755"
-
 - name: Harden SSH (drop-in)
   ansible.builtin.template:
     src: sshd_hardening.conf.j2
