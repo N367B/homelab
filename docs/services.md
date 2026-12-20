@@ -20,7 +20,7 @@ These services run 24/7 on the edge node and handle network ingress, identity, a
 | Caddy | 80, 443 | - | - | - | Master ingress proxy |
 | Authentik | 9000 | `auth.{{ homelab_domain }}` | Public | Native | SSO Provider (must be public for OIDC redirects from outside) |
 | AdGuard Home | 3000 | `dns.{{ homelab_domain }}` | Internal | Native | Internal DNS. Caddy accepts private source ranges only. Authentik forward-auth is planned (commented in the Caddyfile) |
-| wg-easy | 51821 (loopback), 51820/udp | `wg.{{ homelab_domain }}` | Internal | Native | Web UI of the VPN. Devices connect to `vpn.{{ homelab_domain }}` (see [vpn.md](vpn.md)) |
+| wg-easy | 51821 (loopback), 51820/udp | `wg.{{ homelab_domain }}` | Internal | Native + SSO | Web UI of the VPN. Devices connect to `vpn.{{ homelab_domain }}` (see [vpn.md](vpn.md)). Authentik OIDC (limited to `authentik Admins`, password fallback kept) is implemented in the repo and waiting for deploy and account linking |
 | Unbound | 5335 (loopback) | - | - | - | Recursive resolver with DNSSEC, AdGuard's upstream. Compose stack `edge/unbound` |
 | Home Assistant | 8123 | `home.{{ homelab_domain }}` | Public | Native | Host-networked. Also controls ML350 power (see `apps/README.md`) |
 | Dockge (Edge) | 5001 | `edge.{{ homelab_domain }}` | Internal | Authentik | Planned, not deployed. Manages Server 2 stacks |

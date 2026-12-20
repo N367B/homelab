@@ -17,6 +17,15 @@ services:
       - INIT_IPV4_CIDR=10.99.0.0/24
       - INIT_IPV6_CIDR=fdcc:ad94:bacf:61a4::/64 # Required next to the IPv4 range, unused
       - INIT_ALLOWED_IPS=192.168.7.0/24,10.10.0.0/16,10.99.0.1/32
+      # OIDC login through Authentik. Password login stays on as fallback and auto registration stays off.
+      - OAUTH_PROVIDERS=oidc
+      - OAUTH_OIDC_NAME=Authentik
+      - OAUTH_OIDC_SERVER=https://auth.${HOMELAB_DOMAIN:?}/application/o/wg-easy/
+      - OAUTH_OIDC_CLIENT_ID=wg-easy
+      - OAUTH_OIDC_CLIENT_SECRET=${OAUTH_OIDC_CLIENT_SECRET:?}
+    # Resolve auth.<domain> through AdGuard instead of the host resolver so OIDC reaches Caddy on the LAN.
+    dns:
+      - 192.168.7.10
     networks:
       wg:
         ipv4_address: 10.99.1.2
