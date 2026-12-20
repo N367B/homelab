@@ -28,6 +28,10 @@
         icon: incus
         href: https://incus.{{HOMEPAGE_VAR_DOMAIN}}/ui/
         description: Conteneurs et machines virtuelles
+    - T3 Code:
+        icon: mdi-console-#a78bfa
+        href: https://t3.{{HOMEPAGE_VAR_DOMAIN}}/
+        description: Devbox distante
     - Alimentation du ML350:
         icon: mdi-power-standby-#5eead4
         href: https://home.{{HOMEPAGE_VAR_DOMAIN}}/ml350-power/compute

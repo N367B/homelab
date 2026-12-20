@@ -2,7 +2,7 @@
 
 Status is planned and configured in the repository, not yet deployed.
 
-`devbox` is an Incus system container on `compute` (`10.10.20.20`) that hosts the T3 Code server and development tools. It replaces leaving the main workstation powered on for remote agent sessions. Remote access uses T3 Connect for now, with no public port or Caddy route.
+`devbox` is an Incus system container on `compute` (`10.10.20.20`) that hosts the T3 Code server and development tools. It replaces leaving the main workstation powered on for remote agent sessions. Remote access works through T3 Connect and through the internal Caddy route `https://t3.<domain>` (LAN and VPN only, proxied to `10.10.20.20:3773`).
 
 ## Layout
 
@@ -27,9 +27,10 @@ provision/prototype/connect -chdir=../devbox/volumes apply
 provision/prototype/connect -chdir=../devbox apply
 make deploy LIMIT=devbox
 ssh compute incus restart devbox
+make deploy LIMIT=edge
 ```
 
-The one-time restart after the first deploy ensures `user@1000.service` starts with the `docker` group added by Ansible, so T3 Code and its agents can use Docker without permission errors.
+The one-time restart after the first deploy ensures `user@1000.service` starts with the `docker` group added by Ansible, so T3 Code and its agents can use Docker without permission errors. The `edge` deploy adds the internal Caddy route `t3.<domain>` and its Homepage link.
 
 To rebuild the OS container later while keeping `/home/noe`, replace the instance, run Ansible again, restart once, and clear the old SSH host key on your workstation (`ssh-keygen -R 10.10.20.20`).
 
@@ -45,10 +46,10 @@ Ansible installs the `t3` CLI once (`creates` checks `~/.local/bin/t3`) and leav
 
 Log in to the container over SSH (`ssh -J compute noe@10.10.20.20`, or add a `devbox` entry to your workstation `~/.ssh/config`).
 
-1. Pair the headless host with your T3 Code account and approve the printed code from an already signed-in client.
+1. Pair the headless host with your T3 Code account and enable LAN binding so Caddy on `edge` can reach port `3773`. Approve the printed code from an already signed-in client.
 
 ```sh
-t3 connect --for <your-email>
+t3 connect --lan --for <your-email>
 ```
 
 2. Install and start the persistent systemd user service. Systemd lingering is already enabled by Ansible so the service starts at boot and stays up after SSH disconnects.
@@ -57,6 +58,8 @@ t3 connect --for <your-email>
 t3 service install
 t3 service status
 ```
+
+To pair a browser directly over the internal HTTPS domain on LAN or VPN, run `t3 pair --base-url https://t3.<domain>` inside the container.
 
 3. Authenticate GitHub CLI and any coding agent CLIs you use inside the container (`gh auth login`, Claude Code, Codex, and so on).
 
