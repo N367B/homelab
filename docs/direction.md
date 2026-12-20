@@ -36,8 +36,8 @@ The order matters more than the dates. One subject at a time is open for a decis
 | --- | --- | --- | --- | --- |
 | 1 | Purpose | What is the lab for, and for whom | Decided on 2026-12-20 | |
 | 2 | Repository review | Is the base simple and healthy | Reviewed on 2026-12-20, approved fixes in progress | Merge the fixes |
-| 3 | Long term | What could the lab become in one to three years, and what is missing or wrong in the current shape | Being prepared | Reaction to the options |
-| 4 | Agents and development | How agents work here, what `AGENTS.md` must say, what the devbox is for, who deploys | Being prepared | Level of freedom |
+| 3 | Long term | What could the lab become in one to three years, and what is missing or wrong in the current shape | Options ready, waiting for a decision | Reaction to the options |
+| 4 | Agents and development | How agents work here, what `AGENTS.md` must say, what the devbox is for, who deploys | Options ready, waiting for a decision | Level of freedom |
 | 5 | Apps | What is worth installing among the GitHub stars and [services.md](services.md), and where it runs | After 3 | Wishes and daily needs |
 | 6 | Data | What would hurt to lose, where it lives and how it is saved | After 5, since the apps decide the data | What cannot be replaced |
 | 7 | Security | What changes once personal data arrives | With 6 | Accepted risks |
@@ -69,6 +69,24 @@ Still open.
 
 - OpenTofu keeps its state in local files on one PC. A bucket on the OVH S3 storage already in use would fix that, separate from the backups and encrypted by OpenTofu. Locking has to be checked with OVH first.
 - Both reviewers call Authentik heavy for one user but do not ask to remove it. Use it for an app only when the app supports it natively.
+
+## Options waiting for a decision
+
+### Long term
+
+- A quiet lab. The edge runs alone and compute is turned on for a film or a project.
+- A small shared service. Family or friends really use it, so compute stays on more and data needs real backups.
+- A workshop for infrastructure and AI, where environments are made to be deleted.
+
+Recommended is the first as a base and the third as the playground. The second only comes if someone asks for it. Apps are added one at a time and kept only when they are used.
+
+### Agents
+
+- As today. Agents prepare, Noé merges, deploys run from the workstation that holds the keys.
+- The same, plus a test container on compute where agents deploy on their own.
+- Agents also merge and deploy alone on every server.
+
+Recommended is the second. The devbox stays without the main keys in every case.
 
 ## Open questions
 
