@@ -17,7 +17,7 @@ The destination is the self-hosted ntfy on the VPS (see [vps.md](vps.md)). `secr
 | EDAC memory error counters | both | high | `homelab-edac-check`, every 10 minutes |
 | iLO IML entries (memory, MCE, resets seen by the iLO) | edge, for the ML350 | urgent for Critical, high for Caution | `ilo-iml-watch`, every 10 minutes |
 | A failed timer job: EDAC check, edge Restic backup, weekly `restic check`, IML watch, edge check | per `notify_on_failure_units` | high | systemd `OnFailure=homelab-notify-failure@<unit>` |
-| `auth.` or `home.` not answering, or a certificate that expires within 14 days (not deployed yet) | vps | urgent for an outage, high for a certificate, default when it is back | `homelab-edge-watch`, every 2 minutes |
+| The home domain, served by Caddy on the edge, not answering, or a certificate that expires within 14 days (not deployed yet) | vps | urgent for an outage, high for a certificate, default when it is back | `homelab-edge-watch`, every 2 minutes |
 | Last edge backup over 26 hours old, local or OVH (not deployed yet) | edge | high | `homelab-edge-restic-check`, daily at 07:00 |
 
 Not covered yet:
@@ -33,7 +33,7 @@ To alert on another failing unit, add it to `notify_on_failure_units` for its ho
 The `edge_watch` role is a short script and a timer, so the VPS needs no Docker and no database as it would with Uptime Kuma. It connects over IPv4 only, because the public AAAA record does not answer.
 
 - An outage counts once every look has failed for five minutes. A Docker upgrade followed by a reboot stays quiet, and a real outage is reported after 5 to 10 minutes.
-- One alert covers the whole outage. A second service that fails later is not announced, and the message that the edge is back comes when both answer.
+- It looks at the home domain only, so it follows the edge and not one app. Authentik or Home Assistant failing alone is not reported. `edge_watch_hosts` accepts more names.
 - The VPS stays quiet when it cannot reach the internet itself.
 - An alert that ntfy did not accept is retried on the next run. The two flag files in `/var/lib/homelab-edge-watch` remember what was sent.
 

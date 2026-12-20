@@ -24,7 +24,7 @@ caddy_sites:
   - host: "{{ notify_ntfy_url | urlsplit('hostname') }}"
     upstream: "{{ ntfy_listen_http }}"
 
-# Public edge services that edge_watch checks from outside. The VM has no disks or ECC memory of its own to watch.
-edge_watch_hosts: ["auth.{{ homelab_domain }}", "home.{{ homelab_domain }}"]
+# What edge_watch checks from outside. The apex belongs to Caddy itself, so it follows the edge and not one app. The VM has no disks or ECC memory of its own to watch.
+edge_watch_hosts: ["{{ homelab_domain }}"]
 monitoring_hardware: false
 notify_on_failure_units: [homelab-edge-watch.service]
