@@ -35,10 +35,6 @@ unattended_upgrades_after_units:
   - homelab-edge-restic.service
 unattended_upgrades_auto_reboot: true
 
-# Shared external Docker networks are created before stacks deploy, so bridged services like Caddy and Authentik can resolve each other by name.
-compose_networks:
-  - edge
-
 # Compose stacks deployed by the compose_stacks role. `secret` is optional and points to a file under secrets/, decrypted on the controller and rendered to the stack's .env at deploy time. The age key never reaches the node.
 compose_stacks:
   # First, because the wireguard role has just stopped the old VPN.

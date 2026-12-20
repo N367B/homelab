@@ -10,7 +10,6 @@ Everything still to decide, design or build, from current work to distant goals.
 - [ ] Delete the old `AAAA` record of the apex in Cloudflare
 - [ ] Once wg-easy has worked for a week, remove the `wireguard` role, `secrets/edge-wireguard.sops.yaml`, and `/etc/wireguard` with the `wg-quick@wg0` drop-in on the edge
 - [ ] Check the first automatic update of the edge, with its snapper snapshots, the Docker packages and the order after the nightly backup
-- [ ] Fix the Proton Pass autofill on the Authentik login page in desktop browsers. It works on the phone
 
 ## Next
 

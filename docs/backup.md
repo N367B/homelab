@@ -6,7 +6,7 @@ This document tracks backup policy, target locations, and sync behavior for the 
 
 - Primary Storage (Local 1): ZFS pools (`fast` and `bulk`) on Server 1 (HP ML350 Gen9) and some on Server 2 (AM06 Pro)
 - Secondary Storage (Local 2): dedicated external USB HDD directly attached to Server 1. Not purchased yet; capacity depends on measured Tier 1/2 sizes.
-- Offsite Storage (Cloud): encrypted object storage bucket. Restic is the current backup tool; long-term provider choice depends on size and monthly cost.
+- Offsite Storage (Cloud) uses OVH Object Storage Standard with Restic for Tier 1 edge backups. Tier 2 offsite coverage and provider choice stay open until real sizes are known.
 
 ## Data Classification & Policies
 
@@ -135,19 +135,11 @@ sudo restic -r /var/backups/restic/edge --password-file /root/.config/restic/edg
 
 This local repository protects against bad deploys, accidental deletion, and simple rollback needs. It does not protect against edge disk loss or fire/theft, which the offsite repository below covers.
 
-## Offsite Backup Direction
+## Offsite Backup
 
-The first offsite target should cover Tier 1 only. Edge state is small, so it is the easiest and cheapest place to start.
+Tier 1 edge state runs offsite on OVH Object Storage Standard alongside the local Restic repository on `edge`. Both repositories use the same file sets and stdin database jobs, with a separate repository password and S3 key pair in SOPS instead of the Cloudflare tokens.
 
-Recommended first phase:
-
-- Keep the current local Restic repo on `edge`.
-- Add a second Restic repository on OVH Object Storage Standard for Tier 1 edge state.
-- Use the same file sets and stdin database jobs.
-- Keep separate credentials from Caddy/DDNS Cloudflare tokens.
-- Store repository credentials in SOPS.
-
-The offsite switch is on for `edge` (`edge_restic_offsite_enabled: true`). The variables look like this:
+The offsite switch is on for `edge` (`edge_restic_offsite_enabled: true`). These variables configure it in `configure/group_vars/edge_nodes.yml` and `secrets/environment.sops.yaml`.
 
 ```yaml
 edge_restic_offsite_enabled: true
@@ -156,7 +148,7 @@ edge_restic_offsite_password_file: /root/.config/restic/edge-ovh-password
 edge_restic_offsite_env_file: /root/.config/restic/edge-ovh.env
 ```
 
-And add these SOPS values to `secrets/edge-backup.sops.yaml`:
+The credentials live in `secrets/edge-backup.sops.yaml`.
 
 ```yaml
 edge_restic_offsite_password: <different restic repo password>
@@ -164,17 +156,16 @@ edge_restic_offsite_access_key: <OVH S3 access key>
 edge_restic_offsite_secret_key: <OVH S3 secret key>
 ```
 
-Provider tradeoffs:
+OVH Object Storage is in use for Tier 1 today. The other providers below stay listed as options to compare later if Tier 2 offsite storage grows large enough that pricing matters.
 
 | Provider | Fit | Notes |
 | --- | --- | --- |
-| Backblaze B2 | Strong default | Mature S3-compatible object storage, predictable enough, commonly used with Restic |
+| OVH Object Storage | Current choice for Tier 1 | S3-compatible EU object storage, live for the edge Restic repository |
+| Backblaze B2 | Strong alternative | Mature S3-compatible object storage, predictable enough, commonly used with Restic |
 | Cloudflare R2 | Good if already using Cloudflare | No egress fees, but pricing/semantics should be checked against Restic usage |
 | Scaleway Object Storage | Good EU option | Region close to home, S3-compatible |
 | Hetzner Storage Box | Good cheap non-object option | Works well over SFTP/Restic REST/Rclone patterns, less cloud-native than S3 |
 | AWS S3 | Most mature | Usually not the cheapest or simplest for a homelab |
-
-Current recommendation: start with Backblaze B2 or Scaleway for the first offsite Restic repository unless Cloudflare R2 pricing/behavior looks clearly better at the expected size.
 
 Do not put Tier 3 data in cloud backup. Decide Tier 2 offsite coverage only after real sizes are known.
 
