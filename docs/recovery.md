@@ -43,6 +43,42 @@ restic restore latest --tag authentik-db --target "$d" --verify
 
 Replace `latest` with a snapshot ID from `restic snapshots` to go back further. Copy what you need from `$d`. To roll back the Authentik database, continue with [Authentik database](#authentik-database). Delete `$d` with `rm -rf "$d"` only once everything you restored works.
 
+## Roll back a bad update on the edge
+
+Automatic Docker upgrades, root snapper snapshots and conditional reboots are configured in git and not deployed yet. Once deployed, use one of the paths below when an unattended upgrade breaks the edge.
+
+### Bad kernel
+
+Connect an HDMI screen and a USB keyboard to the AM06 Pro, reboot, open `Advanced options for Debian GNU/Linux` in GRUB and boot the previous kernel. Once up, inspect `journalctl -b -1` and `/var/log/unattended-upgrades/unattended-upgrades.log`.
+
+### Bad package while the host still boots
+
+Find the `pre` snapshot taken right before the run and check what changed.
+
+```sh
+sudo snapper -c root list
+sudo snapper -c root status <pre>..<post>
+sudo tail -n 100 /var/log/unattended-upgrades/unattended-upgrades.log
+```
+
+Downgrade the broken package with `apt` (for example a broken Docker Engine release) or copy back individual files from `/.snapshots/<pre>/snapshot`.
+
+### Unbootable root filesystem
+
+Snapper snapshots are read-only, so GRUB cannot boot one directly as a writable root. Boot a Debian live USB, mount the top-level Btrfs filesystem, move the broken `@rootfs` aside and create a writable snapshot from the `pre` snapshot.
+
+```sh
+mount -o subvolid=5 /dev/nvme0n1p2 /mnt
+mv /mnt/@rootfs /mnt/@rootfs.broken
+btrfs subvolume snapshot /mnt/@rootfs.broken/.snapshots/<pre>/snapshot /mnt/@rootfs
+umount /mnt
+reboot
+```
+
+Because `/var/lib/docker`, `/opt/stacks` and `/var/backups/restic/edge` live inside `@rootfs`, this rewinds container state to the moment right before the upgrade (just after the nightly `03:30` backup). If you rolled back to an older snapshot, restore newer app state from the OVH Restic repository. Once the system works again, mount `subvolid=5` and delete `/mnt/@rootfs.broken` (including its nested snapshots) to reclaim space.
+
+If the host still cannot be recovered, rebuild it from git and the OVH copy below.
+
 ## Restore from OVH on a new machine
 
 Use this when the edge is gone.

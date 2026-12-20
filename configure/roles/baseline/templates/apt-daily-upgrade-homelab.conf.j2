@@ -1,0 +1,14 @@
+{% if unattended_upgrades_after_units | length > 0 %}
+[Unit]
+After={{ unattended_upgrades_after_units | join(' ') }}
+{% endif %}
+{% if unattended_upgrades_auto_reboot | bool %}
+{% if unattended_upgrades_after_units | length > 0 %}
+
+{% endif %}
+[Service]
+{% if unattended_upgrades_after_units | length > 0 %}
+Environment="HOMELAB_REBOOT_WAIT_UNITS={{ unattended_upgrades_after_units | join(' ') }}"
+{% endif %}
+ExecStartPost=/usr/local/sbin/homelab-reboot-if-needed
+{% endif %}

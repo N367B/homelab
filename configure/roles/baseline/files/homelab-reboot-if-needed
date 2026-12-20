@@ -1,0 +1,79 @@
+#!/bin/sh
+# Runs as ExecStartPost of apt-daily-upgrade.service. Reboots only when /var/run/reboot-required exists, after any guarded units finish, and notifies through homelab-notify before initiating the reboot.
+set -eu
+
+reboot_flag=${HOMELAB_REBOOT_REQUIRED:-/var/run/reboot-required}
+reboot_pkgs=${HOMELAB_REBOOT_PKGS:-/var/run/reboot-required.pkgs}
+notify_bin=${HOMELAB_NOTIFY_BIN:-/usr/local/sbin/homelab-notify}
+wait_units=${HOMELAB_REBOOT_WAIT_UNITS:-}
+wait_timeout=${HOMELAB_REBOOT_WAIT_TIMEOUT:-3600}
+wait_interval=${HOMELAB_REBOOT_WAIT_INTERVAL:-10}
+dpkg_bin=${HOMELAB_DPKG_BIN:-dpkg}
+pgrep_bin=${HOMELAB_PGREP_BIN:-pgrep}
+systemctl_bin=${HOMELAB_SYSTEMCTL_BIN:-systemctl}
+reboot_cmd=${HOMELAB_REBOOT_CMD:-}
+
+[ -f "$reboot_flag" ] || exit 0
+
+notify() {
+  prio=$1
+  title=$2
+  msg=$3
+  if [ -x "$notify_bin" ]; then
+    "$notify_bin" "$prio" "$title" "$msg" || true
+  else
+    logger -t homelab-reboot-if-needed -p user.warning "[$prio] $title: $msg"
+  fi
+}
+
+# Do not reboot into a broken package state if an upgrade failed mid-dpkg.
+if ! audit=$("$dpkg_bin" --audit 2>&1) || [ -n "$audit" ]; then
+  notify high "Automatic reboot skipped" "dpkg --audit failed or found unconfigured packages. Check apt logs before rebooting."
+  exit 1
+fi
+
+# Defer if an interactive package manager run is active right now.
+if "$pgrep_bin" -x 'dpkg|apt|apt-get|aptitude' >/dev/null 2>&1; then
+  logger -t homelab-reboot-if-needed "apt or dpkg is running, skipping reboot"
+  exit 0
+fi
+
+# Wait for guarded units (for example homelab-edge-restic.service) to be inactive or failed.
+# A running oneshot service reports ActiveState=activating, not active.
+for unit in $wait_units; do
+  waited=0
+  while :; do
+    state=$("$systemctl_bin" show -P ActiveState "$unit" 2>/dev/null || echo inactive)
+    case "$state" in
+      inactive|failed) break ;;
+    esac
+    if [ "$waited" -ge "$wait_timeout" ]; then
+      notify high "Automatic reboot skipped" "$unit is still $state after ${wait_timeout}s. Reboot deferred."
+      exit 1
+    fi
+    sleep "$wait_interval"
+    waited=$((waited + wait_interval))
+  done
+done
+
+# Re-check in case something cleared the flag while we waited.
+[ -f "$reboot_flag" ] || exit 0
+
+pkgs=""
+if [ -r "$reboot_pkgs" ]; then
+  pkgs=$(grep -v '^[[:space:]]*$' "$reboot_pkgs" | sort -u | paste -sd ',' - | sed 's/,/, /g' || true)
+fi
+
+if [ -n "$pkgs" ]; then
+  msg="Rebooting after unattended upgrades ($pkgs)."
+else
+  msg="Rebooting after unattended upgrades."
+fi
+
+notify default "Automatic reboot" "$msg"
+
+if [ -n "$reboot_cmd" ]; then
+  "$reboot_cmd"
+else
+  "$systemctl_bin" --no-block reboot
+fi

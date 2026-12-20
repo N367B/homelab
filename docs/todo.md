@@ -14,7 +14,7 @@ Everything still to decide, design or build, from current work to distant goals.
 - [ ] Check the edge from the VPS (Uptime Kuma or similar), its public services and their certificates included, and alert through ntfy. Nothing reports a dead edge today
 - [ ] Alert when the latest Restic snapshot is too old, and run `restic check` every week (see [recovery.md](recovery.md))
 - [ ] Send the `[crit]` lines and iLO failures of the ML350 fan agent through `homelab-notify`
-- [ ] Update the edge automatically like compute. It needs the Docker repository in `unattended_upgrades_extra_origins`, `snapper_root`, and a reboot after the nightly backup with a notification. Until then Docker packages wait for a manual upgrade
+- [ ] Deploy automatic updates on the edge (`make deploy LIMIT=edge`) and verify snapper root snapshots, Docker package upgrades and the post-backup upgrade window. Configured in git, not deployed yet
 - [ ] Move AdGuard to v1.0.2 with its approval box in [Renovate issue #1](https://github.com/N367B/homelab/issues/1). Leave the Postgres box alone (see [apps/README.md](../apps/README.md))
 - [ ] Stop the AdGuard restart on every deploy. AdGuard rewrites its config when it starts, so the Ansible template always sees a change. The Docker and Zabbly apt keys also report drift
 - [ ] Run `mirror.sh sync` automatically after GRUB and shim updates on compute. They install by themselves, but the second SSD keeps the old boot files
