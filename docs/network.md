@@ -194,7 +194,6 @@ Server 1 is meant to be off when unused, but Wake-on-LAN cannot wake it. Its X52
 
 - By hand, `start /system1` in the iLO SSH CLI, the power button of the iLO web UI, or the front button.
 - From Home Assistant, through iLO Redfish with a separate iLO account created by `scripts/ilo-power-account` (see [apps/README.md](../apps/README.md#ml350-power)). Shutdown goes over SSH first, with a momentary iLO power button press as fallback.
-- Planned, a schedule that powers it on in the morning and shuts it down in the evening. See `todo.md`.
 
 ---
 

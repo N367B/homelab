@@ -89,6 +89,6 @@ age-keygen -o ~/.config/sops/age/keys.txt
 chmod 600 ~/.config/sops/age/keys.txt
 ```
 
-## Compute power schedule note
+## When compute is off
 
-`compute` is meant to be powered off when unused and takes about 3 to 5 minutes to boot through iLO or Home Assistant. Before turning on an automatic overnight shutdown schedule for `compute`, check whether any long-running T3 Code session is active so a job is not interrupted mid-run.
+`compute` runs on demand and takes about 3 to 5 minutes to boot through iLO or Home Assistant. Check that no T3 Code session is running before you turn it off, or the job is cut.

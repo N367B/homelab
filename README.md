@@ -12,7 +12,7 @@ The guiding principles for this lab, in rough order of priority:
 
 - Reproducibility: everything important lives in Git. Manual terminal commands are limited to Day 0 hardware bootstrapping. Ongoing configuration, application deployments, storage management, and state changes should come from this repo.
 - Maintainability: boring, well-documented tools over clever ones. A tired-me at 2am should be able to understand what past-me built.
-- Stability (where it matters): the lab runs real family services (photos, docs, media). For anything in the critical path, uptime and data integrity come before shiny features.
+- Stability (where it matters): one user today, maybe family and friends later, with nothing critical for them. For the edge and the data, uptime and data integrity come before shiny features.
 - Room to experiment: new tools should be easy to test in isolated workspaces, never directly on the critical path. Trying the bleeding edge should be cheap. Breaking production should be hard.
 - Future-proof (within reason): avoid painting myself into corners with exotic stacks or one-vendor lock-in. Pick tools with active communities and clear upgrade paths.
 - Easy enough: I'm an engineer, so a reasonable learning curve is fine, but not every piece needs to be a research project. Pragmatism > purity.
@@ -22,7 +22,7 @@ The guiding principles for this lab, in rough order of priority:
 
 The lab is split across two physical nodes, with one small always-on machine and one larger compute/storage box.
 
-- Node 1 (Compute): heavy workloads, hardware-accelerated machine learning, media transcoding, most application services, and bulk storage. The plan is to keep the bare-metal host clean with Incus workspaces before running application containers inside them. Power on and shutdown from Home Assistant work today, with a clean SSH shutdown first and the iLO power button as fallback ([apps/README.md](apps/README.md#ml350-power)). An automatic overnight schedule is planned.
+- Node 1 (Compute): heavy workloads, hardware-accelerated machine learning, media transcoding, most application services, and bulk storage. The plan is to keep the bare-metal host clean with Incus workspaces before running application containers inside them. Power on and shutdown from Home Assistant work today, with a clean SSH shutdown first and the iLO power button as fallback ([apps/README.md](apps/README.md#ml350-power)). It runs on demand, with no schedule.
 - Node 2 (Edge): always-on critical services such as ingress, DNS (AdGuard with a local Unbound resolver), identity, VPN, Home Assistant and backup automation. If the compute node is powered down, the edge node remains online.
 
 ## Tech Stack Overview
