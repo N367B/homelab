@@ -23,7 +23,7 @@ The nightly run makes two snapshots in each repository.
 
 | Tag | Content |
 | --- | --- |
-| `edge-files` | `/opt/stacks` (compose files, rendered env files, app config such as Home Assistant), the Caddy data and config volumes (ACME account and certificates), the AdGuard work volume |
+| `edge-files` | `/opt/stacks` (compose files, rendered env files, app config such as Home Assistant), the Caddy data and config volumes (ACME account and certificates), the AdGuard work volume, the wg-easy volume (VPN keys and devices) once it is deployed |
 | `authentik-db` | `authentik.dump`, a `pg_dump --format custom` of the Authentik database |
 
 Paths are stored as absolute paths, so a restore into `--target /x` puts `/opt/stacks` under `/x/opt/stacks`. Dump jobs run through Restic `--stdin-from-command`, so a failing dump leaves no snapshot and fails the unit.

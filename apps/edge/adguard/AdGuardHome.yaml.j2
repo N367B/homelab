@@ -165,6 +165,10 @@ filtering:
     - domain: '*.{{ homelab_domain }}'
       answer: 192.168.7.10
       enabled: true
+    # "A" means the public A record. The apps resolve the VPN endpoint once, when the tunnel starts, so a tunnel started at home must not get a LAN address.
+    - domain: vpn.{{ homelab_domain }}
+      answer: A
+      enabled: true
   safe_fs_patterns:
     - /opt/adguardhome/work/userfilters/*
   max_http_size: 256MB

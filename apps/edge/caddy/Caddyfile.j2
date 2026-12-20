@@ -39,6 +39,13 @@ dns.{{ homelab_domain }} {
 	reverse_proxy 127.0.0.1:3000
 }
 
+# wg-easy. It can create VPN access, so it stays private.
+wg.{{ homelab_domain }} {
+	import tls_cloudflare
+	import private_only
+	reverse_proxy 127.0.0.1:51821
+}
+
 auth.{{ homelab_domain }} {
 	import tls_cloudflare
 	reverse_proxy 127.0.0.1:9000

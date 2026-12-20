@@ -42,6 +42,7 @@ The `192.168.7.0/24` block was chosen for its rarity. The usual home blocks (`19
 | `10.10.40.0/24` | Apps | Docker endpoints and routed service IPs, routed by compute | Locked, not deployed |
 | `10.99.0.0/16` | Edge zone | Owned by the edge node. The VPN is its first `/24`, the rest is kept for networks the edge may host later (guest VPN, DMZ) | Reserved |
 | `10.99.0.0/24` | VPN | WireGuard remote access clients, inside the edge zone | Locked |
+| `10.99.1.0/24` | wg-easy | Docker network of the VPN server on the edge, inside the edge zone | Locked, not deployed |
 | `10.0.0.0/16` | Infrastructure of the `/8` plan | Free here, matches the target design | Reserved |
 
 How to read the ranges: the second octet names the purpose (`0` infrastructure, `10` lab, `20` IoT, `99` edge and VPN), and `10.32.0.0/12` is the DHCP space of the `/8` plan. Today all of them live in `192.168.7.0/24`. The infrastructure keeps the last octets of the `/8` plan (`.1` gateway, `.2` switch, `.3` iLO, `.10` edge), so moving it is a prefix change. The IoT devices and the DHCP clients get new addresses in their ranges. Each purpose has one owner: the Freebox for the LAN, the compute node for the lab, the edge node for its zone.
@@ -154,6 +155,7 @@ Public DNS target:
 
 - `{{ homelab_domain }}` is the apex A record, kept current by DDNS.
 - `*.{{ homelab_domain }}` is a static wildcard CNAME pointing at the apex, so per-service records follow the apex automatically and DDNS only has to manage one record.
+- `vpn.{{ homelab_domain }}` is the WireGuard endpoint. DDNS gives it its own A record, so it does not follow the wildcard (see [vpn.md](vpn.md)).
 
 Cloudflare must stay DNS-only. No Cloudflare proxying.
 
@@ -170,7 +172,7 @@ The Freebox serves DHCP, so every phone and TV keeps its lease when the edge nod
 | DNS handed out | `192.168.7.10` (AdGuard), then `192.168.7.1` (Freebox) as fallback |
 | Leases | Sticky |
 
-- AdGuard Home owns local DNS overrides for known IPs and internal-only records.
+- AdGuard Home owns local DNS overrides for known IPs and internal-only records. `vpn.{{ homelab_domain }}` is the exception and keeps its public address.
 - The Freebox fallback keeps the internet working during an edge outage. Clients lose split-horizon names until the edge is back, and may pick the fallback now and then.
 - The edge node resolves through the gateway plus a public resolver, as set in `group_vars/edge_nodes.yml`.
 
@@ -184,7 +186,7 @@ The edge node has a 2.5G NIC while the internet connection is up to 8G. The sing
 
 The Freebox owns the router advertisements and the prefix firewall, which is on. Inbound ports open one by one when a service needs them. The edge firewall also limits SSH and DNS to the LAN, the lab subnets, the VPN and IPv6 link-local.
 
-DDNS publishes no `AAAA` record for the home domain. Before adding one, check the firewall on the Freebox, the edge and the host itself, since IPv6 does not rely on NAT for safety.
+DDNS publishes no `AAAA` record for the home domain, and it does not delete one that already exists. On 2026-12-20 the apex still had an old one that points to another network, so IPv6 clients cannot reach the public services until it is deleted in Cloudflare. Before adding one, check the firewall on the Freebox, the edge and the host itself, since IPv6 does not rely on NAT for safety.
 
 ## Powering the Compute Node On
 

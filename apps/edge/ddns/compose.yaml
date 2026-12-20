@@ -12,5 +12,6 @@ services:
       # Rendered at deploy time: sops decrypt secrets/edge-ddns.sops.env > .env
       - CLOUDFLARE_API_TOKEN=${CLOUDFLARE_API_TOKEN}
       - DOMAINS=${HOMELAB_DOMAIN}
+      - IP4_DOMAINS=vpn.${HOMELAB_DOMAIN} # WireGuard endpoint. Its own A record, so it never inherits an AAAA from the apex
       - PROXIED=false # Cloudflare stays DNS-only (docs/network.md)
-      - IP6_PROVIDER=none # IPv6 deferred (docs/network.md)
+      - IP6_PROVIDER=none # IPv6 deferred (docs/network.md). This leaves an existing AAAA record in place, it does not delete it

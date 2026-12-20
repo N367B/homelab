@@ -28,7 +28,8 @@ Use from each layer:
 | `edge-adguard.sops.yaml` | `adguard_password_hash` injected into `AdGuardHome.yaml` at deploy |
 | `edge-authentik.sops.env` | `PG_PASS`, `AUTHENTIK_SECRET_KEY` and `IMMICH_OAUTH_CLIENT_SECRET` for the Authentik stack and its Immich blueprint |
 | `edge-backup.sops.yaml` | Restic password for the local edge backup repository, plus OVH S3 key/password for offsite edge backup |
-| `edge-wireguard.sops.yaml` | WireGuard server private key for the edge node |
+| `edge-wg-easy.sops.env` | `INIT_PASSWORD`, the first password of the wg-easy web UI, and the domain (see `docs/vpn.md`) |
+| `edge-wireguard.sops.yaml` | Private key of the old WireGuard server. Only kept for the rollback in `docs/vpn.md` |
 | `ilo-fans.sops.yaml` | SSH private key and password of the unprivileged iLO account `fanctl`, used by the `ml350_fans` role on the edge and the compute node (see `docs/cooling.md`) |
 | `ilo-power.sops.yaml` | Password of the iLO account that `compute_power` uses for Redfish power control from Home Assistant, and the SSH private key Home Assistant uses to ask compute to shut down (see `apps/README.md`) |
 | `notify.sops.yaml` | `notify_ntfy_url`, `notify_ntfy_topic` and the publisher `notify_ntfy_token` of the ntfy server on the VPS. Loaded for every node when present, and by the VPS to declare the token (see `docs/alerts.md`) |
