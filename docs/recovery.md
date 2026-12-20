@@ -61,7 +61,7 @@ sudo snapper -c root status <pre>..<post>
 sudo tail -n 100 /var/log/unattended-upgrades/unattended-upgrades.log
 ```
 
-Downgrade the broken package with `apt` (for example a broken Docker Engine release) or copy back individual files from `/.snapshots/<pre>/snapshot`.
+Downgrade the broken package with `apt` (for example a broken Docker Engine release) or copy back individual files from `/.snapshots/<pre>/snapshot`. Then run `sudo apt-mark hold <package>`, or the next night installs the broken version again. Remove the hold with `apt-mark unhold` once a fixed version is out.
 
 ### Unbootable root filesystem
 
@@ -71,11 +71,16 @@ Snapper snapshots are read-only, so GRUB cannot boot one directly as a writable 
 mount -o subvolid=5 /dev/nvme0n1p2 /mnt
 mv /mnt/@rootfs /mnt/@rootfs.broken
 btrfs subvolume snapshot /mnt/@rootfs.broken/.snapshots/<pre>/snapshot /mnt/@rootfs
+# Snapper needs its own subvolume back, or it stops taking snapshots
+rmdir /mnt/@rootfs/.snapshots
+mv /mnt/@rootfs.broken/.snapshots /mnt/@rootfs/.snapshots
 umount /mnt
 reboot
 ```
 
-Because `/var/lib/docker`, `/opt/stacks` and `/var/backups/restic/edge` live inside `@rootfs`, this rewinds container state to the moment right before the upgrade (just after the nightly `03:30` backup). If you rolled back to an older snapshot, restore newer app state from the OVH Restic repository. Once the system works again, mount `subvolid=5` and delete `/mnt/@rootfs.broken` (including its nested snapshots) to reclaim space.
+After the reboot, run `sudo systemctl disable --now apt-daily-upgrade.timer` until the cause is known, or the same upgrade returns at 04:15.
+
+Because `/var/lib/docker`, `/var/lib/containerd`, `/opt/stacks` and `/var/backups/restic/edge` live inside `@rootfs`, this rewinds container state to the moment right before the upgrade (just after the nightly `03:30` backup). If you rolled back to an older snapshot, restore newer app state from the OVH Restic repository. Once the system works again, mount `subvolid=5` and delete the old root with `btrfs subvolume delete /mnt/@rootfs.broken` to reclaim space.
 
 If the host still cannot be recovered, rebuild it from git and the OVH copy below.
 

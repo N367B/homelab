@@ -29,6 +29,7 @@ disable_physical_power_button: true
 unattended_upgrades_extra_origins:
   - "origin=Docker,site=download.docker.com"
 snapper_root: true
+unattended_upgrades_single_step: true
 unattended_upgrades_calendar: "*-*-* 04:15:00"
 unattended_upgrades_after_units:
   - homelab-edge-restic.service

@@ -1,14 +1,13 @@
 {% if unattended_upgrades_after_units | length > 0 %}
 [Unit]
 After={{ unattended_upgrades_after_units | join(' ') }}
-{% endif %}
-{% if unattended_upgrades_auto_reboot | bool %}
-{% if unattended_upgrades_after_units | length > 0 %}
 
 {% endif %}
+{% if unattended_upgrades_auto_reboot | bool %}
 [Service]
-{% if unattended_upgrades_after_units | length > 0 %}
-Environment="HOMELAB_REBOOT_WAIT_UNITS={{ unattended_upgrades_after_units | join(' ') }}"
-{% endif %}
-ExecStartPost=/usr/local/sbin/homelab-reboot-if-needed
+# Also runs after a failed upgrade, because apt.systemd.daily exits 0 either way.
+ExecStartPost=/bin/sh -c 'if [ -n "$$(dpkg --audit 2>&1)" ]; then \
+  /usr/local/sbin/homelab-notify high "Broken packages" "An upgrade left unconfigured packages, so there is no automatic reboot. Run dpkg --audit."; \
+  elif [ -f /run/reboot-required ]; then \
+  /usr/local/sbin/homelab-notify default "Automatic reboot" "Rebooting to finish an upgrade."; systemctl --no-block reboot; fi'
 {% endif %}

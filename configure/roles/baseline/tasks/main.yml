@@ -179,6 +179,9 @@
           "{{ origin }}";
       {% endfor %}
       };
+      {% if unattended_upgrades_single_step | bool %}
+      Unattended-Upgrade::MinimalSteps "false";
+      {% endif %}
     owner: root
     group: root
     mode: "0644"
@@ -202,7 +205,7 @@
       [Timer]
       OnCalendar=
       OnCalendar={{ unattended_upgrades_calendar }}
-      RandomizedDelaySec={{ unattended_upgrades_randomized_delay }}
+      RandomizedDelaySec=15m
       Persistent=false
     owner: root
     group: root
@@ -211,15 +214,6 @@
   when: unattended_upgrades_calendar | length > 0
   # The directory is only created for real, so check mode cannot write into it on a fresh host.
   ignore_errors: "{{ ansible_check_mode }}"
-
-- name: Install post-upgrade reboot script
-  ansible.builtin.copy:
-    src: homelab-reboot-if-needed
-    dest: /usr/local/sbin/homelab-reboot-if-needed
-    owner: root
-    group: root
-    mode: "0755"
-  when: unattended_upgrades_auto_reboot | bool
 
 - name: Create apt-daily-upgrade service drop-in directory
   ansible.builtin.file:
