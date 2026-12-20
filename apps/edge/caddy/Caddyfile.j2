@@ -32,6 +32,12 @@
 
 # Exposure policy: docs/services.md. Routes are explicit per service.
 
+# Public entry of the edge. The VPS checks it to know that the edge is up (docs/alerts.md). A dashboard can replace the answer later.
+{{ homelab_domain }} {
+	import tls_cloudflare
+	respond "ok"
+}
+
 dns.{{ homelab_domain }} {
 	import tls_cloudflare
 	import private_only

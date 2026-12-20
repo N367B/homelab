@@ -9,12 +9,12 @@ from pathlib import Path
 
 ROLES = Path(__file__).resolve().parents[2]
 FAKES = {
-    # DOWN lists the failing services for each look, separated by commas, or up. The last entry repeats.
+    # DOWN lists the result of each look, down or up, separated by commas. The last entry repeats.
     "curl": """case "$*" in *one.one.one.one*) [ -z "$OFFLINE" ]; exit;; esac
-read -r line; name=${line#*//}; name=${name%%.*}
+read -r line; [[ $line = "url = https://edge.example.test/" ]] || exit 1
 look=$(( $(wc -l < "$TMP/sleeps") + 1 )); IFS=, read -ra looks <<<"$DOWN"
 [[ $look -le ${#looks[@]} ]] || look=${#looks[@]}
-[[ $look -eq 0 || " ${looks[look-1]} " != *" $name "* ]]""",
+[[ $look -eq 0 || ${looks[look-1]} != down ]]""",
     "openssl": '[ -z "$OLD_CERT" ]',
     "sleep": 'echo >> "$TMP/sleeps"',
     "homelab-notify": '[ -z "$NTFY_DOWN" ] && echo "$1|$2|$3" >> "$TMP/alerts"',
@@ -37,7 +37,7 @@ class EdgeAlertTests(unittest.TestCase):
             (cls.bin / name).chmod(0o755)
         (cls.bin / "s3.env").write_text("export KEY=loaded\n")
         values = {
-            "edge_watch_hosts": ["auth.example.test", "home.example.test"],
+            "edge_watch_host": "edge.example.test",
             "edge_restic_file_sets": [{"name": "files"}],
             "edge_restic_stdin_jobs": [{"name": "db"}],
             "edge_restic_repo": "local-repo",
@@ -72,30 +72,30 @@ class EdgeAlertTests(unittest.TestCase):
 
     def test_outage_alerts_once_and_recovery_once(self):
         self.assertEqual(self.watch(), [])
-        self.assertEqual(self.watch(DOWN="auth home"), ["urgent|Edge service problem|Not answering: auth home "])
-        self.assertEqual(self.watch(DOWN="auth"), [])
+        self.assertEqual(self.watch(DOWN="down"), ["urgent|Edge service problem|Not answering from outside"])
+        self.assertEqual(self.watch(DOWN="down"), [])
         self.assertEqual(self.watch(), ["default|Edge service back|The service check is fine again"])
         self.assertEqual(self.watch(), [])
 
     def test_short_failures_stay_quiet(self):
         # Four minutes down, then up. Then a Docker upgrade, a moment up, and a reboot.
-        self.assertEqual(self.watch(DOWN="auth,auth,auth,auth,up"), [])
-        self.assertEqual(self.watch(DOWN="auth home,auth home,up,auth home"), [])
+        self.assertEqual(self.watch(DOWN="down,down,down,down,up"), [])
+        self.assertEqual(self.watch(DOWN="down,down,up,down"), [])
 
     def test_offline_vps_stays_quiet(self):
-        self.assertEqual(self.watch(DOWN="auth home", OFFLINE="1"), [])
+        self.assertEqual(self.watch(DOWN="down", OFFLINE="1"), [])
         self.assertEqual(self.watch(), [])
 
     def test_undelivered_alerts_are_retried(self):
-        self.assertEqual(self.watch(DOWN="home", NTFY_DOWN="1"), [])
-        self.assertEqual(len(self.watch(DOWN="home")), 1)
+        self.assertEqual(self.watch(DOWN="down", NTFY_DOWN="1"), [])
+        self.assertEqual(len(self.watch(DOWN="down")), 1)
         self.assertEqual(self.watch(NTFY_DOWN="1"), [])
         self.assertEqual(len(self.watch()), 1)
 
     def test_certificate_alerts_once_and_does_not_hide_an_outage(self):
-        self.assertEqual(self.watch(OLD_CERT="1"), ["high|Edge certificate problem|Expires within 14 days: auth home "])
+        self.assertEqual(self.watch(OLD_CERT="1"), ["high|Edge certificate problem|Expires within 14 days"])
         self.assertEqual(self.watch(OLD_CERT="1"), [])
-        self.assertEqual(len(self.watch(OLD_CERT="1", DOWN="auth")), 1)
+        self.assertEqual(len(self.watch(OLD_CERT="1", DOWN="down")), 1)
         self.assertEqual(len(self.watch()), 2)
 
     def restic(self, **env):
