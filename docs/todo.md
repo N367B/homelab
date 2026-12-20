@@ -7,7 +7,7 @@ Everything still to decide, design or build, from current work to distant goals.
 - [ ] Shut the ML350 down for real from Home Assistant and check that it ends powered off
 - [ ] Test Immich with a few throwaway photos, from the mobile app and over the VPN, and check that it comes back after a compute reboot
 - [ ] Check the first nightly backup that uses the new database dump script
-- [ ] Deploy the new disk curve and alerts of the ML350 fan agent, then check over a few hours at idle that the floor stays still (see [cooling.md](cooling.md#thresholds))
+- [ ] Deploy the new disk curve and alerts of the ML350 fan agent, then check over a few hours at idle that the floor stays still and drop the "not deployed yet" note in [alerts.md](alerts.md) (see [cooling.md](cooling.md#thresholds))
 
 ## Next
 
