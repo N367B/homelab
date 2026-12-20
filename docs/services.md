@@ -40,7 +40,7 @@ These services run 24/7 on the edge node and handle network ingress, identity, a
 | --- | --- | --- | --- | --- | --- |
 | Nextcloud | 8080 | `cloud.{{ homelab_domain }}` | Public | Native + SSO |
 | Paperless-ngx | 8000 | `docs.{{ homelab_domain }}` | Public | Authentik |
-| Immich | 2283 | `photos.{{ homelab_domain }}` | Public | Native + SSO | Code in [provision](../provision/README.md#immich), deployed for testing without real photos. LAN only and CPU only for now. The domain, SSO and machine learning on the RTX 3060 come later |
+| Immich | 2283 | `photos.{{ homelab_domain }}` | Internal (planned Public) | Native + SSO | Deployed for testing without real photos, CPU only for now. Caddy HTTPS (`private_only`) and the Authentik OIDC blueprint are implemented in the repo and waiting for deploy and Immich UI setup (see [identity.md](identity.md#immich-sso)). Container setup is in [provision](../provision/README.md#immich). Public exposure waits for backups, and GPU machine learning comes later |
 | Oikos | 3000 | `family.{{ homelab_domain }}` | Public | Authentik | Family planner |
 
 ## AI and Lab (Server 1 - ML350 Gen9)
