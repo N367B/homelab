@@ -64,7 +64,7 @@ compose-check: ## Parse all Docker Compose files with dummy values
 		docker compose --env-file /dev/null -f "$$f" config -q --no-env-resolution; \
 	done
 
-validate: test syntax tofu-check compose-check ## Run all offline checks (same as CI)
+validate: test syntax tofu-check compose-check ## Run the same checks as CI (needs pexpect and PyYAML for Python, tofu, docker and internet)
 
 ping: ## Check Ansible can reach the node(s)
 	cd $(ANSIBLE_DIR) && $(CFG) ansible $(LIMIT) -m ping
