@@ -1,0 +1,49 @@
+---
+# Holds the public hostnames of the edge, so keep it root only and out of --diff.
+- name: Install the edge watch script
+  ansible.builtin.template:
+    src: homelab-edge-watch.j2
+    dest: /usr/local/sbin/homelab-edge-watch
+    owner: root
+    group: root
+    mode: "0700"
+  diff: false
+
+- name: Render edge watch units
+  ansible.builtin.copy:
+    dest: "/etc/systemd/system/{{ item.name }}"
+    content: "{{ item.content }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - name: homelab-edge-watch.service
+      content: |
+        [Unit]
+        Description=Check the public edge services from outside
+        Wants=network-online.target
+        After=network-online.target ntfy.service
+        [Service]
+        Type=oneshot
+        StateDirectory=homelab-edge-watch
+        ExecStart=/usr/local/sbin/homelab-edge-watch
+    - name: homelab-edge-watch.timer
+      content: |
+        [Unit]
+        Description=Check the public edge services every 2 minutes
+        [Timer]
+        OnBootSec=2min
+        OnUnitActiveSec=2min
+        [Install]
+        WantedBy=timers.target
+  loop_control:
+    label: "{{ item.name }}"
+
+- name: Enable edge watch timer
+  ansible.builtin.systemd_service:
+    name: homelab-edge-watch.timer
+    enabled: true
+    state: started
+    daemon_reload: true
+  # The unit file is only written for real, so check mode cannot find it on a fresh host.
+  ignore_errors: "{{ ansible_check_mode }}"

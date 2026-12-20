@@ -8,6 +8,7 @@
     state: present
     update_cache: true
     cache_valid_time: 3600
+  when: monitoring_hardware | bool
 
 - name: Install notification scripts
   ansible.builtin.copy:
@@ -86,6 +87,7 @@
     group: root
     mode: "0644"
   notify: Restart smartd
+  when: monitoring_hardware | bool
 
 - name: Enable smartd and rasdaemon
   ansible.builtin.systemd_service:
@@ -95,6 +97,7 @@
   loop:
     - smartd
     - rasdaemon
+  when: monitoring_hardware | bool
   # Packages are only installed for real, so check mode cannot find a new service.
   ignore_errors: "{{ ansible_check_mode }}"
 
@@ -125,6 +128,7 @@
   loop_control:
     label: "{{ item.name }}"
   notify: Reload systemd
+  when: monitoring_hardware | bool
 
 - name: Enable EDAC check timer
   ansible.builtin.systemd_service:
@@ -132,6 +136,7 @@
     enabled: true
     state: started
     daemon_reload: true
+  when: monitoring_hardware | bool
   # The unit file is only written for real, so check mode cannot find it on a fresh host.
   ignore_errors: "{{ ansible_check_mode }}"
 

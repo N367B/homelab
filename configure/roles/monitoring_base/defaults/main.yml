@@ -10,5 +10,7 @@ smartd_nvme_temp_crit: 78
 # Checked once after each boot. Empty and false install nothing.
 boot_check_pools: []
 boot_check_nvidia: false
+# smartd, rasdaemon and the EDAC check. Off on a VM, which then only gets homelab-notify and the failure alerts.
+monitoring_hardware: true
 # Units that send a high priority alert through homelab-notify when they fail.
 notify_on_failure_units: [homelab-edac-check.service]

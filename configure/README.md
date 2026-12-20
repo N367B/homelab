@@ -42,7 +42,7 @@ Permanent alternative: make `/mnt/c` non-world-writable via `/etc/wsl.conf` (`[a
 | `roles/wireguard` | Stops the old WireGuard service of the edge. The VPN now runs as the `apps/edge/wg-easy` stack |
 | `roles/nut` | NUT reads the UPS over USB on the edge |
 | `roles/ml350_fans` | ML350 cooling through the modded iLO (see `docs/cooling.md`) |
-| `roles/monitoring_base` | smartd, rasdaemon, EDAC memory error check and the `homelab-notify` alert script, which ZED and failed units also use (see `docs/alerts.md`) |
+| `roles/monitoring_base` | smartd, rasdaemon, EDAC memory error check and the `homelab-notify` alert script, which ZED and failed units also use (see `docs/alerts.md`). `monitoring_hardware: false` leaves out the hardware checks on the VPS |
 | `roles/ilo_watch` | Edge timer that reads the iLO IML and alerts on new Critical or Caution entries |
 | `roles/zfs` | OpenZFS, [pool creation safeguards](../docs/storage.md), datasets, ARC cap, monthly scrubs, ZED. Compute only |
 | `roles/nvidia` | NVIDIA driver from Debian non-free and `nvtop` for interactive GPU monitoring. Compute only |
@@ -52,3 +52,4 @@ Permanent alternative: make `/mnt/c` non-world-writable via `/etc/wsl.conf` (`[a
 | `roles/cloud_vm` | Keeps cloud-init from undoing the hostname and SSH settings. VPS only |
 | `roles/caddy_native` | Caddy from its apt repository with automatic TLS for `caddy_sites`. VPS only |
 | `roles/ntfy_server` | ntfy from its apt repository with declarative accounts for the alerts. VPS only |
+| `roles/edge_watch` | Checks the public edge services and their certificates from outside and alerts (see `docs/alerts.md`). VPS only |

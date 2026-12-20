@@ -103,4 +103,5 @@ nut_upsmon_password: upsmon-loopback
 notify_on_failure_units:
   - homelab-edac-check.service
   - homelab-edge-restic.service
+  - homelab-edge-restic-check.service
   - ilo-iml-watch.service
