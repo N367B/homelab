@@ -52,6 +52,7 @@ These services run 24/7 on the edge node and handle network ingress, identity, a
 | Ollama | 11434 | `api.{{ homelab_domain }}` | Internal | - | Local LLM backend. Forward-auth breaks API clients anyway, so reach it over VPN |
 | LobeHub | 3210 | `chat.{{ homelab_domain }}` | Public | Authentik | Web UI for Ollama |
 | Incus UI | 8443 | `incus.{{ homelab_domain }}` | Internal | Authentik (OIDC) | Incus web UI and API. Authentik admins only, since every OIDC user is an Incus admin. Deployed |
+| Devbox (T3 Code) | - | - | Internal | T3 Connect / SSH | Headless T3 Code dev container at `10.10.20.20`. Configured in repo, not yet deployed. See [devbox.md](devbox.md) |
 | Dockge (Main) | 5001 | `compute.{{ homelab_domain }}` | Internal | Authentik | Manages Server 1 stacks |
 
 ## VPS (PulseHeberg)

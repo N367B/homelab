@@ -74,6 +74,16 @@ provision/prototype/connect -chdir=../immich/volumes import 'incus_storage_volum
 
 The database password is in `secrets/compute-immich.sops.env`. Postgres only reads it when it creates an empty database. Changing it later also needs an `ALTER USER` in Postgres.
 
+## Devbox
+
+Configured in the repository and not yet deployed. Hosts the T3 Code server and development tools on `compute`. Full setup, T3 Connect pairing, and the SOPS and SSH key model are in [docs/devbox.md](../docs/devbox.md).
+
+| Where | What it does |
+| --- | --- |
+| [`devbox/volumes`](devbox/volumes/main.tf) | Creates `devbox-home` on `fast` with `prevent_destroy = true` |
+| [`devbox`](devbox/main.tf) | Creates the container `devbox` at `10.10.20.20` and mounts `devbox-home` at `/home/noe` |
+| [`configure/roles/devbox`](../configure/roles/devbox/tasks/main.yml) | Installs development tools, Docker, SOPS, the `t3` CLI, and enables systemd lingering |
+
 ## Disposable storage test
 
 The [prototype](prototype/main.tf) creates the Incus project `lab-idmap`, an unprivileged Debian 13 container with a 6 GiB root disk and a separate 1 GiB custom volume on `fast`. It reuses the default profile and image cache. Docker runs inside the guest. The test publishes no ports and needs no GPU.

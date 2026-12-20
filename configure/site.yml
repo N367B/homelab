@@ -4,9 +4,9 @@
 # Drift detection (scheduled from the edge controller container):
 #   ansible-playbook site.yml --check --diff
 
-# App guests are disposable containers and get none of the host setup.
+# App and dev guests are disposable containers and get none of the host setup.
 - name: Baseline for all nodes
-  hosts: all:!app_guests
+  hosts: all:!app_guests:!dev_guests
   become: true
   roles:
     - baseline
@@ -87,6 +87,14 @@
     - docker_host
     - { role: docker_gpu, when: docker_gpu | default(false) }
     - compose_stacks
+
+# Created by OpenTofu first, see docs/devbox.md and provision/README.md.
+- name: Dev guests — T3 Code and development tools
+  hosts: dev_guests
+  become: true
+  roles:
+    - docker_host
+    - { role: devbox, tags: [devbox] }
 
 # First run with `make bootstrap LIMIT=vps`, see docs/vps.md.
 - name: VPS — public ntfy server

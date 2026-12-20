@@ -35,7 +35,8 @@ Permanent alternative: make `/mnt/c` non-world-writable via `/etc/wsl.conf` (`[a
 | `group_vars/` | Shared vars + per-group firewall ports |
 | `roles/baseline` | Hostname, packages, SSH hardening, nftables, zram, scrub timer, unattended-upgrades (with an optional schedule and automatic reboot), snapper on `/` where enabled |
 | `roles/network` | Static LAN address and optional IPv4 static routes (`lan_routes`) in `/etc/network/interfaces.d/lan` |
-| `roles/docker_host` | Docker engine + compose plugin from the official repo. Edge and the app containers on compute |
+| `roles/docker_host` | Docker engine + compose plugin from the official repo. Edge and containers on compute |
+| `roles/devbox` | Development packages, SOPS, the `t3` CLI and systemd lingering for the T3 Code container on compute (see `docs/devbox.md`) |
 | `roles/docker_gpu` | NVIDIA CDI tools, so Docker inside an Incus container can use the GPU. Only for guests with `docker_gpu: true` |
 | `roles/compose_stacks` | Deploys `apps/` stacks to `/opt/stacks/` with sops-rendered `.env` (decrypted on the controller) |
 | `roles/edge_backup` | Restic backups of the edge, local and offsite |

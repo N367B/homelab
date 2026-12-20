@@ -1,0 +1,31 @@
+---
+devbox_packages:
+  - age
+  - ansible
+  - btop
+  - build-essential
+  - ca-certificates
+  - curl
+  - fd-find
+  - fzf
+  - gh
+  - git
+  - gnupg
+  - htop
+  - jq
+  - libatomic1
+  - make
+  - micro
+  - nodejs
+  - npm
+  - openssh-client
+  - python3
+  - python3-debian
+  - python3-pip
+  - python3-venv
+  - ripgrep
+  - rsync
+  - tmux
+  - unzip
+
+devbox_t3_install_url: https://t3.codes/install.sh
