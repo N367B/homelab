@@ -40,7 +40,7 @@ This part is tested in a disposable project but not deployed yet. The live conta
 Immich uses the RTX 3060 for machine learning and for video transcoding. The card stays shared. Another container gets it with the same `gpu` device and `nvidia.*` settings as in [`main.tf`](immich/main.tf), and `docker_gpu: true` in its host vars.
 
 - Incus mounts the NVIDIA libraries of the host into the container each time it starts (`nvidia.runtime`). Nothing from the driver is installed in the container.
-- The [`docker_gpu`](../configure/roles/docker_gpu/tasks/main.yml) role installs the NVIDIA CDI tools. At each boot of the container they describe the mounted driver to Docker, before Docker starts.
+- The [`docker_gpu`](../configure/roles/docker_gpu/tasks/main.yml) role installs the NVIDIA CDI tools. At each boot of the container they describe the mounted driver to Docker, before Docker starts. Nothing updates them by itself yet. Run `sudo apt update && sudo apt upgrade` in the container, which updates Docker too.
 - The Compose stack uses the `-cuda` image and the official `hwaccel.ml.yml` and `hwaccel.transcoding.yml`. Replace both files with those of the new release before a major update.
 
 To deploy it, apply, restart the container and run Ansible. The change is made in place and leaves the volumes alone. The restart is required because the libraries are only mounted at start.
@@ -64,7 +64,7 @@ provision/prototype/connect -chdir=../immich apply
 make deploy LIMIT=immich
 ```
 
-After a driver update, reboot compute. Until then the new libraries do not match the loaded kernel module. A running container should keep working with the old ones, but it may not start again before the reboot. If the GPU is missing after a boot, Immich does not start at all. `homelab-boot-check` reports that case.
+After a driver update, reboot compute before restarting the container. A running container should keep its old libraries, even across a restart of Docker. Restarting the container itself mounts the new ones, which do not match the kernel module until the reboot, and it may not start. If the GPU is missing after a boot, Immich does not start at all. `homelab-boot-check` reports that case.
 
 ### State and password
 
