@@ -231,7 +231,7 @@ The host is rebuilt from git (preseed, `make bootstrap`, `make deploy`), so the 
 - Tier 2. Photos and personal archives go to the planned USB disk on the compute node. Offsite only for a chosen subset, once real sizes are known.
 - Tier 3. Media and model weights stay out of every backup.
 - Incus volume snapshots give fast rollback on `fast` and `bulk`, but they are not a backup.
-- The nightly shutdown of the compute node is planned but not automated yet, the node stays on until someone turns it off from Home Assistant. Once the shutdown exists, the backup runs in the evening before it (see [backup.md](backup.md#backup-window-vs-night-shutdown)). Until then any fixed time works.
+- The compute node runs on demand, so its backup runs once a day while it is on and catches up after boot (planned, see [backup.md](backup.md#backup-window-when-compute-is-off)).
 
 ### VPS
 

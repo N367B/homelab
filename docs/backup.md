@@ -58,12 +58,11 @@ Definition: Massive datasets that can be reacquired from the internet
   - Protected solely by the ZFS RAIDZ2 array parity (survives two simultaneous drive failures)
   - Excluded from all local and cloud backup routines to save space and compute overhead
 
-## Backup Window vs. Night Shutdown
+## Backup Window When Compute Is Off
 
-Server 1 is meant to power down at night (schedule planned), so "nightly" backups cannot literally run overnight on it.
+Server 1 runs on demand, so no fixed hour is safe for its backups.
 
-- Server 1 backup window: in the evening, as the last scheduled job before the nightly shutdown.
-- Fallback: if the evening run was missed, the edge node can power Server 1 on through its iLO (WoL does not work on its NIC, see `network.md`), run the backup, then shut it back down.
+- Server 1 backup window (planned): once a day while it is on, with a timer that catches up after boot when a run was missed. A server that stays off has nothing new to back up.
 - Server 2 (edge) is 24/7, so its small Tier 1 backup (configs, Authentik dump) can run overnight as usual.
 
 ## Backup Tooling Model

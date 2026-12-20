@@ -6,7 +6,7 @@
 
 ### Server 1: HP ProLiant ML350 Gen9
 
-- Role: Main Server (meant to be off when unused, overnight schedule planned)
+- Role: Main Server (on demand, off when unused)
 - CPUs: 2 x Intel Xeon E5-2690 v4
 - RAM: 256GB (8 x 32GB) DDR4 ECC at 2400MHz
   - max 2600MHz, but limited by CPU support

@@ -27,7 +27,7 @@ Everything still to decide, design or build, from current work to distant goals.
 - [ ] Set Docker address pools inside the Incus containers
 - [ ] Standardize the user and group IDs of the containers on the edge and inside the guests, so file ownership stays predictable across Docker and restores. Incus already handles the mapping between host and guest
 - [ ] Choose a management UI for the compose stacks, such as Dockge (see [services.md](services.md))
-- [ ] Power schedule for compute. The on and off times and the trigger are missing. The evening backup runs before the shutdown
+- [ ] Power schedule for compute, only if other people use it one day and noise or power still matter (see [direction.md](direction.md)). Until then it is turned on and off by hand
 - [ ] Clean shutdown of compute below 30 % UPS battery, with compute as a NUT client and a NUT admin account for the beeper and battery tests. Start with a battery test (see [ups.md](ups.md))
 - [ ] Gluetun kill switch health check for qBittorrent
 - [ ] k3s or k8s in a testing workspace, to learn and not for production

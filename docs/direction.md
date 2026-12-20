@@ -6,7 +6,14 @@ Working page for the review started in December 2026. It keeps the decisions and
 
 | Date | Decision | Why |
 | --- | --- | --- |
-| | None yet | |
+| 2026-12-20 | The lab is a playground first. Replacing a commercial service is welcome when the self-hosted one is better, but it is not a goal | Google Photos, for example, stays next to Immich. A Netflix replacement is more likely |
+| 2026-12-20 | One user for now. Family and friends may come later, as a convenience and with nothing critical for them | No need to design for uptime or support today |
+| 2026-12-20 | Compute runs on demand. It is turned on and off by hand, with no schedule | The noise that started this is mostly solved by the fan work and the new place of the server. A schedule only makes sense later, if other people use it and noise or power still matter |
+| 2026-12-20 | Custom code is fine when the problem needs it, as long as it stays simple and easy to maintain | Writing it is cheap today. Keeping it understandable is the real cost |
+| 2026-12-20 | The lab must run for months without attention | Time comes in bursts, with long evenings and then three months of nothing |
+| 2026-12-20 | No fixed budget. Upgrades are decided one by one | Power cost is secondary, see below |
+
+Compute drew 147 W on average over the 9 hours it was on from 19 to 20 December 2026. At an assumed 0.20 € per kWh that is about 0.70 € a day or 21 € a month when it never stops, and about 7 € a month at 8 hours a day.
 
 ## Already settled before this review
 
@@ -18,12 +25,12 @@ Working page for the review started in December 2026. It keeps the decisions and
 
 ## Subjects
 
-Discussed in this order, since each one feeds the next. Nothing here is started.
+Discussed in this order, since each one feeds the next.
 
 | # | Subject | Expected result | State |
 | --- | --- | --- | --- |
-| 1 | Purpose. For whom, for what, and what is refused | A few rules that settle later choices | Discussing |
-| 2 | Review of the code, the docs and past choices. Simplicity, upkeep, consistency, room to grow | A list of what to keep, simplify or remove | To do |
+| 1 | Purpose. For whom, for what, and what is refused | A few rules that settle later choices | Settled, see above |
+| 2 | Review of the code, the docs and past choices. Simplicity, upkeep, consistency, room to grow | A list of what to keep, simplify or remove | Started |
 | 3 | Work with AI agents. `AGENTS.md`, the devbox, reviews, who may deploy | One light workflow, with more care only for risky changes | To do |
 | 4 | Data and backup | Where each kind of data lives, what may be lost, and a budget | To do |
 | 5 | Apps. Sort the GitHub stars and the list in [services.md](services.md) | Yes, maybe or no for each, and a standard way to add one | To do |
@@ -32,8 +39,7 @@ Discussed in this order, since each one feeds the next. Nothing here is started.
 
 ## Open questions
 
-- The README says the lab runs family services, and those apps are planned on compute. Compute is also meant to be off when unused. Either it stays on, or these apps accept being away, or the essential ones move.
-- Who else will rely on the lab, and who can help when something breaks and nobody is home?
-- How much money and time per month is fine once things are in place?
-- Dedicated router, VLANs and IPv6 have been in the TODO for a long time. Keep or drop?
-- The fan control, power and iLO roles of the ML350 are about a third of the Ansible code. Is that worth its upkeep?
+- With Google Photos kept as the original, may real photos go into Immich before its backup works?
+- Compute can be off for weeks. Backups, updates and alerts must catch up when it starts and stay quiet while it is off. The review checks how far that is true.
+- A move is likely. The lab depends on the Freebox for its subnet, port forwarding and second DNS. What has to change with another router, provider or a shared public address?
+- Dedicated router, VLANs and IPv6 have been in the TODO for a long time. Keep them for after the move, or drop them?
