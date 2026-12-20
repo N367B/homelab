@@ -1,6 +1,6 @@
 # VPN and Remote Access
 
-Status: wg-easy is deployed and has replaced the plain WireGuard service of the edge. No device is added yet, so remote access does not work until step 2 of [Moving from the old server](#moving-from-the-old-server).
+Status: wg-easy is deployed and has replaced the plain WireGuard service of the edge. Remote access works from the phone over 5G (2026-12-20).
 
 | What | Value |
 | --- | --- |
@@ -53,7 +53,7 @@ The `INIT_*` values in `compose.yaml` only count on the first start, while the v
 
 ## Authentik login
 
-Status is implemented in the repo and not deployed yet.
+Deployed, and the local account `noe` is linked to Authentik (2026-12-20). The steps below are kept for a rebuild.
 
 wg-easy uses generic OIDC (`OAUTH_PROVIDERS=oidc`) against Authentik. The provider and application live in `apps/edge/authentik/wg-easy-blueprint.yaml.j2` as a confidential client (`client_id` set to `wg-easy`, `RS256` signing key, strict callbacks `/api/auth/oidc/callback` and `/api/auth/oidc/link`, and a policy binding limited to `authentik Admins`). Every wg-easy user is an admin who can create VPN access, so non-admin Authentik users are refused at the provider and auto registration stays off. The client secret is stored encrypted in both `secrets/edge-authentik.sops.env` (`WG_EASY_OAUTH_CLIENT_SECRET`) and `secrets/edge-wg-easy.sops.env` (`OAUTH_OIDC_CLIENT_SECRET`).
 

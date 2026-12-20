@@ -4,13 +4,13 @@ Everything still to decide, design or build, from current work to distant goals.
 
 ## In progress
 
-- [ ] Test Immich with a few throwaway photos, from the mobile app and over the VPN
-- [ ] Deploy the OAuth and NVENC settings of Immich, then test the login with Authentik on the web and in the app (see [identity.md](identity.md#immich-sso))
-- [ ] Add the phone and the PC in wg-easy and test both at home and away (steps in [vpn.md](vpn.md#moving-from-the-old-server))
+- [ ] Test Immich with a few throwaway photos over the VPN, and the login with Authentik in the mobile app
+- [ ] Check that Immich really encodes a video on the GPU, with `nvidia-smi` on compute
+- [ ] Add the PC in wg-easy. The phone works over 5G (steps in [vpn.md](vpn.md#add-a-device))
 - [ ] Delete the old `AAAA` record of the apex in Cloudflare
 - [ ] Once wg-easy has worked for a week, remove the `wireguard` role, `secrets/edge-wireguard.sops.yaml`, and `/etc/wireguard` with the `wg-quick@wg0` drop-in on the edge
-- [ ] Check over a few hours at idle that the new disk curve keeps the fan floor still (see [cooling.md](cooling.md#thresholds))
 - [ ] Check the first automatic update of the edge, with its snapper snapshots, the Docker packages and the order after the nightly backup
+- [ ] Fix the Proton Pass autofill on the Authentik login page in desktop browsers. It works on the phone
 
 ## Next
 

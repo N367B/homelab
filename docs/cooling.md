@@ -81,6 +81,8 @@ The disk curve starts inside the idle range on purpose. After a few hours at idl
 
 The tests replay this on a disk model fitted to the SMART history and the agent journal. At a 21 °C inlet the floor settles at 26 with the disk around 48 °C, close to the old average of 25. Simulated loads peak within 0.3 °C of the old curve. The floor stays still in the model up to an inlet of about 24 °C. From 25 °C, or under a long disk load, the disk reaches 51 °C and the floor can move again on the steep part.
 
+Measured on 2026-12-20 over the first four hours, the disk stayed between 48 and 50 °C and the floor changed five times, between 28 and 32.
+
 ## Setup
 
 The iLO account `fanctl` has no privileges. Its SSH key and password are in `secrets/ilo-fans.sops.yaml`. To recreate it after an iLO reset to factory defaults:

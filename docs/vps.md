@@ -26,7 +26,7 @@ Anonymous users can neither read nor write (`auth-default-access: deny-all`). Ac
 
 | Account | Access | Used by |
 | --- | --- | --- |
-| `homelab` | write-only on `homelab-alerts`, with an access token | `homelab-notify` on the edge and the compute node, and on the VPS once deployed |
+| `homelab` | write-only on `homelab-alerts`, with an access token | `homelab-notify` on the edge, the compute node and the VPS |
 | `phone` | read-only on `homelab-alerts`, with a password | the ntfy app on the phone, or the web app |
 
 The secrets live in two files.
