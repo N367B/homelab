@@ -98,6 +98,8 @@
   loop:
     - homelab-edge-restic.service
     - homelab-edge-restic.timer
+    - homelab-edge-restic-check.service
+    - homelab-edge-restic-check.timer
   notify: Reload systemd
 
 - name: Install edge restic backup runner
@@ -108,9 +110,24 @@
     group: root
     mode: "0750"
 
-- name: Enable edge restic timer
+# Holds the offsite repository URL, so keep it root only and out of --diff.
+- name: Install edge restic check
+  ansible.builtin.template:
+    src: homelab-edge-restic-check.j2
+    dest: /usr/local/sbin/homelab-edge-restic-check
+    owner: root
+    group: root
+    mode: "0700"
+  diff: false
+
+- name: Enable edge restic timers
   ansible.builtin.systemd_service:
-    name: homelab-edge-restic.timer
+    name: "{{ item }}"
     enabled: true
     state: started
     daemon_reload: true
+  loop:
+    - homelab-edge-restic.timer
+    - homelab-edge-restic-check.timer
+  # The unit files are only written for real, so check mode cannot find a new one.
+  ignore_errors: "{{ ansible_check_mode }}"

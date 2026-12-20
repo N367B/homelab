@@ -19,6 +19,7 @@
       community.sops.load_vars:
         file: "{{ playbook_dir }}/../secrets/environment.sops.yaml"
       no_log: true
+      tags: [always]
     # Optional. Without it, alerts stay in the journal.
     - name: Load the ntfy topic
       community.sops.load_vars:
@@ -34,7 +35,7 @@
     - docker_host
     - compose_stacks
     - { role: compute_power, tags: [compute_power] }
-    - edge_backup
+    - { role: edge_backup, tags: [edge_backup] }
     - wireguard
     - { role: nut, tags: [nut] }
     - { role: ml350_fans, tags: [fans] }
@@ -83,6 +84,12 @@
   hosts: vps_nodes
   become: true
   pre_tasks:
+    # homelab_domain for edge_watch.
+    - name: Load VPS sensitive vars
+      community.sops.load_vars:
+        file: "{{ playbook_dir }}/../secrets/environment.sops.yaml"
+      no_log: true
+      tags: [always]
     # Required here. The URL, topic and publisher token are shared with the alert senders.
     - name: Load the ntfy settings
       community.sops.load_vars:
@@ -98,3 +105,6 @@
     - { role: cloud_vm, tags: [cloud] }
     - { role: caddy_native, tags: [caddy] }
     - { role: ntfy_server, tags: [ntfy] }
+    # Over loopback, so alerts do not need Caddy or DNS.
+    - { role: monitoring_base, notify_ntfy_url: "http://{{ ntfy_listen_http }}", tags: [monitoring] }
+    - { role: edge_watch, tags: [monitoring] }

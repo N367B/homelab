@@ -1,0 +1,9 @@
+[Unit]
+Description=Check the homelab edge restic backups every day
+
+# Not persistent. A catch-up run after a boot would race the catch-up backup.
+[Timer]
+OnCalendar=*-*-* 07:00:00
+
+[Install]
+WantedBy=timers.target

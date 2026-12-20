@@ -26,7 +26,7 @@ Anonymous users can neither read nor write (`auth-default-access: deny-all`). Ac
 
 | Account | Access | Used by |
 | --- | --- | --- |
-| `homelab` | write-only on `homelab-alerts`, with an access token | `homelab-notify` on the edge and the compute node |
+| `homelab` | write-only on `homelab-alerts`, with an access token | `homelab-notify` on the edge and the compute node, and on the VPS once deployed |
 | `phone` | read-only on `homelab-alerts`, with a password | the ntfy app on the phone, or the web app |
 
 The secrets live in two files.
@@ -88,5 +88,6 @@ The edge and the compute node publish through `homelab-notify` with the settings
 
 ## Not implemented
 
-- The external check of the edge, a WireGuard fallback and a second DNS resolver are planned (see [todo.md](todo.md)). The check can sit behind the same Caddy.
-- The VPS does not run `monitoring_base` and sends no alerts about itself.
+- The external check of the edge is in git but not deployed yet (see [alerts.md](alerts.md#edge-check-from-the-vps)). It brings `monitoring_base` without its hardware checks.
+- A WireGuard fallback and a second DNS resolver are planned (see [todo.md](todo.md)).
+- Nothing alerts when the VPS itself is down.

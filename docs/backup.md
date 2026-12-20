@@ -131,6 +131,8 @@ sudo restic -r /var/backups/restic/edge --password-file /root/.config/restic/edg
 sudo restic -r /var/backups/restic/edge --password-file /root/.config/restic/edge-password ls latest
 ```
 
+`homelab-edge-restic-check.timer` is in git but not deployed yet. Every day at 07:00 it alerts when the last backup in either repository is over 26 hours old. On Sundays it also runs `restic check` and reads 5% of the data, about 36 MB of OVH traffic at the size of December 2026. A backup started by hand during the day can delay the age alert by one day.
+
 This local repository protects against bad deploys, accidental deletion, and simple rollback needs. It does not protect against edge disk loss or fire/theft, which the offsite repository below covers.
 
 ## Offsite Backup Direction

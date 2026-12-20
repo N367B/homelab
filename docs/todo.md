@@ -11,8 +11,8 @@ Everything still to decide, design or build, from current work to distant goals.
 ## Next
 
 - [ ] Stop the fan floor from flipping at idle. On 2026-12-19 the hottest disk moved between 48 and 49 °C and the floor between 16 and 40 about every 16 minutes. Adjust the disk curve in `ml350_fans`
-- [ ] Check the edge from the VPS (Uptime Kuma or similar), its public services and their certificates included, and alert through ntfy. Nothing reports a dead edge today
-- [ ] Alert when the latest Restic snapshot is too old, and run `restic check` every week (see [recovery.md](recovery.md))
+- [ ] Deploy the check of the edge from the VPS and test it (see [alerts.md](alerts.md#edge-check-from-the-vps)). It is in git, but nothing reports a dead edge until then
+- [ ] Deploy the daily backup age alert and the weekly `restic check`, both in git (see [backup.md](backup.md#edge-backup-current-implementation))
 - [ ] Send the `[crit]` lines and iLO failures of the ML350 fan agent through `homelab-notify`
 - [ ] Update the edge automatically like compute. It needs the Docker repository in `unattended_upgrades_extra_origins`, `snapper_root`, and a reboot after the nightly backup with a notification. Until then Docker packages wait for a manual upgrade
 - [ ] Move AdGuard to v1.0.2 with its approval box in [Renovate issue #1](https://github.com/N367B/homelab/issues/1). Leave the Postgres box alone (see [apps/README.md](../apps/README.md))
@@ -70,7 +70,7 @@ Everything still to decide, design or build, from current work to distant goals.
 
 - [ ] Metrics stack (Prometheus and Grafana, Beszel or Netdata)
 - [ ] Log stack (Loki, journald only or Vector)
-- [ ] Remaining alerts for UPS battery, host down, service down, certificate expiry and compute backups
+- [ ] Remaining alerts for UPS battery, compute or VPS down, and compute backups
 - [ ] SNMP card for the UPS, so its monitoring does not depend on the edge
 
 ## Operations and repo

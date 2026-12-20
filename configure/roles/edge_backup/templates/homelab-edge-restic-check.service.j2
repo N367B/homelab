@@ -1,0 +1,11 @@
+[Unit]
+Description=Check the age and integrity of the homelab edge restic backups
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+Nice=19
+Environment=HOME=/root
+Environment=XDG_CACHE_HOME=/root/.cache
+ExecStart=/usr/local/sbin/homelab-edge-restic-check

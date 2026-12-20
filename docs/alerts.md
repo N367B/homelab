@@ -1,10 +1,10 @@
 # Alerts
 
-Every alert goes through one script, `/usr/local/sbin/homelab-notify <priority> <title> <message>`, installed on both nodes by the `monitoring_base` role. It always writes the alert to the journal (`journalctl -t homelab-notify`). When a topic is configured it also publishes it to ntfy with the given priority.
+Every alert goes through one script, `/usr/local/sbin/homelab-notify <priority> <title> <message>`, installed on both nodes and the VPS by the `monitoring_base` role. It always writes the alert to the journal (`journalctl -t homelab-notify`). When a topic is configured it also publishes it to ntfy with the given priority.
 
 ## Status
 
-The destination is the self-hosted ntfy on the VPS (see [vps.md](vps.md)). `secrets/notify.sops.yaml` holds its URL, topic and publisher token. Both nodes are deployed with it and publish to ntfy. On a rebuild, deploy the VPS before the nodes. Otherwise each alert retries a server that does not answer yet and logs a delivery failure.
+The destination is the self-hosted ntfy on the VPS (see [vps.md](vps.md)). `secrets/notify.sops.yaml` holds its URL, topic and publisher token. Both nodes are deployed with it and publish to ntfy. The edge check from the VPS and the daily backup check are in git but not deployed yet. On a rebuild, deploy the VPS before the nodes. Otherwise each alert retries a server that does not answer yet and logs a delivery failure.
 
 ## Sources
 
@@ -15,15 +15,27 @@ The destination is the self-hosted ntfy on the VPS (see [vps.md](vps.md)). `secr
 | SMART health, attributes, self-tests and temperature | both | high | smartd calls `homelab-smartd-notify` |
 | EDAC memory error counters | both | high | `homelab-edac-check`, every 10 minutes |
 | iLO IML entries (memory, MCE, resets seen by the iLO) | edge, for the ML350 | urgent for Critical, high for Caution | `ilo-iml-watch`, every 10 minutes |
-| A failed timer job: EDAC check, edge Restic backup, IML watch | per `notify_on_failure_units` | high | systemd `OnFailure=homelab-notify-failure@<unit>` |
+| A failed timer job: EDAC check, edge Restic backup, weekly `restic check`, IML watch, edge check | per `notify_on_failure_units` | high | systemd `OnFailure=homelab-notify-failure@<unit>` |
+| `auth.` or `home.` not answering, or a certificate that expires within 14 days (not deployed yet) | vps | urgent for an outage, high for a certificate, default when it is back | `homelab-edge-watch`, every 2 minutes |
+| Last edge backup over 26 hours old, local or OVH (not deployed yet) | edge | high | `homelab-edge-restic-check`, daily at 07:00 |
 
 Not covered yet:
 
 - The ML350 fan agent logs `[crit]` and iLO errors to its own journal only.
 - The UPS (NUT) has no notify command. Its alarm is always on and accepted (see [ups.md](ups.md)).
-- A host that is down cannot report itself. That needs an outside check, for example from the VPS.
+- Nothing watches the VPS. If it or its ntfy is down, no alert arrives from any host.
+- A compute node that is down.
 
 To alert on another failing unit, add it to `notify_on_failure_units` for its host group.
+
+## Edge check from the VPS
+
+The `edge_watch` role is a short script and a timer, so the VPS needs no Docker and no database as it would with Uptime Kuma. It connects over IPv4 only, because the public AAAA record does not answer.
+
+- An outage counts once every look has failed for five minutes. A Docker upgrade followed by a reboot stays quiet, and a real outage is reported after 5 to 10 minutes.
+- One alert covers the whole outage. A second service that fails later is not announced, and the message that the edge is back comes when both answer.
+- The VPS stays quiet when it cannot reach the internet itself.
+- An alert that ntfy did not accept is retried on the next run. The two flag files in `/var/lib/homelab-edge-watch` remember what was sent.
 
 ## Configuration
 
@@ -31,7 +43,7 @@ The settings live in `/etc/homelab-notify.conf`, root only, rendered from these 
 
 | Variable | Default | Source |
 | --- | --- | --- |
-| `notify_ntfy_url` | `https://ntfy.sh` | `secrets/notify.sops.yaml`, set to the VPS server |
+| `notify_ntfy_url` | `https://ntfy.sh` | `secrets/notify.sops.yaml`, set to the VPS server. The VPS itself publishes over loopback (`site.yml`) |
 | `notify_ntfy_topic` | empty, journal only | `secrets/notify.sops.yaml` |
 | `notify_ntfy_token` | empty | `secrets/notify.sops.yaml`, the write-only token of the `homelab` account |
 
@@ -57,10 +69,12 @@ After a deploy with a topic, send one test per host and check that it arrives on
 ```sh
 ssh compute 'sudo homelab-notify default "Test" "Alert path works"'
 ssh edge 'sudo homelab-notify default "Test" "Alert path works"'
+ssh vps 'sudo homelab-notify default "Test" "Alert path works"'
 ```
 
 The offline tests run without any network access beyond localhost:
 
 ```sh
 python3 configure/roles/monitoring_base/tests/test_notify.py
+python3 configure/roles/edge_watch/tests/test_edge_alerts.py
 ```

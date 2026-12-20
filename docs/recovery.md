@@ -172,10 +172,10 @@ Both copies restore and the Authentik dump loads. What has not been tested is a 
 
 ## Gaps found during the drill
 
-None of these were changed. They are proposals.
+The first two have a fix in git that is not deployed yet (see [backup.md](backup.md#edge-backup-current-implementation)). The others are proposals.
 
-- Nothing checks repository integrity. A weekly `restic check --read-data-subset=5%` on both repositories would catch damaged packs before a restore needs them.
-- A backup that silently stops running sends no alert. `OnFailure` only fires when the unit runs and fails. A daily check on the age of the latest snapshot would cover a stopped timer or a full disk.
+- Nothing checks repository integrity. The new weekly `restic check --read-data-subset=5%` on both repositories should catch damaged packs before a restore needs them.
+- A backup that silently stops running sends no alert. `OnFailure` only fires when the unit runs and fails. The new daily check on the age of the latest snapshot covers a stopped timer or a full disk.
 - The offsite run only starts when the local run succeeds, because the unit runs its steps in sequence. A broken local repository therefore also stops the offsite copy.
 - Recovery depends on the age key. Its copies are the admin workstation, Proton Pass and the paper backup. No host holds one.
 - An old, unused Docker volume `adguard_adguard_conf` from June 2026 is still on the edge. It is not backed up and not mounted. Remove it once confirmed unused.
@@ -200,4 +200,4 @@ Nothing on the VPS needs a backup today. It is rebuilt from git and SOPS in a fe
 - The message cache only keeps 72 hours of alerts.
 - Caddy gets a new certificate on its own, well within the Let's Encrypt limits.
 
-Take a provider snapshot before a risky change. Revisit this when the VPS gets state of its own, such as an uptime checker history.
+Take a provider snapshot before a risky change. Revisit this when the VPS gets state of its own. The flag files of the edge check do not count, they come back by themselves.
