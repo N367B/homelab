@@ -10,8 +10,8 @@ services:
       - INIT_ENABLED=true
       - INIT_USERNAME=noe
       # Rendered at deploy time: sops decrypt secrets/edge-wg-easy.sops.env > .env
-      - INIT_PASSWORD=${INIT_PASSWORD}
-      - INIT_HOST=vpn.${HOMELAB_DOMAIN}
+      - INIT_PASSWORD=${INIT_PASSWORD:?}
+      - INIT_HOST=vpn.${HOMELAB_DOMAIN:?}
       - INIT_PORT=51820
       - INIT_DNS=192.168.7.10
       - INIT_IPV4_CIDR=10.99.0.0/24
@@ -37,7 +37,7 @@ networks:
   wg:
     ipam:
       config:
-        # Inside the edge zone 10.99.0.0/16, which the edge firewall accepts for DNS and SSH. The upstream 10.42.42.0/24 would be blocked there.
+        # Part of the edge zone (docs/network.md). The edge firewall accepts DNS and SSH from 10.99.1.2 only.
         - subnet: 10.99.1.0/24
 
 volumes:

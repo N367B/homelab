@@ -40,7 +40,7 @@ Open the web UI from home, or run `ssh edge docker exec wg-easy wg show`. Both s
 
 ## How it works
 
-The container has its own network, `10.99.1.0/24`, and the address `10.99.1.2` on it. It hides the devices behind that address, and Docker hides the container behind the edge, so the LAN and compute see `192.168.7.10` and need no route back. The edge itself sees `10.99.1.2`, which is why its firewall accepts DNS and SSH from `10.99.0.0/16`. Docker publishes the port and forwards the traffic, so `DOCKER-USER` needs no rule.
+The container has its own network, `10.99.1.0/24`, and the address `10.99.1.2` on it. It hides the devices behind that address, and Docker hides the container behind the edge, so the LAN and compute see `192.168.7.10` and need no route back. The edge itself sees `10.99.1.2`, which is why its firewall accepts DNS and SSH from that address. Docker publishes the port and forwards the traffic, so `DOCKER-USER` needs no rule.
 
 The endpoint has its own name for two reasons.
 
@@ -57,7 +57,7 @@ wg-easy stores the private key of the server and of every device in a SQLite fil
 
 The nightly Restic backup copies the volume, locally and to OVH, both encrypted. A restore follows [recovery.md](recovery.md).
 
-To change the password, use the web UI or `ssh -t edge docker exec -it wg-easy cli db:admin:reset`, then update the SOPS file so it stays a useful reminder.
+To change the password, use the web UI or `ssh -t edge docker exec -it wg-easy cli db:admin:reset`, then update the SOPS file so it stays a useful reminder. The first password also stays readable in the container settings for root on the edge, who can read the keys anyway.
 
 ## Moving from the old server
 
@@ -66,8 +66,9 @@ The two old peers (`phone` and `omnibook`) cannot be moved. wg-easy needs their 
 Do this from home, since the deploy cuts the VPN. It is back once the wg-easy image is downloaded and started.
 
 1. Run `make deploy LIMIT=edge`. The `wireguard` role stops `wg-quick@wg0` to free the port, then the stack starts.
-2. Open the web UI and add the phone and the PC. Delete the old tunnel in their WireGuard apps.
-3. Turn Wi-Fi off on the phone and open `http://10.10.20.10:2283` (compute must be on), then `https://wg.{{ homelab_domain }}`. Check the handshake in the web UI.
+2. Open the web UI and add the phone and the PC. Turn the old tunnel off in their WireGuard apps but keep it for now.
+3. Turn Wi-Fi off on the phone, turn the new tunnel on and open `http://10.10.20.10:2283` (compute must be on), then `https://wg.{{ homelab_domain }}`. Check the handshake in the web UI. Test the PC the same way from a phone hotspot.
+4. Delete the old tunnels once both devices work.
 
 To go back, the old config is still in `/etc/wireguard` on the edge and the old profiles still match it.
 

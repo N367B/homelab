@@ -31,9 +31,9 @@
     - { role: network, tags: [network] }
     # Removes the old host package. Unbound itself is a compose stack.
     - unbound
+    - docker_host
     # Frees the VPN port before compose_stacks starts wg-easy.
     - wireguard
-    - docker_host
     - compose_stacks
     - { role: compute_power, tags: [compute_power] }
     - edge_backup

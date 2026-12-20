@@ -1,15 +1,15 @@
 ---
 # Open to everyone: ingress (80/443 + 443/udp HTTP/3) and WireGuard (51820/udp).
-# SSH and DNS answer the LAN, the routed lab subnets, the edge zone (VPN devices arrive from 10.99.1.2, the wg-easy container) and IPv6 link-local only,
+# SSH and DNS answer the LAN, the routed lab subnets, the VPN (its devices arrive from 10.99.1.2, the wg-easy container) and IPv6 link-local only,
 # so a global IPv6 address never exposes them if the ISP-side filter is off.
 # Raw app ports stay closed. Host-networked apps are reached by Caddy over loopback.
 firewall_open_tcp: [80, 443]
 firewall_open_udp: [443, 51820]
 firewall_allow_tcp:
-  - { port: 22, sources: ["192.168.7.0/24", "10.10.0.0/16", "10.99.0.0/16"], sources6: ["fe80::/10"] }
-  - { port: 53, sources: ["192.168.7.0/24", "10.10.0.0/16", "10.99.0.0/16"], sources6: ["fe80::/10"] }
+  - { port: 22, sources: ["192.168.7.0/24", "10.10.0.0/16", "10.99.0.0/24", "10.99.1.2/32"], sources6: ["fe80::/10"] }
+  - { port: 53, sources: ["192.168.7.0/24", "10.10.0.0/16", "10.99.0.0/24", "10.99.1.2/32"], sources6: ["fe80::/10"] }
 firewall_allow_udp:
-  - { port: 53, sources: ["192.168.7.0/24", "10.10.0.0/16", "10.99.0.0/16"], sources6: ["fe80::/10"] }
+  - { port: 53, sources: ["192.168.7.0/24", "10.10.0.0/16", "10.99.0.0/24", "10.99.1.2/32"], sources6: ["fe80::/10"] }
 
 # LAN interface, written by the network role. See docs/network.md.
 lan_interface: enp4s0
@@ -30,6 +30,11 @@ compose_networks:
 
 # Compose stacks deployed by the compose_stacks role. `secret` is optional and points to a file under secrets/, decrypted on the controller and rendered to the stack's .env at deploy time. The age key never reaches the node.
 compose_stacks:
+  # First, because the wireguard role has just stopped the old VPN.
+  - name: wg-easy
+    path: edge/wg-easy
+    secret: edge-wg-easy.sops.env
+    wait: true
   - name: caddy
     path: edge/caddy
     secret: edge-caddy.sops.env
@@ -62,9 +67,6 @@ compose_stacks:
     restart_on_config_change: false
   - name: homeassistant
     path: edge/homeassistant
-  - name: wg-easy
-    path: edge/wg-easy
-    secret: edge-wg-easy.sops.env
 
 edge_restic_repo: /var/backups/restic/edge
 edge_restic_password_file: /root/.config/restic/edge-password
