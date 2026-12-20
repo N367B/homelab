@@ -4,24 +4,25 @@ Everything still to decide, design or build, from current work to distant goals.
 
 ## In progress
 
-- [ ] Shut the ML350 down for real from Home Assistant and check that it ends powered off
-- [ ] Test Immich with a few throwaway photos, from the mobile app and over the VPN, and check that it comes back after a compute reboot
-- [ ] Check the first nightly backup that uses the new database dump script
+- [ ] Test Immich with a few throwaway photos, from the mobile app and over the VPN
+- [ ] Turn on OAuth (see [identity.md](identity.md#immich-sso)) and NVENC (see [provision](../provision/README.md#gpu)) in the Immich admin page, then test the login on the web and in the app
+- [ ] Add the phone and the PC in wg-easy and test both at home and away (steps in [vpn.md](vpn.md#moving-from-the-old-server))
+- [ ] Delete the old `AAAA` record of the apex in Cloudflare
+- [ ] Once wg-easy has worked for a week, remove the `wireguard` role, `secrets/edge-wireguard.sops.yaml`, and `/etc/wireguard` with the `wg-quick@wg0` drop-in on the edge
+- [ ] Check over a few hours at idle that the new disk curve keeps the fan floor still (see [cooling.md](cooling.md#thresholds))
+- [ ] Check the first automatic update of the edge, with its snapper snapshots, the Docker packages and the order after the nightly backup
 
 ## Next
 
-- [ ] Stop the fan floor from flipping at idle. On 2026-12-19 the hottest disk moved between 48 and 49 °C and the floor between 16 and 40 about every 16 minutes. Adjust the disk curve in `ml350_fans`
-- [ ] Check the edge from the VPS (Uptime Kuma or similar), its public services and their certificates included, and alert through ntfy. Nothing reports a dead edge today
-- [ ] Alert when the latest Restic snapshot is too old, and run `restic check` every week (see [recovery.md](recovery.md))
-- [ ] Send the `[crit]` lines and iLO failures of the ML350 fan agent through `homelab-notify`
-- [ ] Update the edge automatically like compute. It needs the Docker repository in `unattended_upgrades_extra_origins`, `snapper_root`, and a reboot after the nightly backup with a notification. Until then Docker packages wait for a manual upgrade
 - [ ] Move AdGuard to v1.0.2 with its approval box in [Renovate issue #1](https://github.com/N367B/homelab/issues/1). Leave the Postgres box alone (see [apps/README.md](../apps/README.md))
 - [ ] Stop the AdGuard restart on every deploy. AdGuard rewrites its config when it starts, so the Ansible template always sees a change. The Docker and Zabbly apt keys also report drift
 - [ ] Run `mirror.sh sync` automatically after GRUB and shim updates on compute. They install by themselves, but the second SSD keeps the old boot files
 
 ## Compute and apps
 
-- [ ] Immich on the GPU, with Authentik login
+- [ ] Check the GPU inside the containers after a compute reboot and after the first automatic NVIDIA driver update
+- [ ] Automatic package updates inside the Incus containers. Docker, Debian and the NVIDIA tools there wait for a manual upgrade today
+- [ ] Make Immich public once its backup works
 - [ ] Deploy the other planned apps of [services.md](services.md) one by one and fill in their ports, auth and notes
 - [ ] Set Docker address pools inside the Incus containers
 - [ ] Standardize the user and group IDs of the containers on the edge and inside the guests, so file ownership stays predictable across Docker and restores. Incus already handles the mapping between host and guest
@@ -52,9 +53,8 @@ Everything still to decide, design or build, from current work to distant goals.
 - [ ] Configure the built-in Wi-Fi of the edge as a network fallback
 - [ ] Check that clients really fall back to the second DNS handed out by DHCP (the Freebox) when the edge is down
 - [ ] Limit the admin services behind Caddy to the VPN instead of the whole LAN
-- [ ] Web UI for the WireGuard peers, if adding them by hand becomes annoying
 - [ ] Measure the throughput of the edge (2.5G) against the 8G line
-- [ ] WireGuard peers for the VPS and other services in `10.99.0.100` to `.199`, recorded in [vpn.md](vpn.md)
+- [ ] WireGuard peers for the VPS and other services in `10.99.0.100` to `.199`, added in wg-easy
 
 ## Identity and secrets
 
@@ -70,7 +70,7 @@ Everything still to decide, design or build, from current work to distant goals.
 
 - [ ] Metrics stack (Prometheus and Grafana, Beszel or Netdata)
 - [ ] Log stack (Loki, journald only or Vector)
-- [ ] Remaining alerts for UPS battery, host down, service down, certificate expiry and compute backups
+- [ ] Remaining alerts for UPS battery, compute or VPS down, a single service down, the certificates of the other public names, and compute backups
 - [ ] SNMP card for the UPS, so its monitoring does not depend on the edge
 
 ## Operations and repo

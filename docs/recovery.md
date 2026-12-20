@@ -45,7 +45,7 @@ Replace `latest` with a snapshot ID from `restic snapshots` to go back further. 
 
 ## Roll back a bad update on the edge
 
-Automatic Docker upgrades, root snapper snapshots and conditional reboots are configured in git and not deployed yet. Once deployed, use one of the paths below when an unattended upgrade breaks the edge.
+Automatic Docker upgrades, root snapper snapshots and conditional reboots are deployed since 2026-12-20. Use one of the paths below when an unattended upgrade breaks the edge.
 
 ### Bad kernel
 
@@ -213,10 +213,10 @@ Both copies restore and the Authentik dump loads. What has not been tested is a 
 
 ## Gaps found during the drill
 
-The first two have a fix in git that is not deployed yet (see [backup.md](backup.md#edge-backup-current-implementation)). The others are proposals.
+The first two are fixed since 2026-12-20 (see [backup.md](backup.md#edge-backup-current-implementation)). The others are still open.
 
-- Nothing checks repository integrity. The new weekly `restic check --read-data-subset=5%` on both repositories should catch damaged packs before a restore needs them.
-- A backup that silently stops running sends no alert. `OnFailure` only fires when the unit runs and fails. The new daily check on the age of the latest snapshot covers a stopped timer or a full disk.
+- Nothing checked repository integrity. The weekly `restic check --read-data-subset=5%` on both repositories now looks for damaged packs before a restore needs them.
+- A backup that silently stopped running sent no alert, since `OnFailure` only fires when the unit runs and fails. The daily check on the age of the latest snapshot covers a stopped timer or a full disk.
 - The offsite run only starts when the local run succeeds, because the unit runs its steps in sequence. A broken local repository therefore also stops the offsite copy.
 - Recovery depends on the age key. Its copies are the admin workstation, Proton Pass and the paper backup. No host holds one.
 - An old, unused Docker volume `adguard_adguard_conf` from June 2026 is still on the edge. It is not backed up and not mounted. Remove it once confirmed unused.
@@ -227,7 +227,7 @@ The first two have a fix in git that is not deployed yet (see [backup.md](backup
 
 The host is rebuilt from git (preseed, `make bootstrap`, `make deploy`), so the system itself needs no backup. What needs one is the state of the guests and the data on the pools, which do not hold any production app yet.
 
-- Tier 1. Today git only holds the Incus init (bridge, ZFS storage pools and default profile, `incus_host` role) and the disposable prototype in `provision/prototype`. Production instance and profile definitions are planned and belong in git too. App configs and database dumps of each future guest go to a Restic repository, with the same pattern as the edge (file sets plus `--stdin-from-command` dumps). Offsite to OVH in its own repository with its own password, so a leak of one key does not open both.
+- Tier 1. Today git only holds the Incus init (bridge, ZFS storage pools and default profile, `incus_host` role), the Immich instance and its volumes (`provision/immich`) and the disposable prototype in `provision/prototype`. The definitions of future guests belong in git too. App configs and database dumps of each future guest go to a Restic repository, with the same pattern as the edge (file sets plus `--stdin-from-command` dumps). Offsite to OVH in its own repository with its own password, so a leak of one key does not open both.
 - Tier 2. Photos and personal archives go to the planned USB disk on the compute node. Offsite only for a chosen subset, once real sizes are known.
 - Tier 3. Media and model weights stay out of every backup.
 - Incus volume snapshots give fast rollback on `fast` and `bulk`, but they are not a backup.

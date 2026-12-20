@@ -20,7 +20,7 @@ The edge runs `ml350-fans apply` every 5 minutes from a systemd timer. It pushes
 
 ## Agent policy
 
-This policy is deployed, except for the disk curve starting at 42 °C and the alerts, which still have to be deployed. The measurements below predate it.
+This policy is deployed. The disk curve starting at 42 °C and the alerts date from 2026-12-20, and the measurements below predate them.
 
 - A missing CPU, GPU or NVMe requests 50/255 after 30 s, or immediately if there is no previous reading. A missing disk requests 80 immediately. Each SMART read has a 5 s timeout and a failure only affects that drive. The agent tracks devices seen since startup by their paths or GPU index.
 - A lost reading can keep its last higher demand for up to 5 minutes. After that the fallback applies even if the device has not recovered. A fresh hot reading from any device always wins. The normal delay before lowering the floor still applies.

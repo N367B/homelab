@@ -35,8 +35,6 @@ make deploy LIMIT=immich
 
 ### GPU
 
-This part is tested in a disposable project but not deployed yet. The live container still runs on the CPU.
-
 Immich uses the RTX 3060 for machine learning and for video transcoding. The card stays shared. Another container gets it with the same `gpu` device and `nvidia.*` settings as in [`main.tf`](immich/main.tf), and `docker_gpu: true` in its host vars.
 
 - Incus mounts the NVIDIA libraries of the host into the container each time it starts (`nvidia.runtime`). Nothing from the driver is installed in the container.

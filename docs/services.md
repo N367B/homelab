@@ -20,7 +20,7 @@ These services run 24/7 on the edge node and handle network ingress, identity, a
 | Caddy | 80, 443 | - | - | - | Master ingress proxy |
 | Authentik | 9000 | `auth.{{ homelab_domain }}` | Public | Native | SSO Provider (must be public for OIDC redirects from outside) |
 | AdGuard Home | 3000 | `dns.{{ homelab_domain }}` | Internal | Native | Internal DNS. Caddy accepts private source ranges only. Authentik forward-auth is planned (commented in the Caddyfile) |
-| wg-easy | 51821 (loopback), 51820/udp | `wg.{{ homelab_domain }}` | Internal | Native | Web UI of the VPN. Devices connect to `vpn.{{ homelab_domain }}` (see [vpn.md](vpn.md)). Not deployed yet |
+| wg-easy | 51821 (loopback), 51820/udp | `wg.{{ homelab_domain }}` | Internal | Native | Web UI of the VPN. Devices connect to `vpn.{{ homelab_domain }}` (see [vpn.md](vpn.md)) |
 | Unbound | 5335 (loopback) | - | - | - | Recursive resolver with DNSSEC, AdGuard's upstream. Compose stack `edge/unbound` |
 | Home Assistant | 8123 | `home.{{ homelab_domain }}` | Public | Native | Host-networked. Also controls ML350 power (see `apps/README.md`) |
 | Dockge (Edge) | 5001 | `edge.{{ homelab_domain }}` | Internal | Authentik | Planned, not deployed. Manages Server 2 stacks |
@@ -41,7 +41,7 @@ These services run 24/7 on the edge node and handle network ingress, identity, a
 | --- | --- | --- | --- | --- | --- |
 | Nextcloud | 8080 | `cloud.{{ homelab_domain }}` | Public | Native + SSO |
 | Paperless-ngx | 8000 | `docs.{{ homelab_domain }}` | Public | Authentik |
-| Immich | 2283 | `photos.{{ homelab_domain }}` | Internal (planned Public) | Native + SSO | Deployed for testing without real photos, CPU only for now. Caddy HTTPS (`private_only`) and the Authentik OIDC blueprint are implemented in the repo and waiting for deploy and Immich UI setup (see [identity.md](identity.md#immich-sso)). Container setup is in [provision](../provision/README.md#immich). Public exposure waits for backups, and GPU machine learning comes later |
+| Immich | 2283 | `photos.{{ homelab_domain }}` | Internal (planned Public) | Native + SSO | Deployed for testing without real photos, with machine learning on the RTX 3060. LAN and VPN only until backups exist. Authentik login still has to be turned on in Immich (see [identity.md](identity.md#immich-sso)). Container setup is in [provision](../provision/README.md#immich) |
 | Oikos | 3000 | `family.{{ homelab_domain }}` | Public | Authentik | Family planner |
 
 ## AI and Lab (Server 1 - ML350 Gen9)

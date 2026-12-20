@@ -1,6 +1,6 @@
 # VPN and Remote Access
 
-Status: wg-easy is ready in this repo and replaces the plain WireGuard service of the edge at the next deploy. Until then the old `wg-quick@wg0` service runs. See [Moving from the old server](#moving-from-the-old-server).
+Status: wg-easy is deployed and has replaced the plain WireGuard service of the edge. No device is added yet, so remote access does not work until step 2 of [Moving from the old server](#moving-from-the-old-server).
 
 | What | Value |
 | --- | --- |
@@ -63,9 +63,9 @@ To change the password, use the web UI or `ssh -t edge docker exec -it wg-easy c
 
 The two old peers (`phone` and `omnibook`) cannot be moved. wg-easy needs their private keys, which only exist on the devices, and it uses a new server key. Each device gets a new profile.
 
-Do this from home, since the deploy cuts the VPN. It is back once the wg-easy image is downloaded and started.
+Do this from home, since the old VPN no longer answers.
 
-1. Run `make deploy LIMIT=edge`. The `wireguard` role stops `wg-quick@wg0` to free the port, then the stack starts.
+1. Done on 2026-12-20. `make deploy LIMIT=edge` stopped `wg-quick@wg0` to free the port and started the stack.
 2. Open the web UI and add the phone and the PC. Turn the old tunnel off in their WireGuard apps but keep it for now.
 3. Turn Wi-Fi off on the phone, turn the new tunnel on and open `http://10.10.20.10:2283` (compute must be on), then `https://wg.{{ homelab_domain }}`. Check the handshake in the web UI. Test the PC the same way from a phone hotspot.
 4. Delete the old tunnels once both devices work.
