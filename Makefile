@@ -5,6 +5,7 @@
 # writable), so Ansible ignores ansible.cfg unless we point at it explicitly.
 ANSIBLE_DIR := configure
 CFG         := ANSIBLE_CONFIG=$(CURDIR)/$(ANSIBLE_DIR)/ansible.cfg
+PYTHON      ?= python3
 
 # Which node(s) to act on. Override: `make deploy LIMIT=compute` or LIMIT=all
 LIMIT ?= edge
@@ -13,7 +14,7 @@ LIMIT ?= edge
 EXTRA ?=
 
 .DEFAULT_GOAL := help
-.PHONY: help deps bootstrap deploy check syntax ping edit switch switch-check
+.PHONY: help deps bootstrap deploy check syntax test tofu-check compose-check validate ping edit switch switch-check
 
 help: ## Show this help
 	@grep -hE '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) \
@@ -33,6 +34,37 @@ check: ## Dry-run: show what would change, change nothing
 
 syntax: ## Validate the playbook/roles parse
 	cd $(ANSIBLE_DIR) && $(CFG) ansible-playbook site.yml --syntax-check && $(CFG) ansible-playbook bootstrap.yml --syntax-check
+
+test: ## Run all offline test suites
+	@set -e; for dir in tests bootstrap configure/roles/*/tests; do \
+		echo "==> $$dir"; \
+		$(PYTHON) -m unittest discover -s "$$dir"; \
+	done
+
+tofu-check: ## Check OpenTofu formatting and validate all configurations
+	tofu fmt -check -recursive provision
+	@set -e; tmp=$$(mktemp -d); trap 'rm -rf "$$tmp"' EXIT; \
+	mkdir -p "$$tmp/cache"; \
+	for f in $$(find provision -name main.tf | sort); do \
+		d=$$(dirname "$$f"); \
+		data=$$(mktemp -d "$$tmp/data.XXXXXX"); \
+		echo "==> $$d"; \
+		TF_PLUGIN_CACHE_DIR="$$tmp/cache" TF_DATA_DIR="$$data" \
+			tofu -chdir="$$d" init -backend=false -input=false -lockfile=readonly >/dev/null; \
+		TF_DATA_DIR="$$data" tofu -chdir="$$d" validate; \
+	done
+
+compose-check: ## Parse all Docker Compose files with dummy values
+	@set -e; \
+	export HOMELAB_DOMAIN=example.invalid PG_PASS=dummy AUTHENTIK_SECRET_KEY=dummy \
+		DB_PASSWORD=dummy CF_API_TOKEN=dummy CLOUDFLARE_API_TOKEN=dummy \
+		HOMEPAGE_VAR_NTFY=dummy INIT_PASSWORD=dummy OAUTH_OIDC_CLIENT_SECRET=dummy; \
+	for f in apps/*/*/compose.yaml; do \
+		echo "==> $$f"; \
+		docker compose --env-file /dev/null -f "$$f" config -q --no-env-resolution; \
+	done
+
+validate: test syntax tofu-check compose-check ## Run all offline checks (same as CI)
 
 ping: ## Check Ansible can reach the node(s)
 	cd $(ANSIBLE_DIR) && $(CFG) ansible $(LIMIT) -m ping
