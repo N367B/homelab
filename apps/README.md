@@ -18,7 +18,7 @@ If Unbound is unreachable, AdGuard can use Cloudflare and Google over HTTPS or p
 
 Unbound runs in the `edge/unbound` stack, built from Debian's `unbound` package on `debian:trixie-slim`. Ansible deploys it before AdGuard and waits until its healthcheck sees a DNSSEC-validated answer. The `unbound` role only removes the older host package. Check `docker exec unbound dig @127.0.0.1 -p 5335 . NS +dnssec` for the `ad` flag and compare `docker exec unbound unbound-control stats_noreset` before and after a fresh lookup through AdGuard. Renovate bumps the Debian base image digest, and the next deploy rebuilds the image with current Debian packages.
 
-Caddy runs host-networked and reaches the other stacks over loopback: Authentik on `127.0.0.1:9000`, Home Assistant on `:8123`, AdGuard on `127.0.0.1:3000`. It also proxies the Incus web UI on compute (`192.168.7.11:8443`) and checks its self-signed certificate against `edge/caddy/incus-compute.crt`.
+Caddy runs host-networked and reaches the other stacks over loopback: Authentik on `127.0.0.1:9000`, Home Assistant on `:8123`, AdGuard on `127.0.0.1:3000`. It also proxies the Incus web UI on compute (`192.168.7.11:8443`) and checks its self-signed certificate against `edge/caddy/incus-compute.crt`. The route for Immich on compute (`10.10.20.10:2283`) is also defined in the Caddyfile with `private_only` and is not deployed yet.
 
 Configs follow each project's official documentation example with minimal changes. When touching a stack, re-check upstream docs first.
 

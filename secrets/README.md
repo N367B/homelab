@@ -26,7 +26,7 @@ Use from each layer:
 | `environment.sops.yaml` | Environment-specific values such as domains, ACME email, offsite repo URL, and VPS addresses |
 | `vps-ntfy.sops.yaml` | Password hashes of the ntfy accounts on the VPS and the plaintext password of the read-only `phone` account. The URL, topic and publisher token sit in `notify.sops.yaml`, shared with the alert senders (see `docs/vps.md`) |
 | `edge-adguard.sops.yaml` | `adguard_password_hash` injected into `AdGuardHome.yaml` at deploy |
-| `edge-authentik.sops.env` | `PG_PASS` + `AUTHENTIK_SECRET_KEY` for the Authentik stack |
+| `edge-authentik.sops.env` | `PG_PASS`, `AUTHENTIK_SECRET_KEY` and `IMMICH_OAUTH_CLIENT_SECRET` for the Authentik stack and its Immich blueprint |
 | `edge-backup.sops.yaml` | Restic password for the local edge backup repository, plus OVH S3 key/password for offsite edge backup |
 | `edge-wireguard.sops.yaml` | WireGuard server private key for the edge node |
 | `ilo-fans.sops.yaml` | SSH private key and password of the unprivileged iLO account `fanctl`, used by the `ml350_fans` role on the edge and the compute node (see `docs/cooling.md`) |

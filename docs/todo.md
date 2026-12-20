@@ -21,7 +21,8 @@ Everything still to decide, design or build, from current work to distant goals.
 
 ## Compute and apps
 
-- [ ] Immich on the GPU, with Authentik login
+- [ ] Immich on the GPU
+- [ ] Deploy Immich HTTPS and Authentik login on the edge and enable OAuth in the Immich admin settings (see [identity.md](identity.md#immich-sso))
 - [ ] Deploy the other planned apps of [services.md](services.md) one by one and fill in their ports, auth and notes
 - [ ] Set Docker address pools inside the Incus containers
 - [ ] Standardize the user and group IDs of the containers on the edge and inside the guests, so file ownership stays predictable across Docker and restores. Incus already handles the mapping between host and guest
